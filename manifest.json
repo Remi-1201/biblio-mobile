@@ -1,0 +1,10 @@
+{
+  "name": "Biblio",
+  "short_name": "Biblio",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F1F1F6",
+  "theme_color": "#555686",
+  "icons": [{ "src": "icon.png", "sizes": "any", "type": "image/png" }]
+}

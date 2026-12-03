@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Biblio テスト</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biblio">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root { --bg:#F1F1F6; --card:#fff; --ink:#23232F; --sub:#555686; --ok:#2E9E5B; --ng:#D6455D; --btn:#FF7A5C; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16161F; --card:#22222E; --ink:#EDEDF5; --sub:#A9A9D6; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); background:var(--bg); color:var(--ink);
+  font:16px/1.4 -apple-system, "Hiragino Sans", sans-serif; }
+h1 { font-size:20px; margin:0 0 12px; color:var(--sub); }
+.step { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; display:flex; align-items:center; gap:12px; }
+.step .no { font-size:26px; width:36px; text-align:center; }
+.step .t { flex:1; min-width:0; }
+.step .t small { display:block; color:var(--sub); font-size:12px; word-break:break-all; }
+button { border:0; border-radius:12px; background:var(--btn); color:#fff; font-size:18px; padding:12px 16px; min-width:64px; }
+button:disabled { opacity:.35; }
+.st { font-size:28px; width:34px; text-align:center; }
+pre { background:var(--card); border-radius:12px; padding:12px; font-size:12px; white-space:pre-wrap; word-break:break-all; max-height:35vh; overflow:auto; }
+</style>
+</head>
+<body>
+<h1>📚 Biblio ☁️ テスト</h1>
+
+<div class="step"><div class="no">1️⃣</div><div class="t">Google ログイン<small id="s1"></small></div><button id="b1">🔑</button><div class="st" id="r1">⬜</div></div>
+<div class="step"><div class="no">2️⃣</div><div class="t">フォルダ作成<small id="s2"></small></div><button id="b2" disabled>📁</button><div class="st" id="r2">⬜</div></div>
+<div class="step"><div class="no">3️⃣</div><div class="t">mobile.json 書き込み<small id="s3"></small></div><button id="b3" disabled>⬆️</button><div class="st" id="r3">⬜</div></div>
+<div class="step"><div class="no">4️⃣</div><div class="t">読み戻し<small id="s4"></small></div><button id="b4" disabled>⬇️</button><div class="st" id="r4">⬜</div></div>
+<div class="step"><div class="no">5️⃣</div><div class="t">pc.json 読み込み<small id="s5">PC が書いた内容</small></div><button id="b5" disabled>💻</button><div class="st" id="r5">⬜</div></div>
+
+<pre id="log"></pre>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const CLIENT_ID = "567776056599-u0jb5fv4ukokt45g7gkr9sti6ob9ho5g.apps.googleusercontent.com";
+const SCOPE = "https://www.googleapis.com/auth/drive.file";
+const FOLDER = "Biblio-sync";
+const $ = id => document.getElementById(id);
+let token = null, folderId = null, mobileId = null, pcId = null;
+
+function log(m) { $("log").textContent = new Date().toLocaleTimeString() + "  " + m + "\n" + $("log").textContent; }
+function mark(n, ok, note) { $("r"+n).textContent = ok ? "✅" : "❌"; if (note !== undefined) $("s"+n).textContent = note; }
+async function api(url, opt = {}) {
+  opt.headers = Object.assign({ Authorization: "Bearer " + token }, opt.headers || {});
+  const r = await fetch(url, opt);
+  const txt = await r.text();
+  if (!r.ok) throw new Error(r.status + " " + txt.slice(0, 200));
+  try { return JSON.parse(txt); } catch (e) { return txt; }
+}
+async function findOne(name, parent, mime) {
+  let q = `name='${name}' and trashed=false`;
+  if (parent) q += ` and '${parent}' in parents`;
+  if (mime) q += ` and mimeType='${mime}'`;
+  const j = await api("https://www.googleapis.com/drive/v3/files?fields=files(id,name,modifiedTime)&q=" + encodeURIComponent(q));
+  return j.files[0] || null;
+}
+async function upload(name, parent, obj, existingId) {
+  const meta = existingId ? {} : { name, parents: [parent], mimeType: "application/json" };
+  const b = "xxBIBLIOxx";
+  const body = `--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(obj)}\r\n--${b}--`;
+  const url = existingId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart&fields=id`
+    : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id";
+  return api(url, { method: existingId ? "PATCH" : "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body });
+}
+
+let tc;
+function initGoogle() {
+  if (!window.google || !google.accounts) { setTimeout(initGoogle, 300); return; }
+  tc = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPE,
+    callback: resp => {
+      if (resp.error) { mark(1, false, resp.error); log("login error: " + JSON.stringify(resp)); return; }
+      token = resp.access_token; mark(1, true, "OK (" + resp.expires_in + "s)"); log("login OK");
+      ["b2","b3","b4","b5"].forEach(i => $(i).disabled = false);
+    },
+    error_callback: e => { mark(1, false, e.type || "error"); log("login error_callback: " + JSON.stringify(e)); }
+  });
+  $("s1").textContent = location.origin + (navigator.standalone ? "  [アプリ表示]" : "  [Safari表示]");
+}
+$("b1").onclick = () => { if (!tc) return log("Google script not loaded"); tc.requestAccessToken({ prompt: "" }); };
+
+$("b2").onclick = async () => { try {
+  let f = await findOne(FOLDER, null, "application/vnd.google-apps.folder");
+  if (!f) f = await api("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: FOLDER, mimeType: "application/vnd.google-apps.folder" }) });
+  folderId = f.id; mark(2, true, FOLDER + " / " + f.id.slice(0, 8)); log("folder " + f.id);
+} catch (e) { mark(2, false, e.message); log(e.message); } };
+
+$("b3").onclick = async () => { try {
+  if (!folderId) throw new Error("先に2️⃣");
+  const obj = { from: "iphone", at: new Date().toISOString(), items: [{ k: "test", title: "テスト しおり ✓" }] };
+  const f = await findOne("mobile.json", folderId);
+  const r = await upload("mobile.json", folderId, obj, f && f.id);
+  mobileId = r.id; mark(3, true, (f ? "上書き " : "新規 ") + r.id.slice(0, 8)); log("mobile.json " + r.id);
+  // PC 側が上書きできるか試すための pc.json（アプリが作成）を用意
+  const p = await findOne("pc.json", folderId);
+  if (!p) { const pr = await upload("pc.json", folderId, { from: "init", at: new Date().toISOString() }); pcId = pr.id; log("pc.json created " + pr.id); }
+} catch (e) { mark(3, false, e.message); log(e.message); } };
+
+$("b4").onclick = async () => { try {
+  if (!mobileId) throw new Error("先に3️⃣");
+  const t = await api(`https://www.googleapis.com/drive/v3/files/${mobileId}?alt=media`);
+  mark(4, true, JSON.stringify(t).slice(0, 80)); log("read back OK");
+} catch (e) { mark(4, false, e.message); log(e.message); } };
+
+$("b5").onclick = async () => { try {
+  if (!folderId) throw new Error("先に2️⃣");
+  const p = await findOne("pc.json", folderId);
+  if (!p) throw new Error("pc.json なし（3️⃣を先に）");
+  const t = await api(`https://www.googleapis.com/drive/v3/files/${p.id}?alt=media`);
+  mark(5, true, JSON.stringify(t).slice(0, 100)); log("pc.json: " + JSON.stringify(t));
+} catch (e) { mark(5, false, e.message); log(e.message); } };
+
+initGoogle();
+log("起動 " + location.href);
+</script>
+</body>
+</html>
