@@ -1,0 +1,51 @@
+/* Biblio iPhone 版 — PC の読書室の見た目はそのまま。iPhone の画面に合わせる分だけ */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+input, select, textarea { font-size: 16px !important; }   /* 16px 未満だと iPhone が勝手に拡大する */
+
+/* ノッチ・ホームバーの分 */
+.top { padding-top: calc(6px + env(safe-area-inset-top)) !important; padding-left: calc(14px + env(safe-area-inset-left)) !important; padding-right: calc(14px + env(safe-area-inset-right)) !important; gap: 8px !important; flex-wrap: nowrap !important; }
+main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+.rd { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.rbar.bottom { padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
+.toasts { bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
+.xm, .tbset-bg, .abk-bg { padding-bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
+.xs, .tbset { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; }
+
+/* iPhone に無いもの（工房・ほかの人へ送る・PC のフォルダ） */
+#appTabs, .top .ttl .sub, #liveSec, #inSec, #jobs, #bmShare, [data-share], [data-folder], .xdir, .bmp-f, #bmGrip,
+.tbset .sec:has(#tbsLib), .tbset .sec:has(#tbsBm), .tbset .sec:has(#tblPw), .tbset [data-pw], #tbsPwBox { display: none !important; }
+
+/* ☁️ 同期ボタン */
+.mbsync { position: relative; }
+.mbsync i { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #b9bccb; box-shadow: 0 0 0 2px var(--surface, #fff); }
+.mbsync[data-s="ok"] i { background: #1f9d6a; }
+.mbsync[data-s="wait"] i { background: #f0a73a; animation: mbp 1.2s ease-in-out infinite; }
+.mbsync[data-s="ng"] i { background: #e0453a; }
+.mbsync[data-s="off"] i { background: #b9bccb; }
+@keyframes mbp { 50% { transform: scale(1.4); opacity: .6; } }
+.mbrow { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }
+.mbrow .e { font-size: 26px; grid-row: span 2; }
+.mbrow b { font-size: 17px; }
+.mbrow small { color: var(--muted); font-size: 12px; }
+.mbstat { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 14px; }
+.mbstat span { color: var(--muted); }
+
+@media (max-width: 760px) {
+  /* 読む画面: 上のボタンは 1 段で横にスクロール、目次は 2 段目いっぱい */
+  .rbar { padding: 6px 10px !important; gap: 6px !important; }
+  .rbar:not(.bottom) { flex-wrap: wrap; row-gap: 6px !important; }
+  .rbar .rtitle { flex: 1 1 40%; }
+  .rb { padding: 7px 10px !important; min-height: 38px; font-size: 14px; }
+  #rdBack { font-size: 0; } #rdBack::before { content: "←"; font-size: 17px; }
+  .rsel { order: 9; flex: 1 1 100%; max-width: 100%; }
+  /* フォント・レイアウトの小窓: 画面の下から出す */
+  .fontpop { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+    width: auto !important; max-height: 62dvh !important; }
+  /* しおりパネル: 画面いっぱい */
+  .bmp { width: 100vw !important; }
+  .xm { padding: 10px; align-items: end; }
+  .xs { width: 100% !important; border-radius: 18px 18px 14px 14px !important; }
+  .ttsbar { max-width: calc(100vw - 16px); }
+  .hero { gap: 12px !important; }
+}

@@ -1,0 +1,116 @@
+/* Biblio iPhone 版 — ページと Service Worker の両方で使う部品
+   ・MDB     : IndexedDB（本のファイル・本の情報・しおりなど）
+   ・ZipRead : EPUB（ZIP）を Blob のまま必要な所だけ読む（100MB の音声つき EPUB でもメモリに全部は載せない） */
+(function (g) {
+  'use strict';
+
+  /* ---------- 💾 IndexedDB ---------- */
+  const MDB = {
+    _p: null,
+    open() {
+      if (!MDB._p) {
+        MDB._p = new Promise((res, rej) => {
+          const r = indexedDB.open('biblio-m2', 1);
+          r.onupgradeneeded = () => {
+            const d = r.result;
+            d.createObjectStore('books', { keyPath: 'id' });   // 本の情報（題名・目次・表紙…）
+            d.createObjectStore('files');                       // id → EPUB の Blob
+            d.createObjectStore('kv');                          // 設定・しおり・読んだ位置・同期
+          };
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => { MDB._p = null; rej(r.error); };
+        });
+      }
+      return MDB._p;
+    },
+    async req(store, mode, fn) {
+      const db = await MDB.open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store));
+        tx.oncomplete = () => res(q && 'result' in q ? q.result : undefined);
+        tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('IndexedDB abort'));
+      });
+    },
+    get: (s, k) => MDB.req(s, 'readonly', (o) => o.get(k)),
+    all: (s) => MDB.req(s, 'readonly', (o) => o.getAll()),
+    put: (s, v, k) => MDB.req(s, 'readwrite', (o) => (k === undefined ? o.put(v) : o.put(v, k))),
+    del: (s, k) => MDB.req(s, 'readwrite', (o) => o.delete(k)),
+  };
+
+  /* ---------- 📦 ZIP ---------- */
+  const u16 = (v, o) => v.getUint16(o, true), u32 = (v, o) => v.getUint32(o, true);
+  const u64 = (v, o) => v.getUint32(o, true) + v.getUint32(o + 4, true) * 4294967296;
+
+  async function open(blob) {
+    const tailLen = Math.min(blob.size, 65557);
+    const tail = new DataView(await blob.slice(blob.size - tailLen).arrayBuffer());
+    let p = -1;
+    for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
+    if (p < 0) throw new Error('ZIP ではありません');
+    let cdSize = u32(tail, p + 12), cdOff = u32(tail, p + 16);
+    if (cdOff === 0xFFFFFFFF && p >= 20 && u32(tail, p - 20) === 0x07064b50) {   // ZIP64
+      const z64 = u64(tail, p - 20 + 8);
+      const h = new DataView(await blob.slice(z64, z64 + 56).arrayBuffer());
+      cdSize = u64(h, 40); cdOff = u64(h, 48);
+    }
+    const cd = new DataView(await blob.slice(cdOff, cdOff + cdSize).arrayBuffer());
+    const dec = new TextDecoder();
+    const entries = new Map();
+    let o = 0;
+    while (o + 46 <= cd.byteLength && u32(cd, o) === 0x02014b50) {
+      const method = u16(cd, o + 10);
+      let csize = u32(cd, o + 20), usize = u32(cd, o + 24), lho = u32(cd, o + 42);
+      const nl = u16(cd, o + 28), el = u16(cd, o + 30), cl = u16(cd, o + 32);
+      const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + o + 46, nl));
+      if (csize === 0xFFFFFFFF || usize === 0xFFFFFFFF || lho === 0xFFFFFFFF) {
+        let x = o + 46 + nl; const end = x + el;
+        while (x + 4 <= end) {
+          const id = u16(cd, x), sz = u16(cd, x + 2); let q = x + 4;
+          if (id === 1) {
+            if (usize === 0xFFFFFFFF) { usize = u64(cd, q); q += 8; }
+            if (csize === 0xFFFFFFFF) { csize = u64(cd, q); q += 8; }
+            if (lho === 0xFFFFFFFF) { lho = u64(cd, q); }
+            break;
+          }
+          x += 4 + sz;
+        }
+      }
+      if (!name.endsWith('/')) entries.set(name, { name, method, csize, usize, lho, off: null });
+      o += 46 + nl + el + cl;
+    }
+    return { blob, entries };
+  }
+  async function dataOff(zip, e) {
+    if (e.off == null) {
+      const h = new DataView(await zip.blob.slice(e.lho, e.lho + 30).arrayBuffer());
+      e.off = e.lho + 30 + u16(h, 26) + u16(h, 28);
+    }
+    return e.off;
+  }
+  /* 中身を Blob で返す。stored（無圧縮）の音声などはコピーせずに元の Blob の一部を指すだけ */
+  async function blob(zip, name, type) {
+    const e = zip.entries.get(name);
+    if (!e) return null;
+    const off = await dataOff(zip, e);
+    const raw = zip.blob.slice(off, off + e.csize);
+    if (e.method === 0) return type ? raw.slice(0, raw.size, type) : raw;
+    if (e.method !== 8) throw new Error('この ZIP の圧縮方式は読めません: ' + e.method);
+    const out = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    return type ? out.slice(0, out.size, type) : out;
+  }
+  async function text(zip, name) {
+    const b = await blob(zip, name);
+    return b ? b.text() : null;
+  }
+
+  const MIME = {
+    xhtml: 'application/xhtml+xml', html: 'text/html', htm: 'text/html', css: 'text/css', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+    gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2',
+    mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', js: 'text/javascript', ncx: 'application/xml', opf: 'application/xml', xml: 'application/xml',
+    smil: 'application/smil+xml', pdf: 'application/pdf', epub: 'application/epub+zip',
+  };
+  const mimeOf = (name) => MIME[(String(name).split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+
+  g.MDB = MDB;
+  g.ZipRead = { open, blob, text, mimeOf };
+})(self);

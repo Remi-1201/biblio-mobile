@@ -1,0 +1,2249 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Biblio">
+<meta name="theme-color" content="#F1F1F6">
+<link rel="manifest" href="manifest.json">
+<title>Biblio</title>
+<script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
+<script src="shared.js?v=20261203-182030"></script>
+<script src="backend.js?v=20261203-182030"></script>
+<script src="i18n.js?v=20261203-182030"></script>
+<style>
+:root {
+  --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
+  --text: #1b2232; --muted: #6a7387; --faint: #9aa3b5;
+  --accent: #5b4ff0; --accent-2: #8b3ff0; --accent-weak: #eeecfe;
+  --ok: #15944f; --ok-weak: #e1f5e9; --warn: #c97a06; --warn-weak: #fcf0d9; --err: #d42b2b; --err-weak: #fde6e6;
+  --en: #2d6bdb; --en-weak: #e5eeff; --vi: #e0453a; --vi-weak: #fde8e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 18px rgba(16,24,40,.07);
+  --shadow-lg: 0 20px 60px rgba(16,24,40,.25);
+  --sans: "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;   /* Latin (tiếng Việt) = Segoe UI, chữ Nhật = Yu Gothic */
+  --r: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141b; --surface: #1a1f2a; --surface-2: #212735; --surface-3: #2a3142; --line: #2f3747;
+    --text: #e8ebf2; --muted: #9ca5b8; --faint: #6d768a;
+    --accent: #8079ff; --accent-2: #b07cff; --accent-weak: #262446;
+    --ok: #3ccf7f; --ok-weak: #173327; --warn: #f0a73a; --warn-weak: #3a2c14; --err: #ff6b6b; --err-weak: #3d1d1f;
+    --en: #6b9dff; --en-weak: #1c2945; --vi: #ff6a5e; --vi-weak: #3b211f;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141b; --surface: #1a1f2a; --surface-2: #212735; --surface-3: #2a3142; --line: #2f3747;
+  --text: #e8ebf2; --muted: #9ca5b8; --faint: #6d768a;
+  --accent: #8079ff; --accent-2: #b07cff; --accent-weak: #262446;
+  --ok: #3ccf7f; --ok-weak: #173327; --warn: #f0a73a; --warn-weak: #3a2c14; --err: #ff6b6b; --err-weak: #3d1d1f;
+  --en: #6b9dff; --en-weak: #1c2945; --vi: #ff6a5e; --vi-weak: #3b211f;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { overflow-x: clip; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.55; padding-bottom: 60px; }
+button { font-family: inherit; font-size: inherit; color: inherit; }
+input, select { font-family: inherit; font-size: 14px; color: var(--text); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+
+.top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 10px 22px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.back { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; text-decoration: none; color: var(--muted);
+  border: 1px solid var(--line); background: var(--surface); font-size: 18px; flex: none; }
+.back:hover { color: var(--accent); border-color: var(--accent); }
+.logo { width: 44px; height: 44px; flex: none; }
+.ttl { min-width: 0; }
+.ttl h1 { margin: 0; font-size: 19px; white-space: nowrap; }
+.ttl .sub { font-size: 12px; color: var(--muted); }
+.grow { flex: 1; }
+.icon-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 16px; flex: none; }
+.icon-btn:hover { border-color: var(--accent); }
+
+main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; gap: 26px; }
+.sec-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; flex-wrap: wrap; }
+.sec-h h2 { margin: 0; font-size: 16px; }
+.sec-h .e { font-size: 20px; }
+
+/* book cards */
+.row { display: flex; gap: 18px; overflow-x: auto; padding: 4px 4px 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 22px 18px; }
+.bk { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; width: 124px; flex: none; position: relative; }
+.grid .bk { width: auto; }
+.cv { position: relative; aspect-ratio: 2 / 2.9; border-radius: 4px 12px 12px 4px; overflow: hidden; color: #fff; box-shadow: var(--shadow);
+  background: linear-gradient(150deg, var(--c1, #5b4ff0), var(--c2, #b03ff0)); display: flex; align-items: flex-end; padding: 10px 10px 12px 15px; transition: transform .18s; }
+.cv::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: rgba(0,0,0,.25); z-index: 2; }
+.cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: var(--surface-2); }
+.cv .ph { position: relative; font-weight: 800; font-size: 12.5px; line-height: 1.3; text-shadow: 0 1px 4px rgba(0,0,0,.35); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.bk:hover .cv { transform: translateY(-4px) rotate(-1deg); }
+.badge { position: absolute; top: 6px; right: 6px; z-index: 3; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; }
+.badge.epub { background: #1f9d6a; } .badge.pdf { background: #d9473b; }
+.badge.live { background: #f0a73a; animation: pulse 1.4s ease-in-out infinite; font-size: 11px; }
+@keyframes pulse { 50% { opacity: .55; } }
+.pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0,0,0,.35); z-index: 3; }
+.pbar i { display: block; height: 100%; background: linear-gradient(90deg, #3ccf7f, #9be15d); }
+.cap { padding: 7px 2px 0; min-width: 0; }
+.cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.35; }
+.cap small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty { padding: 22px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
+
+/* filters */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.fchip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.fchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fchip small { font-weight: 400; opacity: .75; }
+.search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; margin-left: auto; }
+.search input { border: 0; background: transparent; outline: none; width: 180px; }
+
+/* reader */
+.rd { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--rbg, #fff); color: var(--rfg, #1b2232); }
+.rd[data-rt="light"] { --rbg: #ffffff; --rfg: #1b2232; --rbar: #fafbfd; --rline: #e6e9f0; --rmuted: #6a7387; }
+.rd[data-rt="sepia"] { --rbg: #f6efe2; --rfg: #3b2f22; --rbar: #ece2cf; --rline: #dccfb6; --rmuted: #7d6a52; }
+.rd[data-rt="dark"] { --rbg: #15181f; --rfg: #d9dde6; --rbar: #1d212b; --rline: #2c3240; --rmuted: #8f98ab; }
+.rbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--rbar); border-bottom: 1px solid var(--rline); min-width: 0; }
+.rbar.bottom { border-bottom: 0; border-top: 1px solid var(--rline); justify-content: center; }
+.rb { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 10px; padding: 6px 11px; cursor: pointer; font-weight: 700; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+.rb:hover { border-color: var(--accent); }
+.rb:disabled { opacity: .35; cursor: default; }
+.rb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rtitle { min-width: 0; flex: 1; }
+.rtitle b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.rtitle small { display: block; color: var(--rmuted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rsel { max-width: 300px; min-width: 0; border: 1px solid var(--rline); background: var(--rbg); color: var(--rfg); border-radius: 10px; padding: 6px 8px; }
+.seg { display: inline-flex; border: 1px solid var(--rline); border-radius: 10px; overflow: hidden; flex: none; }
+.seg button { border: 0; background: transparent; color: var(--rfg); padding: 6px 10px; cursor: pointer; font-weight: 700; }
+.seg button.on { background: var(--accent); color: #fff; }
+.rframe { width: 100%; height: 100%; border: 0; display: block; background: var(--rbg); }
+.rprog { display: flex; align-items: center; gap: 10px; min-width: 200px; color: var(--rmuted); font-size: 12.5px; }
+.rprog .bar { flex: 1; height: 5px; border-radius: 3px; background: var(--rline); overflow: hidden; min-width: 80px; }
+.rprog .bar i { display: block; height: 100%; background: var(--accent); }
+
+/* live (bilingual) reading */
+.live { overflow-y: auto; height: 100%; }
+.live .page { max-width: var(--rw, 46em); margin: 0 var(--rmr, auto) 0 var(--rml, auto); padding: 28px var(--rpad, 22px) 90px; font-family: var(--rdfont, "Noto Serif", "Times New Roman", "Yu Mincho", serif); font-size: var(--fs, 18px); line-height: var(--rlh, 1.7); }
+.live h1 { font-size: 1.5em; text-align: center; margin: .6em 0 .2em; }
+.live .tvi { text-align: center; color: var(--vi); margin-bottom: 1.6em; font-size: 1.05em; }
+.live .b { margin: 0 0 var(--rpg, 1.05em); }
+.live .b .en { color: var(--rfg); }
+.live .b .vi { color: var(--rmuted); border-left: 3px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: .7em; margin-top: .25em; }
+.rd[data-rt="dark"] .live .b .vi { color: #e9b8b2; }
+.rd[data-rt="sepia"] .live .b .vi { color: #7a3d2c; }
+.live .b .vi.none { border-left-color: var(--rline); font-style: italic; font-size: .8em; opacity: .7; }
+.live .b.subhead .en, .live .b.subhead .vi { font-weight: 700; font-size: 1.1em; }
+.live .b.caption, .live .b.note { font-size: .88em; }
+.live .b.quote { margin-left: 1.4em; font-style: italic; }
+.live .b.dateline .en { font-style: italic; }
+.live .b.image { text-align: center; }
+.live .b.image img { max-width: 100%; border-radius: 6px; }
+.live.en-only .vi, .live.vi-only .en { display: none !important; }
+.live.vi-only .b .vi { color: var(--rfg); border-left: 0; padding-left: 0; margin: 0; }
+.live.vi-only .b .vi.none { display: block !important; }
+.livebar { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; font-size: 13px; color: var(--rmuted); }
+.newtr { position: absolute; left: 50%; transform: translateX(-50%); bottom: 70px; z-index: 5; background: var(--ok); color: #fff; padding: 8px 16px; border-radius: 999px; font-weight: 700; box-shadow: var(--shadow-lg); cursor: pointer; }
+
+/* jobs widget */
+.jobs { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: grid; gap: 8px; justify-items: end; }
+.job { display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px 8px 10px;
+  box-shadow: var(--shadow-lg); text-decoration: none; min-width: 220px; max-width: 340px; font-size: 12.5px; }
+.job .e { font-size: 20px; flex: none; }
+.job .m { min-width: 0; flex: 1; }
+.job b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job .bar { height: 5px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-top: 4px; }
+.job .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s; }
+.job .bar.ind i { width: 35% !important; animation: slide 1.6s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.job small { color: var(--muted); }
+.jobs.mini .job { min-width: 0; padding: 6px 10px; }
+.jobs.mini .job .m { display: none; }
+
+.toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 80; display: grid; gap: 8px; width: min(520px, calc(100% - 32px)); }
+.toast { padding: 11px 16px; border-radius: 12px; background: var(--text); color: var(--bg); box-shadow: var(--shadow-lg); font-weight: 600; font-size: 13.5px; }
+.toast.err { background: var(--err); color: #fff; }
+
+/* 🔖 しおり */
+.rb.mark.on { background: #f0a73a; border-color: #f0a73a; color: #fff; }
+.rb .cnt { font-size: 11px; background: var(--rline); color: var(--rfg); border-radius: 99px; padding: 0 6px; }
+.rb.on .cnt { background: rgba(255,255,255,.3); color: #fff; }
+.barw { position: relative; flex: 1; min-width: 80px; display: flex; align-items: center; }
+.barw .bar { flex: 1; }
+/* しおりの印は進み具合バーの「上」に。近いものは 1 つにまとめて数を出す（押すと一覧） */
+.tick { position: absolute; top: 50%; width: 10px; height: 13px; margin: -19px 0 0; transform: translateX(-50%); border: 0; padding: 0; cursor: pointer;
+  background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); transition: transform .12s; }
+.tick:hover, .tick:focus-visible { transform: translateX(-50%) scale(1.35); outline: none; }
+.tick.grp { width: auto; min-width: 20px; height: 18px; margin-top: -23px; padding: 0 6px; clip-path: none; border-radius: 99px;
+  font: 800 11px/18px system-ui, sans-serif; color: #fff; text-align: center; box-shadow: 0 0 0 2px var(--rbar); }
+.tick.grp::after { content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: var(--bmc, #f0a73a); }
+.tick.grp:hover, .tick.grp:focus-visible { transform: translateX(-50%) scale(1.12); }
+.tickpop { position: absolute; bottom: calc(100% + 30px); z-index: 40; width: 320px; max-height: 50vh; overflow: auto; padding: 6px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.18)); }
+.tickpop .tp-h { font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 4px 8px 6px; }
+.tickpop button { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 2px 10px; width: 100%; text-align: left; border: 0; background: none; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--text); font: inherit; }
+.tickpop button:hover { background: var(--surface-2); }
+.tickpop .tp-r { grid-row: span 2; width: 10px; height: 14px; margin-top: 2px; background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); }
+.tickpop small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tickpop span.tp-s { font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 761px) { .rbar.bottom .rprog { flex: 0 1 620px; } }
+.bmwrap { position: relative; min-height: 0; }
+.bmwrap > #rdBody { position: relative; height: 100%; }
+/* しおり一覧を開いたら、本文は左へ寄せて一覧と重ならないように（広い画面だけ。狭い画面は上に重ねる） */
+@media (min-width: 900px) {
+  .bmwrap:has(> .bmp:not(.hidden)) > #rdBody { margin-right: var(--bmpw, 380px); }
+  .bmwrap > .bmp { width: var(--bmpw, 380px); }
+}
+/* 本文と しおり一覧 の境目: ドラッグで幅の割合を変える（ダブルクリックで元に戻す） */
+.bmgrip { position: absolute; top: 0; bottom: 0; left: -7px; width: 14px; z-index: 9; cursor: col-resize; touch-action: none; display: none; }
+.bmgrip::after { content: ""; position: absolute; top: 50%; left: 4px; width: 6px; height: 56px; margin-top: -28px; border-radius: 99px;
+  background: var(--rline); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); transition: background .15s, height .15s, margin .15s; }
+.bmgrip:hover::after, .bmgrip:focus-visible::after, .bmgrip.drag::after { background: var(--accent, #555686); height: 88px; margin-top: -44px; }
+.bmgrip:focus-visible { outline: none; }
+@media (min-width: 900px) { .bmgrip { display: block; } }
+body.bmdrag, body.bmdrag * { cursor: col-resize !important; user-select: none !important; }
+body.bmdrag iframe { pointer-events: none; }
+.bmp { position: absolute; top: 0; right: 0; bottom: 0; z-index: 8; width: min(380px, 94vw); display: flex; flex-direction: column;
+  background: var(--rbar); color: var(--rfg); border-left: 1px solid var(--rline); box-shadow: -12px 0 32px rgba(0,0,0,.16); }
+.bmp-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--rline); }
+.bmp-h b { font-size: 15px; flex: 1; }
+.bmp-l { overflow-y: auto; padding: 10px; display: grid; gap: 10px; align-content: start; flex: 1; grid-auto-rows: max-content; }
+.bmp-f { padding: 8px 12px; border-top: 1px solid var(--rline); font-size: 11.5px; color: var(--rmuted); }
+.bmi { border: 1px solid var(--rline); border-radius: 12px; background: var(--rbg); overflow: hidden; }
+.bmi.hl { border-color: #f0a73a; box-shadow: 0 0 0 3px rgba(240,167,58,.3); }
+.bmi .go { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; background: none; color: inherit; cursor: pointer; padding: 10px 12px 6px; font: inherit; }
+.bmi .go:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.rib { flex: none; width: 12px; height: 20px; margin-top: 2px; background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.bmi .t { min-width: 0; flex: 1; }
+.bmi small { display: block; color: var(--rmuted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmi q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 2px; quotes: "“" "”"; }
+.bmi .vi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: var(--rmuted); border-left: 2px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: 6px; margin-top: 3px; }
+.bmi .note { margin-top: 5px; font-size: 12.5px; background: color-mix(in srgb, #f0a73a 14%, transparent); border-radius: 8px; padding: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bmi .acts { display: flex; gap: 2px; justify-content: flex-end; align-items: center; padding: 0 8px 6px; }
+.bmi .acts .when { margin-right: auto; padding-left: 34px; font-size: 11px; color: var(--rmuted); }
+.ib { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 3px 6px; border-radius: 8px; color: inherit; }
+.ib:hover { background: var(--rline); }
+.bmi .ed { padding: 0 12px 10px 34px; display: grid; gap: 6px; }
+.bmi textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--rline); border-radius: 8px; background: var(--rbar); color: var(--rfg); padding: 6px 8px; font: 13px/1.5 var(--sans); }
+.bmi .cols { display: flex; gap: 6px; align-items: center; }
+.cdot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+.cdot.on { border-color: var(--rfg); }
+.bmempty { text-align: center; color: var(--rmuted); padding: 26px 10px; font-size: 13px; line-height: 1.8; }
+.bmempty .big { font-size: 34px; }
+.pdfmark { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--rline); }
+.pdfmark input { width: 80px; border: 1px solid var(--rline); border-radius: 8px; background: var(--rbg); color: var(--rfg); padding: 5px 8px; }
+.live .b[data-rdbm], .live .b { position: relative; }
+.live .b[data-rdbms]::after, .live .b[data-rdbmx]::before { content: ""; position: absolute; left: -15px; width: 5px; border-radius: 3px; background: var(--bmc, #f0a73a); opacity: .55; }
+.live .b[data-rdbms]::after { top: 1.7em; bottom: -1.05em; }
+.live .b[data-rdbmx]::before { top: 0; bottom: -1.05em; }
+.live .b[data-rdbmx]:last-child::before { bottom: 0; }
+.live .b[data-rdbm]::before { cursor: pointer; content: ""; position: absolute; left: -18px; top: .15em; width: 12px; height: 1.4em; background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+.live .b[data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 6px; }
+@keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }
+/* thư viện: しおり gần đây */
+.bmrow { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 12px; }
+.bmgroups { display: flex; flex-direction: column; gap: 6px; }
+.bmg { border-radius: 16px; }
+.bmg-h { display: flex; align-items: center; gap: 9px; padding: 2px 4px; cursor: pointer; width: fit-content; max-width: 100%; }
+.bmg-top { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.bmg-top .bmg-h { min-width: 0; }
+.bmg-cats { margin: 0; gap: 6px; }
+.bmg-cats .cf { font-size: 12.5px; padding: 4px 11px; }
+.bmg-h .mc { position: relative; width: 24px; height: 34px; flex: none; border-radius: 2px 5px 5px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); box-shadow: var(--shadow); }
+.bmg-h .mc img { width: 100%; height: 100%; object-fit: cover; }
+.bmg-h b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmg-h .n { font-size: 11.5px; color: var(--muted); flex: none; }
+.bmg-h:hover b { color: var(--accent); }
+.bmc { position: relative; flex: none; width: 290px; display: flex; gap: 10px; text-align: left; border: 1px solid var(--line); border-left: 4px solid var(--bmc); background: var(--surface); border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--text); box-shadow: var(--shadow); font: inherit; }
+.bmc .t small:first-of-type { padding-right: 26px; }
+.bmc .del { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
+.bmc:hover .del, .bmc:focus-within .del { opacity: 1; }
+.bmc .del:hover { background: var(--err); border-color: var(--err); }
+@media (hover: none) { .bmc .del { opacity: .85; } }
+.toast.undo { display: flex; align-items: center; gap: 12px; }
+.toast.undo span { flex: 1; }
+.toast.undo button { border: 0; border-radius: 8px; padding: 5px 11px; font: inherit; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; }
+.bmc:hover { border-color: var(--accent); }
+.bmc .mc { position: relative; width: 46px; height: 66px; flex: none; border-radius: 3px 8px 8px 3px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.bmc .mc img { width: 100%; height: 100%; object-fit: cover; }
+.bmc .mc .rib { position: absolute; top: -2px; right: 5px; margin: 0; }
+.bmc .t { min-width: 0; flex: 1; }
+.bmc b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmc small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmc q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 3px; quotes: "“" "”"; }
+.bmc .note { font-size: 11.5px; color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.bkx { position: absolute; right: 6px; bottom: 8px; z-index: 4; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; opacity: 0; transition: opacity .15s; cursor: pointer; }
+.bk:hover .bkx, .bk:focus-visible .bkx, .bkx.show { opacity: 1; }
+.bkx:hover { border-color: var(--accent); transform: scale(1.08); }
+@media (hover: none) { .bkx { opacity: .9; } }
+.addbk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 2 / 3; border: 2px dashed var(--line); border-radius: 4px 10px 10px 4px;
+  color: var(--muted); cursor: pointer; background: var(--surface); }
+.addbk:hover { border-color: var(--accent); color: var(--accent); }
+.addbk .pl { font-size: 34px; line-height: 1; } .addbk b { font-size: 13px; } .addbk small { font-size: 11px; }
+.fchip.hidc { border-style: dashed; }
+.fchip.mkc { border-style: dashed; color: var(--muted); }
+.fchip.mkc:hover { color: var(--accent); border-color: var(--accent); }
+.fchip.mkd { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-color: var(--accent); }
+.fchip.mkd input { border: 0; outline: 0; background: none; font: inherit; width: 150px; color: inherit; }
+.fchip.mkd button { border: 0; border-radius: 999px; width: 24px; height: 24px; cursor: pointer; background: var(--surface-2); color: var(--text); }
+.fchip.mkd button[data-mk="ok"] { background: var(--accent); color: #fff; }
+.bkmenu { position: fixed; z-index: 90; width: 290px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px; }
+.bkmenu .nm { font-size: 11px; color: var(--muted); padding: 4px 8px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bkmenu button { display: flex; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: 8px; border-radius: 10px; cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.bkmenu button:hover { background: var(--surface-2); }
+.bkmenu button.danger:hover { background: var(--err-weak); }
+.bkmenu .e { font-size: 20px; } .bkmenu b { display: block; font-size: 13px; } .bkmenu small { display: block; font-size: 11px; color: var(--muted); }
+.bkmenu .danger b { color: var(--err); }
+.abk-bg { position: fixed; inset: 0; z-index: 85; background: rgba(15,20,30,.45); display: grid; place-items: center; padding: 16px; }
+.abk { width: min(560px, 100%); background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 18px 20px; }
+.abk h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.abk h3 .x { margin-left: auto; border: 0; background: none; font-size: 17px; cursor: pointer; color: var(--muted); }
+.abk .hint { margin: 4px 0 10px; font-size: 12px; color: var(--muted); }
+.abk .lbl { font-weight: 800; font-size: 13px; margin: 14px 0 6px; } .abk .lbl small { font-weight: 400; color: var(--muted); margin-left: 6px; font-family: ui-monospace, Consolas, monospace; }
+.abk .files, .abk .fols { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.abk .fc { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 6px 5px 10px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px; }
+.abk .fc button { border: 0; background: none; cursor: pointer; color: var(--muted); }
+.abk .pick { border: 1px dashed var(--accent); color: var(--accent); background: var(--accent-weak); border-radius: 10px; padding: 7px 12px; cursor: pointer; font: inherit; font-weight: 700; }
+.abk .newf { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; background: var(--surface-2); color: inherit; width: 160px; }
+.abk .st { min-height: 18px; font-size: 12px; color: var(--err); margin-top: 8px; }
+.abk .foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+.abk .go { border: 0; border-radius: 12px; padding: 10px 18px; background: var(--accent); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.abk .go:disabled { opacity: .45; cursor: default; }
+.fontwrap, .laywrap { position: relative; display: inline-flex; }
+/* 📐 本文のレイアウト */
+.laypop { width: 330px; padding: 12px 14px 14px; display: grid; gap: 12px; }
+.laypop .lp-h { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; color: var(--text); }
+.laypop .lp-h small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.laypop .lp-r { display: grid; gap: 4px; }
+.laypop .lp-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.laypop .lp-t b { font-size: 13px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.laypop input[type=range] { width: 100%; height: 26px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+.laypop .lp-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -4px; }
+.laypop .lp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.laypop .lp-seg button { justify-content: center; min-height: 38px; padding: 6px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 13.5px; }
+.laypop .lp-seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.laypop .lp-reset { justify-content: center; min-height: 40px; border: 1.5px solid var(--line) !important; font-weight: 700; }
+#rdFont { font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+.fontpop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 300px; max-height: 70vh; overflow: auto; padding: 6px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
+.fontpop button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 10px; cursor: pointer; color: var(--text); }
+.fontpop button:hover { background: var(--surface-2); }
+.fontpop button.on { background: var(--accent-weak); }
+.fontpop .fs { font-size: 24px; width: 34px; text-align: center; flex: none; }
+.fontpop .ft { flex: 1; min-width: 0; display: grid; }
+.fontpop .ft b { font-size: 14px; } .fontpop .ft small { font-size: 10.5px; color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; }
+.fontpop .ft i { font-style: normal; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fontpop .ck { color: var(--accent); font-weight: 800; }
+.ttsbar { position: fixed; z-index: 95; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: #1b2232; color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); font: 13px system-ui, "Segoe UI", sans-serif; user-select: none; }
+.ttsbar[hidden] { display: none; }
+.ttsbar.on { left: 50% !important; top: auto !important; bottom: 22px; transform: translateX(-50%); }
+.ttsbar button { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; padding: 6px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.ttsbar button:hover { background: rgba(255,255,255,.14); }
+.ttsbar button.main { background: var(--accent); }
+.ttsbar button.bm { color: #FFD08A; }
+.catpop { position: fixed; z-index: 97; width: 320px; max-width: calc(100vw - 16px); padding: 12px; border-radius: 14px; display: grid; gap: 10px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow-lg); font-size: 14px; }
+.catpop .cph { display: flex; align-items: center; gap: 8px; } .catpop .cph b { flex: 1; font-size: 15px; }
+.catpop .x { border: 0; background: none; cursor: pointer; font-size: 16px; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; }
+.catpop .x:hover { background: var(--surface-2); }
+.catpop .cpl { display: flex; flex-wrap: wrap; gap: 6px; }
+.catpop .cf { font-size: 14px; padding: 7px 13px; }
+.catpop .cpn { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; background: var(--surface-2); color: var(--text); outline: none; }
+.catpop .cpn:focus { border-color: var(--accent); }
+.catpop .cphint { color: var(--muted); font-size: 12px; margin-top: -4px; }
+.crow .cbk { max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.ttsbar button.main:hover { filter: brightness(1.1); }
+.ttsbar select { max-width: 150px; border: 0; border-radius: 8px; padding: 5px 4px; background: rgba(255,255,255,.12); color: #fff; font: inherit; cursor: pointer; }
+.ttsbar select option { color: #1b2232; }
+.ttsbar .vn { padding: 0 8px; opacity: .8; font-size: 12px; white-space: nowrap; }
+.bmbadge { position: absolute; top: 6px; left: 12px; z-index: 3; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #f0a73a; color: #fff; }
+
+.xm { position: fixed; inset: 0; z-index: 90; background: rgba(10,14,22,.5); display: grid; place-items: center; padding: 16px; }
+.xs { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: var(--shadow-lg); }
+.xs-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.xs-h b { flex: 1; font-size: 16px; }
+.xs-b { padding: 14px 16px; display: grid; gap: 14px; }
+.xl { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
+.xbk { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; cursor: pointer; }
+.xbk:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.xbk input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.xbk .mc { width: 30px; height: 42px; border-radius: 2px 6px 6px 2px; overflow: hidden; flex: none; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.xbk .mc img { width: 100%; height: 100%; object-fit: cover; }
+.xbk span.t { flex: 1; min-width: 0; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xbk small { color: #c97a06; font-weight: 800; flex: none; }
+.xrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.xrow .lab { font-size: 13px; font-weight: 700; }
+.xseg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.xseg button { border: 0; background: var(--surface); padding: 6px 12px; cursor: pointer; font-weight: 700; }
+.xseg button.on { background: var(--accent); color: #fff; }
+.xprev { font-size: 12px; color: var(--muted); border-left: 4px solid #f0a73a; padding: 4px 10px; background: var(--surface-2); border-radius: 0 8px 8px 0; line-height: 1.6; }
+.xprev .c { opacity: .55; }
+.xgo { border: 0; border-radius: 12px; padding: 11px; font-weight: 800; font-size: 15px; cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.xgo:disabled { opacity: .5; cursor: default; }
+.xres { border: 1px solid color-mix(in srgb, var(--ok) 50%, var(--line)); background: var(--ok-weak); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; font-size: 13px; }
+.xres b { overflow-wrap: anywhere; }
+.xres .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.xb { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 12px; cursor: pointer; font-weight: 700; text-decoration: none; color: var(--text); font-size: 13px; }
+.xb:hover { border-color: var(--accent); }
+.sec-h .xb { margin-left: auto; }
+.sec-h .xb + .xb { margin-left: 0; }
+/* 🗂️ 分類 */
+.cfil { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+.cfil.pan { margin: 0; padding: 8px 10px; border-bottom: 1px solid var(--rline); }
+.bmsort { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--rline); font-size: 12.5px; flex-wrap: nowrap; }
+.bmsort span { color: var(--rmuted); margin-right: 2px; font-weight: 700; flex: none; }
+.bmsort button { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 999px; padding: 5px 8px; cursor: pointer; font: inherit; font-weight: 700; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
+.bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cf { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; font-family: inherit; }
+.cfil.pan .cf { border-color: var(--rline); background: transparent; color: var(--rfg); }
+.cf.on, .cfil.pan .cf.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cf small { font-weight: 400; opacity: .75; }
+.cf.mgr { border-style: dashed; }
+.cc { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-right: 4px; }
+.bmc .cc { margin: 0 0 2px; }
+.cpick { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.cpick .cf { font-size: 11.5px; padding: 2px 9px; border-color: var(--rline); background: transparent; color: var(--rfg); }
+.cpick .cf.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cpick input { width: 120px; border: 1px dashed var(--rline); border-radius: 99px; background: transparent; color: var(--rfg); padding: 2px 10px; font-size: 12px; }
+.bmi .saved { font-size: 11.5px; color: var(--rmuted); transition: color .2s; }
+.bmi .saved.ok { color: var(--ok); font-weight: 700; }
+.crow { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; }
+.crow .ic { width: 38px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 18px; cursor: pointer; flex: none; }
+.crow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--surface); }
+.crow small { color: #c97a06; font-weight: 800; min-width: 34px; text-align: right; flex: none; }
+.crow .ib { color: var(--text); }
+.xl.cats { max-height: 340px; }
+
+@media (max-width: 760px) {
+  .top { padding: 10px 16px; flex-wrap: wrap; } .ttl .sub { display: none; }
+  main { padding: 14px 16px 0; }
+  .search { margin-left: 0; width: 100%; } .search input { width: 100%; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 12px; }
+  .rbar { flex-wrap: wrap; } .rsel { max-width: 100%; flex: 1 1 100%; order: 9; }
+  .rprog { min-width: 0; flex: 1; }
+  .live .page { padding-top: 20px; }
+}
+/* ---------- 新デザイン：大きめの文字・見えるボタン・続きから読むカード（色は /theme.css） ---------- */
+body { font-size: 15px; }
+input, select { font-size: 15px; }
+.top { padding: 6px 24px; gap: 14px; }
+.logo { width: 40px; height: 40px; }
+.ttl h1 { font-size: 22px; } .ttl .sub { font-size: 13.5px; }
+.icon-btn { width: 42px; height: 42px; font-size: 18px; border-radius: 12px; }
+main { max-width: 1320px; padding: 26px 24px 0; gap: 46px; grid-template-columns: minmax(0, 1fr); }
+.sec-h { margin-bottom: 16px; gap: 12px; }
+.sec-h h2 { font-size: 27px; font-weight: 800; letter-spacing: .01em; line-height: 1.25; } .sec-h .e { font-size: 30px; }
+/* セクションの区切り: 左右に薄れる線 ＋ 中央の小さな印 */
+main > section:not(.hidden) ~ section:not(.hidden) { position: relative; }
+main > section:not(.hidden) ~ section:not(.hidden)::before { content: ""; position: absolute; left: 0; right: 0; top: -21px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent); }
+main > section:not(.hidden) ~ section:not(.hidden)::after { content: ""; position: absolute; left: 50%; top: -25px; width: 44px; height: 9px; margin-left: -22px;
+  border-radius: 99px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: none; }
+.sec-h .muted { font-size: 14px !important; }
+.xb { font-size: 14.5px; padding: 8px 14px; min-height: 40px; border-radius: 12px; }
+.row { gap: 22px; padding: 4px 6px 14px; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 30px 22px; }
+.bk { width: 156px; }
+.cv { box-shadow: 4px 4px 0 #2B2A3D; border-radius: 4px 10px 10px 4px; }
+.bk:hover .cv { transform: translateY(-3px); }
+.cv .ph { font-size: 14px; }
+.cap { padding-top: 10px; }
+.cap b { font-size: 15px; line-height: 1.4; }
+.cap small { font-size: 13px; margin-top: 2px; }
+.bk { display: flex; flex-direction: column; }
+.cap { flex: 1; display: flex; flex-direction: column; }
+.cap .go { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; min-height: 40px; border-radius: 10px;
+  background: var(--surface); color: var(--accent); border: 1px solid var(--accent); font-weight: 700; font-size: 15px; transition: background .15s, color .15s; }
+.cap > small { margin-bottom: 9px; }
+.cap .go:hover, .bk:focus-visible .cap .go { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .cap .go:hover, :root[data-theme="dark"] .bk:focus-visible .cap .go { color: #16161F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cap .go:hover, :root:not([data-theme="light"]) .bk:focus-visible .cap .go { color: #16161F; } }
+.pbar { height: 7px; } .pbar i { background: var(--lime); }
+.badge { font-size: 11px; padding: 3px 8px; }
+.bkx { width: 34px; height: 34px; font-size: 15px; opacity: 1; right: 7px; bottom: 11px; border-radius: 10px; }
+.addbk { border-color: var(--faint); color: var(--accent); gap: 8px; }
+.addbk .pl { font-size: 40px; } .addbk b { font-size: 16px; } .addbk small { font-size: 13px; color: var(--muted); }
+.filters { gap: 10px; margin-bottom: 22px; }
+.fchip { font-size: 15px; padding: 8px 16px; min-height: 42px; }
+.fchip.on { background: var(--text); border-color: var(--text); color: var(--surface); }
+.search { padding: 6px 16px; min-height: 46px; border-width: 2px; font-size: 17px; }
+.search input { width: 240px; font-size: 16px; }
+/* 続きから読む（大きいカード） */
+.hero { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  padding: 24px 28px; box-shadow: var(--shadow); margin-bottom: 20px; }
+.hero .cv { width: 150px; flex: none; cursor: pointer; box-shadow: 6px 6px 0 #2B2A3D; }
+.hero .hi { flex: 1 1 360px; min-width: 0; display: grid; gap: 12px; justify-items: start; }
+.hero .tag { display: inline-flex; gap: 6px; align-items: center; padding: 4px 12px; border-radius: 999px; background: var(--warm-weak); color: var(--warm-ink); font-weight: 700; font-size: 14px; }
+.hero h3 { margin: 0; font-size: 26px; line-height: 1.3; overflow-wrap: anywhere; }
+.hero .hb { width: min(520px, 100%); height: 12px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.hero .hb i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.hero .hp { font-weight: 700; font-size: 16px; }
+.hero .hgo { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 30px; border: 0; border-radius: 14px;
+  background: var(--warm); color: #fff; font-size: 19px; font-weight: 700; cursor: pointer; }
+.hero .hgo:hover { background: var(--warm-h); }
+.over { display: none !important; }
+.more-row { display: flex; justify-content: center; margin-top: 18px; }
+.morebtn { min-height: 46px; padding: 0 26px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); color: var(--accent);
+  font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+.morebtn:hover { background: var(--accent-weak); }
+.cfbk { display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--muted); margin-right: 4px; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xs-b { grid-template-columns: minmax(0, 1fr); }
+.xl { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }   /* 長い書名で横にはみ出さない */
+.xdir { gap: 8px; flex-wrap: wrap; min-width: 0; }
+.xdir #expDirPick { margin-left: auto; }
+.xdir code { order: 5; flex: 1 1 100%; max-width: 100%; box-sizing: border-box; min-width: 0; contain: inline-size; font-size: 12.5px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more-h { margin: 4px 0 10px; font-size: 15px; font-weight: 700; color: var(--muted); }
+/* しおり */
+.bmg-h b { font-size: 16px; } .bmg-h .n { font-size: 13px; }
+.bmc { width: 320px; } .bmc b { font-size: 14px; } .bmc small { font-size: 12.5px; } .bmc q { font-size: 14px; } .bmc .note { font-size: 13px; }
+.bmc .del { opacity: 1; width: 32px; height: 32px; }
+/* 本を読む画面のバー */
+.rbar { padding: 9px 16px; gap: 9px; }
+.rb { padding: 8px 13px; font-size: 14.5px; border-radius: 11px; }
+.rtitle b { font-size: 16px; } .rtitle small { font-size: 13px; }
+.rprog { font-size: 14px; } .rprog .bar { height: 7px; }
+.toast { font-size: 15px; }
+/* 📤 しおりの共有 */
+.cc.fr { background: color-mix(in srgb, #BDC360 32%, transparent); color: inherit; }
+.xbk.off { opacity: .55; cursor: not-allowed; }
+.xbk .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 17px; flex: none; }
+.xbk small.why { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+.shmsg { width: 100%; box-sizing: border-box; min-height: 54px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); padding: 8px 10px; font: inherit; font-size: 13.5px; }
+.inbox { display: grid; gap: 8px; }
+.inb { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); }
+.inb.off { border-left-color: var(--line); opacity: .75; }
+.inb .mc { width: 40px; height: 56px; border-radius: 2px 6px 6px 2px; overflow: hidden; flex: none; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.inb .mc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inb .t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.inb .t b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inb small { color: var(--muted); font-size: 12.5px; }
+.inb .who { font-weight: 700; color: var(--text); }
+.inb .msg { font-size: 13px; background: color-mix(in srgb, #f0a73a 14%, transparent); border-radius: 8px; padding: 3px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inb .b { display: flex; gap: 6px; flex: none; }
+.inb .xb.ok { background: var(--accent); color: #fff; border-color: transparent; }
+.inb .xb.sure { color: var(--err); border-color: currentColor; }
+</style>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="theme.css?v=20261203-182030">
+<link rel="stylesheet" href="mobile.css?v=20261203-182030">
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M24 13 C18 9 10 9 4 11 v26 c6 -2 14 -2 20 2z" fill="#555686"/>
+    <path d="M24 13 C30 9 38 9 44 11 v26 c-6 -2 -14 -2 -20 2z" fill="#DC5B43"/>
+    <path d="M24 13 v26" stroke="#fff" stroke-width="1.6"/>
+    <path d="M8 17 h11 M8 21 h11 M8 25 h9 M29 17 h11 M29 21 h11 M29 25 h9" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+    <path d="M38 2 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#BDC360"/>
+  </svg>
+  <div class="ttl">
+    <h1 translate="no">Biblio</h1>
+    <div class="sub">📖 読みながら、翻訳・変換は裏で進みます</div>
+  </div>
+  <nav id="appTabs"></nav>
+  <div class="grow"></div>
+  <button class="icon-btn" id="reloadBtn" title="サーバーを再起動（server.py の変更を反映・画面も再読み込み）">🔄</button>
+  <button class="icon-btn" id="themeBtn" title="ライト / ダーク">🌓</button>
+</header>
+
+<main id="lib">
+  <section id="inSec" class="hidden">
+    <div class="sec-h"><span class="e">📥</span><h2>届いたしおり</h2></div>
+    <div class="inbox" id="inList"></div>
+  </section>
+  <section id="recentSec" class="hidden">
+    <div class="sec-h"><span class="e">🕘</span><h2>続きから読む</h2></div>
+    <div id="heroBox"></div>
+  </section>
+  <section id="bmSec" class="hidden">
+    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
+    <div class="cfil" id="bmShelfCats"></div>
+    <div class="bmgroups" id="bmRow"></div>
+    <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
+  </section>
+  <section>
+    <div class="sec-h"><span class="e">📚</span><h2>本棚</h2><span class="muted" id="libCount" style="font-size:12px"></span></div>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="libGrid"><div class="empty">⏳ 本棚を読み込み中…</div></div>
+    <div class="more-row hidden" id="shelfMore"><button class="morebtn" data-more="shelf"></button></div>
+  </section>
+  <section id="moreSec" class="hidden">
+    <div class="sec-h"><span class="e">📖</span><h2>ほかの読みかけの本</h2></div>
+    <div class="row" id="recentRow"></div>
+  </section>
+  <section id="liveSec">
+    <div class="sec-h"><span class="e">🌐</span><h2>翻訳中・翻訳途中の本</h2><span class="muted" style="font-size:12px">EN ＋ VI で章ごとに読めます（訳が増えると自動で更新）</span></div>
+    <div class="row" id="liveRow"></div>
+  </section>
+</main>
+
+<div class="rd hidden" id="rd" data-rt="light">
+  <div class="rbar">
+    <button class="rb" id="rdBack" title="本棚へ（Esc）">← 本棚</button>
+    <div class="rtitle"><b id="rdTitle"></b><small id="rdSub"></small></div>
+    <select class="rsel" id="rdToc" title="目次"></select>
+    <div class="seg hidden" id="rdView" title="表示する言語"><button data-v="both" class="on">EN＋VI</button><button data-v="en">EN</button><button data-v="vi">VI</button></div>
+    <button class="rb" id="rdSmaller" title="文字を小さく">A−</button>
+    <button class="rb" id="rdBigger" title="文字を大きく">A＋</button>
+    <button class="rb" id="rdTheme" title="背景色">☀️</button>
+    <span class="laywrap" id="layWrap"><button class="rb" id="rdLay" title="本文のレイアウト（幅・位置・余白・行間）">📐</button><div class="fontpop laypop hidden" id="layPop"></div></span>
+    <span class="fontwrap"><button class="rb" id="rdFont" title="フォント">Aa</button><div class="fontpop hidden" id="fontPop"></div></span>
+    <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
+    <button class="rb" id="rdMarks" title="しおりの一覧（M）">📑 <span class="cnt" id="rdMarkN">0</span></button>
+  </div>
+  <div class="bmwrap">
+    <div id="rdBody"></div>
+    <aside class="bmp hidden" id="bmPanel">
+      <div class="bmgrip" id="bmGrip" role="separator" aria-orientation="vertical" tabindex="0" title="ドラッグで幅を変える（ダブルクリックで元に戻す）"></div>
+      <div class="bmp-h"><span style="font-size:20px">🔖</span><b>しおり</b><button class="rb" id="bmAdd" title="いま読んでいる所に挟む（B）">＋ ここに挟む</button><button class="ib" id="bmShare" title="この本のしおりをほかの人に送る">📤</button><button class="ib" id="bmExp" title="この本のしおりを EPUB に書き出す">📗</button><button class="ib" id="bmClose" title="閉じる">✕</button></div>
+      <div class="cfil pan" id="bmCats"></div>
+      <div class="bmsort" id="bmSort" role="group" aria-label="並べ替え"><span title="並べ替え">↕️</span><button data-sort="new">🕘 新しい順</button><button data-sort="old">🕰️ 古い順</button><button data-sort="pos">📖 本の順</button></div>
+      <div class="pdfmark hidden" id="bmPdf"><span>📄 ページ</span><input type="number" min="1" id="bmPage"><button class="rb" id="bmPdfAdd">🔖 挟む</button></div>
+      <div class="bmp-l" id="bmList"></div>
+      <div class="bmp-f">💾 しおりは <code>reader_bookmarks.json</code> に保存（Google ドライブで同期）</div>
+    </aside>
+  </div>
+  <div class="rbar bottom" id="rdFoot">
+    <button class="rb" id="rdPrev" title="前の章（←）">◀ 前</button>
+    <div class="rprog"><span id="rdPos"></span><div class="barw"><div class="bar"><i id="rdBar" style="width:0"></i></div><div id="rdTicks"></div></div><span id="rdPct"></span></div>
+    <button class="rb" id="rdNext" title="次の章（→）">次 ▶</button>
+  </div>
+</div>
+
+<div class="xm hidden" id="expModal">
+  <div class="xs">
+    <div class="xs-h"><span style="font-size:22px">📗</span><b>しおりを EPUB に</b><button class="ib" id="expClose" title="閉じる">✕</button></div>
+    <div class="xs-b">
+      <div class="xrow"><span class="lab">📑 章の分け方</span><div class="xseg" id="expGroup"><button data-g="cat">🗂️ 分類ごと</button><button data-g="book">📚 本ごと</button></div></div>
+      <div class="xrow" id="expSubRow"><span class="lab">🧭 本の中の見出し</span><div class="xseg" id="expSub"><button data-s="cat">🗂️ 分類</button><button data-s="ch">📍 本の章</button></div></div>
+      <div class="xrow"><span class="lab" id="expLab">📚 本</span><span class="grow"></span><button class="xb" id="expAllChk">✅ ぜんぶ</button></div>
+      <div class="xl" id="expBooks"></div>
+      <div class="xrow"><span class="lab">📄 続きの段落</span><div class="xseg" id="expCtx"><button data-v="0">0</button><button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button></div></div>
+      <div class="xprev" id="expPrev"></div>
+      <div class="xrow xdir"><span class="lab">📁 保存先</span><code id="expDir" translate="no"></code>
+        <button class="xb" id="expDirPick" title="しおり EPUB を保存するフォルダを選ぶ">📂 変更</button><button class="xb hidden" id="expDirReset" title="既定（自分のフォルダ）に戻す">↺ 既定</button></div>
+      <button class="xgo" id="expGo">📗 書き出す</button>
+      <div class="xres hidden" id="expRes"></div>
+    </div>
+  </div>
+</div>
+<div class="xm hidden" id="catModal">
+  <div class="xs">
+    <div class="xs-h"><span style="font-size:22px">🗂️</span><b id="catTtl">しおりの分類</b><button class="ib" id="catClose" title="閉じる">✕</button></div>
+    <div class="xs-b">
+      <div class="xprev">🗂️ 分類 = EPUB の 1 章（この順番）<br>🔣 アイコンはクリックで変更 ・ ↑↓ で並べ替え ・ 🗑️ のしおりは「未分類」へ</div>
+      <div class="xl cats" id="catList"></div>
+      <div class="crow"><button class="ic" id="catNewIc" title="アイコン">🏷️</button><input id="catNew" placeholder="＋ 新しい分類の名前" maxlength="40"><button class="xb" id="catAdd">＋ 追加</button></div>
+      <button class="xgo" id="catSave">💾 保存</button>
+    </div>
+  </div>
+</div>
+<div class="xm hidden" id="shModal">
+  <div class="xs">
+    <div class="xs-h"><span style="font-size:22px">📤</span><b>しおりを送る</b><button class="ib" id="shClose" title="閉じる">✕</button></div>
+    <div class="xs-b">
+      <div class="xprev" id="shBook"></div>
+      <div class="xrow"><span class="lab">🔖 送るしおり</span><span class="grow"></span><button class="xb" id="shAllChk">✅ ぜんぶ</button></div>
+      <div class="xl" id="shCats"></div>
+      <div class="xrow"><span class="lab">👤 送る相手</span><small class="muted">同じ本が本棚にある人だけ</small></div>
+      <div class="xl" id="shUsers"></div>
+      <textarea class="shmsg" id="shMsg" maxlength="500" placeholder="💬 ひとこと（なくても OK）"></textarea>
+      <button class="xgo" id="shGo">📤 送る</button>
+    </div>
+  </div>
+</div>
+<div class="jobs" id="jobs"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rd_' + k)); localStorage.setItem('rd_' + k, JSON.stringify(v)); } catch { return null; } };
+  async function api(path, body) {
+    const r = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  }
+  function toast(msg, kind) {
+    const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = msg;
+    $('toasts').appendChild(t); setTimeout(() => t.remove(), 4000);
+  }
+  const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const PAL = [['#555686', '#3E3F66'], ['#C94A33', '#9E3A27'], ['#6B7028', '#4F531C'], ['#6E6F9E', '#4B4C78'], ['#2B2A3D', '#45435E'], ['#B4482F', '#7E3322']];
+  const grad = (s) => { const c = PAL[hue(s) % PAL.length]; return `--c1:${c[0]};--c2:${c[1]}`; };
+
+  const S = { lib: [], live: [], folder: LS('folder') || '', q: '', book: null, mode: null, idx: 0, liveData: null, fs: LS('fs') || 100, rt: LS('rt') || 'light', view: LS('view') || 'both' };
+
+  /* ---------- page theme ---------- */
+  const th = LS('theme'); if (th) document.documentElement.dataset.theme = th;
+  $('themeBtn').onclick = () => {
+    const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; LS('theme', nx);
+  };
+
+  /* ---------- library ---------- */
+  function card(o) {
+    // o: {title, sub, cover, badge, pct, live, onclick-key}
+    return `<button class="bk" data-k="${esc(o.k)}" title="${esc(o.tip || o.title)}">
+      <div class="cv" style="${grad(o.title)}"><span class="ph">${esc(o.title)}</span>
+        ${o.cover ? `<img src="${o.cover}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        ${o.badge || ''}${o.acts || ''}${(() => { const nb = (S.bms || []).filter((m) => m.k === o.k).length; return nb ? `<span class="bmbadge" title="しおり ${nb} 件">🔖${nb}</span>` : ''; })()}${o.pct != null ? `<div class="pbar"><i style="width:${Math.round(o.pct * 100)}%"></i></div>` : ''}</div>
+      <div class="cap"><b>${esc(o.title)}</b><small>${esc(o.sub || '')}</small><span class="go">📖 読む</span></div></button>`;
+  }
+  function renderLive() {
+    const L = S.live;
+    $('liveSec').classList.toggle('hidden', !L.length);
+    $('liveRow').innerHTML = L.map((b) => card({
+      k: 'live:' + b.key, title: b.title, sub: b.running ? '⏳ 翻訳中' : (b.pct != null ? `🌐 ${Math.round(b.pct * 100)}% 翻訳済み` : ''),
+      cover: `/api/bi/cover?key=${encodeURIComponent(b.key)}`, pct: b.pct,
+      badge: b.running ? '<span class="badge live">⏳ 翻訳中</span>' : '',
+    })).join('');
+  }
+  /* ---- 📖 読書の進み具合はサーバー（Users/<名前>/reading.json）に保存 → 別の PC でも「続きから読む」 ---- */
+  S.reading = { recent: [], pos: {} };
+  const recentList = () => S.reading.recent || [];
+  const posOf = (k) => (S.reading.pos || {})[k] || null;
+  let rdQ = {}, rdT = null;
+  function readingFlush(beacon) {
+    clearTimeout(rdT); rdT = null;
+    const items = Object.values(rdQ); if (!items.length) return Promise.resolve();
+    rdQ = {};
+    const body = JSON.stringify({ items });
+    if (beacon && navigator.sendBeacon) { navigator.sendBeacon('/api/rd/reading', new Blob([body], { type: 'application/json' })); return Promise.resolve(); }
+    return api('/api/rd/reading', { items }).catch(() => { for (const it of items) if (!rdQ[it.k]) rdQ[it.k] = it; });
+  }
+  async function loadReading() {
+    // 以前このブラウザに保存していた分（localStorage）を一度だけサーバーへ移す
+    try {
+      const old = LS('recent');
+      if (Array.isArray(old) && old.length) {
+        const items = old.map((r) => ({ ...r, t: r.t || 0, pos: LS('pos_' + r.k) || undefined }));
+        await api('/api/rd/reading', { items });
+        Object.keys(localStorage).filter((x) => x === 'rd_recent' || x.startsWith('rd_pos_')).forEach((x) => localStorage.removeItem(x));
+      }
+    } catch { /* 次回また試す */ }
+    try { const r = await api('/api/rd/reading'); S.reading = { recent: r.recent || [], pos: r.pos || {} }; } catch { /* オフライン時は手元の分のまま */ }
+  }
+  addEventListener('pagehide', () => readingFlush(true));
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') return readingFlush(true);
+    if (!$('rd').classList.contains('hidden')) return;   // 読書中は上書きしない
+    await readingFlush(); await loadReading(); renderRecent(); renderBmShelf();
+  });
+  function renderRecent() {
+    const rec = recentList().filter((r) => r.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === r.k) : S.lib.some((b) => b.id === r.k.slice(5)));
+    $('recentSec').classList.toggle('hidden', !rec.length);
+    const coverOf = (r) => r.k.startsWith('live:') ? `/api/bi/cover?key=${encodeURIComponent(r.k.slice(5))}` : `${MB_BASE}api/rd/cover?id=${r.k.slice(5)}`;
+    const h = rec[0], hp = h ? Math.round((h.pct || 0) * 100) : 0;
+    $('heroBox').innerHTML = h ? `<div class="hero">
+        <div class="cv" data-open="${esc(h.k)}" style="${grad(h.title)}"><span class="ph">${esc(h.title)}</span><img src="${coverOf(h)}" alt="" onerror="this.remove()"></div>
+        <div class="hi"><span class="tag">🔖 前回のつづき</span><h3>${esc(h.title)}</h3>
+          <div class="hb"><i style="width:${hp}%"></i></div><span class="hp">${hp}% 読みました</span>
+          <button class="hgo" data-open="${esc(h.k)}">▶ 続きを読む</button></div></div>` : '';
+    $('moreSec').classList.toggle('hidden', rec.length < 2);
+    $('recentRow').innerHTML = rec.slice(1, 12).map((r) => card({
+      k: r.k, title: r.title, sub: `📍 ${Math.round((r.pct || 0) * 100)}%`, pct: r.pct || 0, cover: coverOf(r),
+    })).join('');
+  }
+  const HID = '__hidden';
+  function renderFilters() {
+    const tops = {};
+    const shown = S.lib.filter((b) => !b.hidden), nHid = S.lib.length - shown.length;
+    if (S.folder === HID && !nHid) S.folder = '';
+    for (const f of S.libFolders || []) tops['Ebook/' + f] = 0;     // 本が 0 冊のフォルダも出す
+    for (const b of shown) { const t = b.folder.split('/').slice(0, 2).join('/'); tops[t] = (tops[t] || 0) + 1; }
+    const list = [['', 'すべて', shown.length], ...Object.entries(tops).sort().map(([k, n]) => [k, k.replace(/^Ebook\//, '').replace(/^Ebook$/, 'Ebook'), n])];
+    $('filters').innerHTML = list.map(([k, l, n]) => `<button class="fchip ${S.folder === k ? 'on' : ''}" data-f="${esc(k)}">${esc(l === 'RAW' ? '📥 RAW' : l)} <small>${n}</small></button>`).join('')
+      + (S.mkdir ? `<span class="fchip mkd"><input id="mkdIn" maxlength="60" placeholder="📁 フォルダ名" autocomplete="off"><button data-mk="ok" title="作る">✓</button><button data-mk="x" title="やめる">✕</button></span>`
+        : `<button class="fchip mkc" data-mk="open" title="共有ライブラリ（Ebook）に新しいフォルダを作る">＋ 📁 フォルダ</button>`)
+      + (nHid ? `<button class="fchip hidc ${S.folder === HID ? 'on' : ''}" data-f="${HID}" title="自分の本棚から隠した本">🙈 隠した本 <small>${nHid}</small></button>` : '')
+      + `<label class="search">🔎<input id="q" placeholder="書名で探す" value="${esc(S.q)}"></label>`;
+    $('filters').querySelectorAll('.fchip[data-f]').forEach((b) => b.onclick = () => { S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); });
+    $('filters').querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => (b.dataset.mk === 'ok' ? makeFolder() : (S.mkdir = b.dataset.mk === 'open', renderFilters())));
+    const mi = $('mkdIn');
+    if (mi) {
+      mi.focus();
+      mi.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); makeFolder(); } else if (e.key === 'Escape') { S.mkdir = false; renderFilters(); } };
+    }
+    $('q').oninput = (e) => { S.q = e.target.value; renderGrid(); };
+  }
+  function renderGrid() {
+    const q = S.q.trim().toLowerCase();
+    const hidView = S.folder === HID;
+    const items = S.lib.filter((b) => (hidView ? b.hidden : !b.hidden && (!S.folder || b.folder === S.folder || b.folder.startsWith(S.folder + '/'))) && (!q || b.name.toLowerCase().includes(q)));
+    $('libCount').textContent = `${items.length} 冊`;
+    $('libGrid').innerHTML = items.map((b) => card({
+      k: 'book:' + b.id, title: b.name.replace(/_/g, ' '), sub: b.folder.replace(/^Ebook\/?/, '') || 'Ebook',
+      tip: `${b.name}.${b.ext}\n📁 ${b.path}`,
+      cover: `${MB_BASE}api/rd/cover?id=${b.id}`, badge: `<span class="badge ${b.ext}">${b.ext.toUpperCase()}</span>`,
+      acts: hidView ? `<span class="bkx show" role="button" data-bkact="unhide" data-id="${b.id}" title="本棚に戻す">👁️</span>`
+        : `<span class="bkx" role="button" data-bkact="menu" data-id="${b.id}" title="本棚から外す・削除">🗑️</span>`,
+    })).join('') + (hidView ? (items.length ? '' : '<div class="empty">🙈 隠した本はありません</div>')
+      : '') + (hidView ? '' : `<div class="addbk" role="button" tabindex="0" data-bkact="add" title="EPUB / PDF を共有ライブラリにコピー"><span class="pl">＋</span><b>本を追加</b><small>EPUB / PDF</small></div>`);
+    limitRows('shelf');
+  }
+  /* ---- 各欄は 5 行まで。「▼ すべて表示」で全部（もう一度押すと閉じる） ---- */
+  const MAX_ROWS = 5;
+  S.showAll = {};
+  function gridCols(box) {
+    const n = getComputedStyle(box).gridTemplateColumns.split(' ').filter((x) => x && x !== 'none').length;
+    return n || 6;
+  }
+  function limitRows(key) {
+    const box = key === 'shelf' ? $('libGrid') : $('bmRow'), more = $(key + 'More');
+    const kids = [...box.children].filter((e) => !e.classList.contains('empty'));
+    kids.forEach((e) => e.classList.remove('over'));
+    const lim = (key === 'shelf' ? gridCols(box) : 1) * MAX_ROWS;
+    const all = S.showAll[key] || (key === 'shelf' && S.q.trim());
+    let hidden = 0;
+    if (!all && kids.length > lim) {
+      const last = kids[kids.length - 1];
+      const keepAdd = last.classList.contains('addbk');   // 「＋ 本を追加」はいつも見えるように
+      const keep = new Set(keepAdd ? [...kids.slice(0, lim - 1), last] : kids.slice(0, lim));
+      kids.forEach((e) => { if (!keep.has(e)) { e.classList.add('over'); hidden++; } });
+    }
+    const can = kids.length > lim && !(key === 'shelf' && S.q.trim());
+    more.classList.toggle('hidden', !can);
+    more.firstElementChild.textContent = S.showAll[key] ? '▲ 閉じる' : `▼ すべて表示（あと ${hidden}）`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-more]'); if (!b) return;
+    const k = b.dataset.more; S.showAll[k] = !S.showAll[k]; limitRows(k);
+    if (!S.showAll[k]) b.closest('section').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  let limT = null;
+  addEventListener('resize', () => { clearTimeout(limT); limT = setTimeout(() => limitRows('shelf'), 150); });
+  document.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-bkact]');
+    if (act) { e.preventDefault(); e.stopPropagation(); bookAction(act); return; }
+    const b = e.target.closest('.bk, [data-open]'); if (!b) return;
+    const k = b.dataset.k || b.dataset.open;
+    if (k.startsWith('live:')) openLive(k.slice(5)); else openBook(k.slice(5));
+  });
+  /* ---------- 📚 本棚の管理（隠す・削除・追加） ---------- */
+  function bookAction(el) {
+    const id = el.dataset.id, b = S.lib.find((x) => x.id === id);
+    if (el.dataset.bkact === 'add') return openAddBook();
+    if (!b) return;
+    if (el.dataset.bkact === 'unhide') return hideBook(b, false);
+    // ▼ メニュー: 自分だけ隠す / ファイルを削除（全員）
+    document.querySelector('.bkmenu')?.remove();
+    const r = el.getBoundingClientRect();
+    const m = document.createElement('div');
+    m.className = 'bkmenu';
+    m.innerHTML = `<div class="nm" translate="no">${esc(b.name)}.${esc(b.ext)}</div>
+      <button data-m="hide"><span class="e">🙈</span><span><b>自分の本棚から隠す</b><small>ファイルはそのまま・ほかの人には見えたまま</small></span></button>
+      <button data-m="trash" class="danger"><span class="e">🗑️</span><span><b>ファイルを削除</b><small>全員の本棚から消える（Google ドライブのごみ箱へ）</small></span></button>`;
+    document.body.appendChild(m);
+    const w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+    m.onclick = async (ev) => {
+      const t = ev.target.closest('[data-m]'); if (!t) return;
+      m.remove();
+      if (t.dataset.m === 'hide') hideBook(b, true);
+      else trashBook(b);
+    };
+    setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true));
+  }
+  async function hideBook(b, hidden) {
+    try {
+      setLib(await api('/api/rd/shelf/hide', { id: b.id, hidden }));
+      renderFilters(); renderGrid(); renderRecent();
+      if (hidden) undoToast(`🙈 「${b.name}」を隠しました`, async () => { setLib(await api('/api/rd/shelf/hide', { id: b.id, hidden: false })); renderFilters(); renderGrid(); renderRecent(); });
+      else toast('👁️ 本棚に戻しました');
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  async function trashBook(b) {
+    if (!confirm(`🗑️ このファイルを削除しますか？\n全員の本棚から消えます（Google ドライブのごみ箱から 30 日間は戻せます）。\n\n${b.path}`)) return;
+    try {
+      setLib(await api('/api/rd/shelf/trash', { id: b.id }));
+      renderFilters(); renderGrid(); renderRecent(); renderBmShelf();
+      toast(`🗑️ 「${b.name}」を削除しました`);
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  function openAddBook() {
+    document.querySelector('.abk-bg')?.remove();
+    const libFolders = [...new Set(S.lib.filter((b) => b.folder === 'Ebook' || b.folder.startsWith('Ebook/')).map((b) => b.folder.replace(/^Ebook\/?/, '')).concat(S.libFolders || []))].sort();
+    const cur = S.folder.startsWith('Ebook/') ? S.folder.slice(6) : '';
+    const st = { files: [], folder: libFolders.includes(cur) ? cur : (libFolders.find((f) => f) || '') };
+    const bg = document.createElement('div');
+    bg.className = 'abk-bg';
+    const render = (err, busy) => {
+      bg.innerHTML = `<div class="abk" role="dialog" aria-modal="true">
+        <h3>📥 本を追加<button class="x" data-x title="閉じる">✕</button></h3>
+        <p class="hint">選んだ EPUB / PDF を共有ライブラリにコピーします（みんなの本棚に出ます）</p>
+        <div class="lbl">① ファイル</div>
+        <div class="files">${st.files.map((f, i) => `<span class="fc" translate="no" title="${esc(f)}">${/\.pdf$/i.test(f) ? '📕' : '📗'} ${esc(f.split(/[\\/]/).pop())}<button data-rm="${i}" title="外す">✕</button></span>`).join('')}
+          <button class="pick" data-pick>📂 ファイルを選ぶ</button></div>
+        <div class="lbl">② 入れる場所 <small translate="no">📁 Ebook\\${esc(st.folder.replace(/\//g, '\\'))}</small></div>
+        <div class="fols">${libFolders.map((f) => `<button class="fchip ${st.folder === f ? 'on' : ''}" data-fol="${esc(f)}">${f ? esc(f) : '（Ebook 直下）'}</button>`).join('')}
+          <input class="newf" placeholder="＋ 新しいフォルダ" value="${libFolders.includes(st.folder) ? '' : esc(st.folder)}"></div>
+        <div class="st">${err ? '⚠️ ' + esc(err) : ''}</div>
+        <div class="foot"><button class="go" data-go ${st.files.length && !busy ? '' : 'disabled'}>${busy ? '⏳ コピー中…' : st.files.length ? `📥 ${st.files.length} 冊を追加` : '📥 追加する'}</button></div></div>`;
+    };
+    bg.addEventListener('click', async (ev) => {
+      const t = ev.target.closest('button'); if (!t) { if (ev.target === bg) bg.remove(); return; }
+      if (t.hasAttribute('data-x')) return bg.remove();
+      if (t.dataset.rm) { st.files.splice(+t.dataset.rm, 1); return render(); }
+      if (t.dataset.fol != null) { st.folder = t.dataset.fol; return render(); }
+      if (t.hasAttribute('data-pick')) {
+        try {
+          const r = await api('/api/pick', { mode: 'files', title: 'EPUB / PDF を選択', ext: ['.epub', '.pdf'] });
+          for (const f of r.paths || []) if (!st.files.includes(f)) st.files.push(f);
+          render();
+        } catch (e) { render(e.message); }
+        return;
+      }
+      if (t.hasAttribute('data-go')) {
+        render('', true);
+        try {
+          const r = await api('/api/rd/shelf/add', { paths: st.files, folder: st.folder });
+          setLib(r); renderFilters(); renderGrid();
+          bg.remove();
+          if (r.added.length) toast(`📥 ${r.added.length} 冊を追加しました → ${r.folder}`);
+          for (const k of r.skipped) toast(`⏭️ ${k.name}: ${k.why}`, 'err');
+        } catch (e) { render(e.message); }
+      }
+    });
+    bg.addEventListener('input', (ev) => { if (ev.target.matches('.newf')) { st.folder = ev.target.value.trim().replace(/\\/g, '/'); bg.querySelector('.lbl small').textContent = '📁 Ebook\\' + st.folder.replace(/\//g, '\\'); bg.querySelectorAll('.fols .fchip').forEach((c) => c.classList.toggle('on', c.dataset.fol === st.folder)); } });
+    render();
+    document.body.appendChild(bg);
+  }
+  function setLib(r) { S.lib = r.items || []; if (r.folders) S.libFolders = r.folders; }
+  async function makeFolder() {
+    const name = ($('mkdIn') || {}).value || '';
+    if (!name.trim()) return $('mkdIn') && $('mkdIn').focus();
+    try {
+      const r = await api('/api/rd/shelf/mkdir', { name });
+      setLib(r); S.mkdir = false; S.folder = r.folder; LS('folder', S.folder);
+      renderFilters(); renderGrid();
+      toast(`📁 フォルダ「${name.trim()}」を作りました — ＋ 本を追加 で本を入れられます`);
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  async function loadLib(force) {
+    try { setLib(await api('/api/rd/library' + (force ? '?force=1' : ''))); } catch (e) { toast(e.message, 'err'); }
+    try { S.live = (await api('/api/rd/live-shelf')).books; } catch { S.live = []; }
+    renderLive(); renderRecent(); renderFilters(); renderGrid(); renderBmShelf();
+  }
+  $('reloadBtn').onclick = () => (window.TB_restartServer ? window.TB_restartServer() : loadLib(true));
+
+  /* ---------- reader common ---------- */
+  /* ---------- Aa フォント（Google Fonts・ベトナム語対応。オフラインなら次の候補のフォント） ---------- */
+  const JP_SERIF = '"Yu Mincho", "Noto Serif JP", serif', JP_SANS = '"Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif';
+  const FONTS = [
+    { id: '', name: '本のまま', note: '本のデザインどおり' },
+    { id: 'literata', name: 'Literata', note: 'serif ・ 読書向け', g: 'Literata:ital,wght@0,400;0,700;1,400', stack: `"Literata", ${JP_SERIF}` },
+    { id: 'sourceserif', name: 'Source Serif 4', note: 'serif ・ すっきり', g: 'Source+Serif+4:ital,wght@0,400;0,700;1,400', stack: `"Source Serif 4", ${JP_SERIF}` },
+    { id: 'inter', name: 'Inter', note: 'sans ・ モダン', g: 'Inter:ital,wght@0,400;0,700;1,400', stack: `"Inter", ${JP_SANS}` },
+    { id: 'bevietnam', name: 'Be Vietnam Pro', note: 'sans ・ ベトナム語向け', g: 'Be+Vietnam+Pro:ital,wght@0,400;0,700;1,400', stack: `"Be Vietnam Pro", ${JP_SANS}` },
+    { id: 'lexend', name: 'Lexend', note: 'sans ・ 読みやすさ重視', g: 'Lexend:wght@400;700', stack: `"Lexend", ${JP_SANS}` },
+    { id: 'nunito', name: 'Nunito', note: 'sans ・ やわらか', g: 'Nunito:ital,wght@0,400;0,700;1,400', stack: `"Nunito", ${JP_SANS}` },
+    { id: 'segoe', name: 'Segoe UI', note: 'sans ・ Windows 内蔵（オフライン可）', stack: `"Segoe UI", system-ui, ${JP_SANS}` },
+  ];
+  S.font = LS('font') || '';
+  const fontOf = (id) => FONTS.find((f) => f.id === id) || FONTS[0];
+  const GF_URL = 'https://fonts.googleapis.com/css2?' + FONTS.filter((f) => f.g).map((f) => 'family=' + f.g).join('&') + '&display=swap';
+  function fontLink(doc) {   // Google Fonts を 1 回だけ読み込む（ページ・iframe それぞれ）
+    if (!doc || !doc.head || doc.getElementById('rd-gfonts')) return;
+    const l = doc.createElementNS('http://www.w3.org/1999/xhtml', 'link');
+    l.id = 'rd-gfonts'; l.rel = 'stylesheet'; l.href = GF_URL;
+    doc.head.appendChild(l);
+  }
+  function renderFontPop() {
+    $('fontPop').innerHTML = FONTS.map((f) => `<button data-font="${f.id}" class="${S.font === f.id ? 'on' : ''}" style="${f.stack ? `font-family:${esc(f.stack)}` : ''}">
+        <span class="fs" translate="no">Aa</span><span class="ft"><b translate="no">${esc(f.name)}</b><small>${esc(f.note)}</small>
+        <i translate="no">Reading · Đọc sách · 読書</i></span>${S.font === f.id ? '<span class="ck">✓</span>' : ''}</button>`).join('');
+  }
+  $('rdFont').onclick = (e) => {
+    e.stopPropagation();
+    const pop = $('fontPop');
+    if (pop.classList.toggle('hidden')) return;
+    fontLink(document); renderFontPop();
+  };
+  $('fontPop').onclick = (e) => {
+    const b = e.target.closest('[data-font]'); if (!b) return;
+    S.font = b.dataset.font; LS('font', S.font); renderFontPop(); setRT();
+  };
+  document.addEventListener('click', (e) => { if (!e.target.closest('.fontwrap')) $('fontPop').classList.add('hidden'); });
+  function setRT() {
+    $('rd').dataset.rt = S.rt;
+    const f = fontOf(S.font);
+    if (f.stack) { fontLink(document); $('rdBody').style.setProperty('--rdfont', f.stack); } else $('rdBody').style.removeProperty('--rdfont');
+    $('rdTheme').textContent = { light: '☀️', sepia: '📜', dark: '🌙' }[S.rt];
+    if (S.mode === 'epub') styleFrame();
+    if (S.mode === 'live') $('rdBody').style.setProperty('--fs', (18 * S.fs / 100) + 'px');
+    applyLay();
+    $('layWrap').classList.toggle('hidden', S.mode === 'pdf');
+  }
+  /* ---------- 📐 本文のレイアウト（幅・位置・左右の余白・行間・段落の間。この PC に保存） ---------- */
+  const LAY_DEF = { w: 46, pos: 'c', pad: 22, lh: null, pg: null };   // lh / pg = null → 本のまま
+  const W_FULL = 91;
+  S.lay = { ...LAY_DEF, ...(LS('lay') || {}) };
+  function layCss() {
+    const L = S.lay;
+    return { w: L.w >= W_FULL ? 'none' : L.w + 'em', ml: L.pos === 'l' ? '0px' : 'auto', mr: L.pos === 'r' ? '0px' : 'auto', pad: L.pad + 'px' };
+  }
+  function applyLay() {
+    const c = layCss(), st = $('rdBody').style, L = S.lay;
+    st.setProperty('--rw', c.w); st.setProperty('--rml', c.ml); st.setProperty('--rmr', c.mr); st.setProperty('--rpad', c.pad);
+    if (L.lh) st.setProperty('--rlh', L.lh); else st.removeProperty('--rlh');
+    if (L.pg != null) st.setProperty('--rpg', L.pg + 'em'); else st.removeProperty('--rpg');
+    if (S.mode === 'epub') styleFrame();
+  }
+  const LAY_ROWS = [
+    { k: 'w', t: '↔️ 本文の幅', min: 25, max: W_FULL, step: 1, ends: ['狭い', '広い'], v: (x) => (x >= W_FULL ? '全幅' : x) },
+    { k: 'pad', t: '⇥ 左右の余白', min: 16, max: 160, step: 4, ends: ['小さい', '大きい'], v: (x) => x + 'px' },
+    { k: 'lh', t: '↕️ 行間', min: 1.2, max: 2.6, step: 0.1, ends: ['詰める', 'ゆったり'], def: 1.7, v: (x) => (x == null ? '本のまま' : (+x).toFixed(1)) },
+    { k: 'pg', t: '¶ 段落の間', min: 0, max: 2.5, step: 0.1, ends: ['詰める', '広い'], def: 1.0, v: (x) => (x == null ? '本のまま' : (+x).toFixed(1)) },
+  ];
+  function renderLayPop() {
+    const L = S.lay;
+    $('layPop').innerHTML = `<div class="lp-h">📐 本文のレイアウト <small>このパソコンに保存</small></div>`
+      + `<div class="lp-r"><div class="lp-t">🧭 位置</div><div class="lp-seg" id="lyPos">${[['l', '⬅️ 左'], ['c', '⏺️ 中央'], ['r', '右 ➡️']].map(([p, t]) => `<button data-pos="${p}" class="${L.pos === p ? 'on' : ''}">${t}</button>`).join('')}</div></div>`
+      + LAY_ROWS.map((r) => `<div class="lp-r"><div class="lp-t">${r.t}<b id="lyv_${r.k}">${r.v(L[r.k])}</b></div>
+          <input type="range" data-lay="${r.k}" min="${r.min}" max="${r.max}" step="${r.step}" value="${L[r.k] ?? r.def}">
+          <div class="lp-ends"><span>${r.ends[0]}</span><span>${r.ends[1]}</span></div></div>`).join('')
+      + `<button class="lp-reset" id="lyReset">↺ 最初の設定に戻す</button>`;
+  }
+  function setLay(patch) {
+    const k = keepSpot();   // 読んでいた段落を同じ高さに
+    Object.assign(S.lay, patch); LS('lay', S.lay); applyLay();
+    if (k) requestAnimationFrame(() => requestAnimationFrame(k));
+  }
+  $('rdLay').onclick = () => {
+    $('fontPop').classList.add('hidden');
+    if ($('layPop').classList.toggle('hidden')) return;
+    renderLayPop();
+  };
+  $('rdFont').addEventListener('click', () => $('layPop').classList.add('hidden'));
+  $('layPop').addEventListener('input', (e) => {
+    const r = e.target.closest('[data-lay]'); if (!r) return;
+    const row = LAY_ROWS.find((x) => x.k === r.dataset.lay), v = +r.value;
+    setLay({ [row.k]: v });
+    $('lyv_' + row.k).textContent = row.v(v);
+  });
+  $('layPop').addEventListener('click', (e) => {
+    const p = e.target.closest('[data-pos]');
+    if (p) { setLay({ pos: p.dataset.pos }); renderLayPop(); return; }
+    if (e.target.closest('#lyReset')) { setLay({ ...LAY_DEF }); renderLayPop(); }
+  });
+  document.addEventListener('click', (e) => {   // composedPath: 押したボタンが描き直されて外れていても「中」と判定
+    if (!e.composedPath().some((n) => n.classList && n.classList.contains('laywrap'))) $('layPop').classList.add('hidden');
+  });
+  $('rdTheme').onclick = () => { S.rt = { light: 'sepia', sepia: 'dark', dark: 'light' }[S.rt]; LS('rt', S.rt); setRT(); };
+  $('rdSmaller').onclick = () => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); };
+  $('rdBigger').onclick = () => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); };
+  function openReader() { $('rd').classList.remove('hidden'); document.body.style.overflow = 'hidden'; setRT(); }
+  function closeReader() {
+    if (S.editing) finishEdit();
+    closeCatPick();
+    if (typeof ttsStop === 'function') { ttsStop(); ttsHide(); }
+    saveNow(); readingFlush();
+    $('rd').classList.add('hidden'); document.body.style.overflow = ''; $('rdBody').innerHTML = '';
+    $('bmPanel').classList.add('hidden'); $('rdMarks').classList.remove('on');
+    clearTimeout(S.liveTimer); S.mode = null; S.book = null; S.liveData = null; S.pendingAt = null;
+    renderRecent(); renderBmShelf(); renderGrid(); renderLive();
+  }
+  $('rdBack').onclick = closeReader;
+  function remember(k, title, pct, pos) {
+    const t = Date.now();
+    const rec = recentList().filter((r) => r.k !== k);
+    rec.unshift({ k, title, pct, t });
+    S.reading.recent = rec.slice(0, 30);
+    S.reading.pos = { ...S.reading.pos, [k]: pos };
+    rdQ[k] = { k, title, pct, t, pos };
+    if (!rdT) rdT = setTimeout(readingFlush, 2500);   // スクロール中は 2.5 秒ごとにまとめて保存
+  }
+  function keyNav(e) {
+    if ($('rd').classList.contains('hidden') || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+    if (e.key === 'ArrowLeft' && !$('rdPrev').disabled) { e.preventDefault(); $('rdPrev').click(); }
+    else if (e.key === 'ArrowRight' && !$('rdNext').disabled) { e.preventDefault(); $('rdNext').click(); }
+    else if (e.key === 'Escape') { if (!$('catModal').classList.contains('hidden')) $('catModal').classList.add('hidden'); else if (!$('expModal').classList.contains('hidden')) $('expModal').classList.add('hidden'); else if (!$('bmPanel').classList.contains('hidden')) openPanel(false); else closeReader(); }
+  }
+  document.addEventListener('keydown', keyNav);
+  function setProg(i, n, y) {
+    const pct = n ? Math.min(1, (i + (y || 0)) / n) : 0;
+    $('rdBar').style.width = (pct * 100).toFixed(1) + '%';
+    $('rdPct').textContent = Math.round(pct * 100) + '%';
+    $('rdPos').textContent = `${i + 1} / ${n}`;
+    $('rdPrev').disabled = i <= 0; $('rdNext').disabled = i >= n - 1;
+    return pct;
+  }
+  let saveT = null;
+  function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveNow, 600); }
+  function saveNow() {
+    if (!S.book) return;
+    if (S.mode === 'epub') {
+      const y = frameY(); const pct = setProg(S.idx, S.book.spine.length, y);
+      remember('book:' + S.book.id, S.book.title, pct, { i: S.idx, y });
+    } else if (S.mode === 'live' && S.liveData) {
+      const el = $('liveBox'); const y = el ? el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight) : 0;
+      const n = S.liveData.chapters.length; const pct = setProg(S.idx, n, y);
+      remember('live:' + S.book.key, S.liveData.title, pct, { i: S.idx, y });
+    } else if (S.mode === 'pdf') {
+      remember('book:' + S.book.id, S.book.title, 0, {});
+    }
+    updateMarkBtn();
+  }
+
+  /* ---------- 🔖 しおり ---------- */
+  const BM_COLORS = ['#f0a73a', '#e0453a', '#1f9d6a', '#2d6bdb', '#8b3ff0'];
+  S.bms = []; S.cats = []; S.catF = LS('catF') || 'all'; S.shelfCat = 'all';
+  const ICONS = ['🏷️', '⭐', '💡', '❤️', '📝', '🔍', '💬', '📖', '🧒', '🏛️', '⚠️', '🎯', '📌', '🌱', '😢', '😊', '✝️', '✡️', '🕯️', '🗺️'];
+  const catOf = (m) => S.cats.find((c) => c.id === m.cat) || null;
+  const catMatch = (m, f) => f === 'all' || (f === 'none' ? !catOf(m) : m.cat === f);
+  const bookCats = (k) => { k = k || bookKey(); return S.cats.filter((c) => !c.k || c.k === k); };   // この本の分類（＋共通）
+  const curCat = () => (bookCats().some((c) => c.id === S.catF) ? S.catF : '');
+  const ccHtml = (m) => { const c = catOf(m); return c ? `<span class="cc">${esc(c.icon)} ${esc(c.name)}</span>` : ''; };
+  const frHtml = (m) => (m.from ? `<span class="cc fr" translate="no">👤 ${esc(m.from)}</span>` : '');   // 共有で受け取ったしおり
+  function catChips(list, f, extra, cats) {   // [すべて] [分類…] [未分類] (+ ⚙️)
+    cats = cats || S.cats;
+    const n = (x) => list.filter((m) => catMatch(m, x)).length;
+    const none = n('none');
+    return `<button class="cf ${f === 'all' ? 'on' : ''}" data-cf="all">すべて <small>${list.length}</small></button>`
+      + cats.map((c) => `<button class="cf ${f === c.id ? 'on' : ''}" data-cf="${c.id}">${esc(c.icon)} ${esc(c.name)} <small>${n(c.id)}</small></button>`).join('')
+      + (none && cats.length ? `<button class="cf ${f === 'none' ? 'on' : ''}" data-cf="none">📂 未分類 <small>${none}</small></button>` : '')
+      + (extra || '');
+  }
+  function setData(r) { if (r.items) S.bms = r.items; if (r.cats) S.cats = r.cats; }
+  const bookKey = () => !S.book ? '' : S.mode === 'live' ? 'live:' + S.book.key : 'book:' + S.book.id;
+  const bookMarks = (k) => S.bms.filter((m) => m.k === (k || bookKey()));
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const ago = (t) => { const d = new Date(t * 1000); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  async function loadMarks() {
+    try { const r = await api('/api/rd/bookmarks'); S.bms = r.items || []; S.cats = r.cats || []; } catch { S.bms = []; }
+    renderBmShelf(); renderGrid(); renderLive(); if (S.book) renderMarks();
+  }
+  // các khối văn bản của chương đang mở (thứ tự cố định → dùng chỉ số làm mốc)
+  function blocks() {
+    if (S.mode === 'live') return [...document.querySelectorAll('#livePage .b')];
+    const d = frameDoc(); if (!d || !d.body) return [];
+    return [...d.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img')];
+  }
+  const btext = (el) => clean(S.mode === 'live' ? (el.querySelector('.en') || el).textContent : el.tagName === 'IMG' ? '' : el.textContent);
+  function topBlock() {
+    const els = blocks();
+    const top = S.mode === 'live' ? $('liveBox').getBoundingClientRect().top : 0;
+    for (let n = 0; n < els.length; n++) {
+      const r = els[n].getBoundingClientRect();
+      if (r.height > 0 && r.bottom > top + 40 && (btext(els[n]) || els[n].tagName === 'IMG' || els[n].classList.contains('image'))) return { el: els[n], n };
+    }
+    return null;
+  }
+  function findBlock(m, els) {
+    els = els || blocks();
+    let el = els[m.n];
+    if (el && (!m.a || btext(el).startsWith(m.a))) return el;
+    if (m.a) el = els.find((e) => btext(e).startsWith(m.a));
+    return el || null;
+  }
+  function chapLabel() {
+    if (S.mode === 'live') { const c = S.liveData.chapters[S.idx]; return c ? `${c.no}. ${c.title_vi || c.title}` : ''; }
+    const opt = $('rdToc').selectedOptions[0];
+    return opt ? clean(opt.textContent) : `${S.idx + 1}`;
+  }
+  // 選択中の文を含む段落（本文の中で文を選んでいるときだけ）
+  function selBlock() {   // → { el, n, span }（span = 選んだ範囲が何段落先まで続くか）
+    const doc = S.mode === 'live' ? document : frameDoc(); if (!doc) return null;
+    const sel = doc.getSelection(); if (!sel || !sel.rangeCount || !sel.toString().trim()) return null;
+    const rg = sel.getRangeAt(0), els = blocks();
+    const idx = (node) => { if (node && node.nodeType !== 1) node = node.parentElement; for (let el = node; el; el = el.parentElement) { const n = els.indexOf(el); if (n >= 0) return n; } return -1; };
+    const a = idx(rg.startContainer); if (a < 0) return null;
+    let z = idx(rg.endContainer); if (z < a) z = a;
+    while (z > a) {   // 最後の段落の文字を 1 つも選んでいない（トリプルクリックなど）→ 含めない
+      const r2 = doc.createRange(); r2.setStart(els[z], 0); r2.setEnd(rg.endContainer, rg.endOffset);
+      if (r2.toString().trim()) break; z--;
+    }
+    return { el: els[a], n: a, span: z - a };
+  }
+  const markSpan = (m, els) => {   // しおりの段落すべて（最初 … 最後）
+    els = els || blocks(); const el = findBlock(m, els); if (!el) return [];
+    const n = els.indexOf(el); return els.slice(n, n + 1 + (m.span || 0));
+  };
+  function markHere(tb) {   // しおり ở chỗ đang đọc (đoạn đang chọn, nếu không thì khối trên cùng màn hình)
+    if (!S.book || S.mode === 'pdf') return null;
+    tb = tb || topBlock(); if (!tb) return null;
+    return bookMarks().find((m) => m.i === S.idx && findBlock(m) === tb.el) || null;
+  }
+  function updateMarkBtn() {
+    const on = !!markHere();
+    $('rdMark').classList.toggle('on', on);
+    $('rdMark').title = on ? 'このしおりを外す（B）' : 'ここにしおりを挟む（B）';
+  }
+  function curPct() {
+    if (S.mode === 'live') { const el = $('liveBox'); const y = el ? el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight) : 0; return [y, (S.idx + y) / S.liveData.chapters.length]; }
+    const y = frameY(); return [y, (S.idx + y) / S.book.spine.length];
+  }
+  async function saveMark(item, quiet) {
+    try {
+      const r = await api('/api/rd/bookmark/save', { item });
+      setData(r); renderMarks(); markRibbons(); updateMarkBtn();
+      const c = catOf(r.item);
+      if (!quiet) toast(item.id ? '💾 しおりを更新しました' : `🔖 しおりを挟みました${c ? `（${c.icon} ${c.name}）` : '（📑 で一覧・メモ）'}`);
+      return r.item;
+    } catch (e) { toast(e.message, 'err'); return null; }
+  }
+  async function addMark(o) {
+    o = o && o.target ? {} : (o || {});   // onclick から呼ばれたときはイベントを無視
+    if (!S.book) return;
+    if (S.mode === 'pdf') { openPanel(true); $('bmPage').focus(); return; }
+    const tb = o.tb || selBlock() || topBlock();
+    if (!tb) return toast('⚠️ 本文がまだ表示されていません', 'err');
+    const here = markHere(tb);
+    if (here) return delMark(here.id);
+    const [y, pct] = curPct();
+    const span = tb.span || 0, grp = blocks().slice(tb.n, tb.n + 1 + span);
+    const t = btext(tb.el), all = grp.map(btext).filter(Boolean).join(' ');
+    const vi = S.mode === 'live' ? grp.map((e) => clean((e.querySelector('.vi:not(.none)') || {}).textContent)).filter(Boolean).join(' ') : '';
+    const it = await saveMark({ k: bookKey(), title: $('rdTitle').textContent, path: S.book.path || '', i: S.idx, n: tb.n, span, y, pct,
+      a: t.slice(0, 60), snip: all ? all.slice(0, span ? 1200 : 220) : '🖼️ 画像', vi: vi.slice(0, span ? 1200 : 220), ch: chapLabel(), color: BM_COLORS[0], cat: o.cat ?? curCat() });
+    if (it) grp.forEach(flash);
+  }
+  /* ---- 🔖 を押したら分類を選んで挟む（B キーは今までどおりすぐ挟む） ---- */
+  function closeCatPick() { const p = $('catPop'); if (p) p.remove(); }
+  function catPicker(anchor, tb) {
+    closeCatPick();
+    const bc = bookCats(), lc = (LS('lastCatBy') || {})[bookKey()], last = bc.some((c) => c.id === lc) ? lc : curCat();
+    const p = document.createElement('div'); p.className = 'catpop'; p.id = 'catPop';
+    p.innerHTML = `<div class="cph"><b>🔖 しおりの分類</b><button class="x" data-cp="x" title="やめる">✕</button></div>
+      <div class="cpl">${bc.map((c) => `<button class="cf ${c.id === last ? 'on' : ''}" data-cp="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}
+        <button class="cf ${!last ? 'on' : ''}" data-cp="">📂 なし</button></div>
+      <input class="cpn" maxlength="40" placeholder="＋ 新しい分類（Enter）" autocomplete="off">
+      <small class="cphint">⏎ Enter だけ押すと「📂 なし」に保存</small>`;
+    document.body.appendChild(p);
+    const r = anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    p.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+    const pick = async (cat) => {
+      closeCatPick();
+      const lm = LS('lastCatBy') || {}; lm[bookKey()] = cat; LS('lastCatBy', lm);
+      await addMark({ cat, tb }); if (TTS.bar && !TTS.bar.hidden) ttsRender();
+    };
+    p._pick = pick;
+    p.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) e.preventDefault(); });   // 本文の選択を消さない
+    p.onclick = (e) => { const x = e.target.closest('[data-cp]'); if (!x) return; if (x.dataset.cp === 'x') closeCatPick(); else pick(x.dataset.cp); };
+    p.querySelector('.cpn').onkeydown = async (e) => {
+      if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); const c = await createCat(e.target.value.trim()); if (c) pick(c.id); }
+    };
+  }
+  document.addEventListener('mousedown', (e) => { if ($('catPop') && !e.target.closest('#catPop, [data-t="bm"], #rdMark')) closeCatPick(); }, true);
+  function catPopKey(e) {   // Esc = やめる、Enter = 「なし」で保存（新しい分類の名前を入れているときは その分類を作る）
+    const p = $('catPop'); if (!p) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeCatPick(); }
+    else if (e.key === 'Enter' && !e.isComposing && !(e.target && e.target.classList && e.target.classList.contains('cpn') && e.target.value.trim())) {
+      e.preventDefault(); e.stopImmediatePropagation(); p._pick('');
+    }
+  }
+  document.addEventListener('keydown', catPopKey, true);
+  function markBtn(anchor) {   // ツールバー / 選択バーの 🔖：あれば外す、なければ分類を選んで挟む
+    if (!S.book || S.mode === 'pdf') return addMark();
+    const tb = selBlock() || topBlock(); if (!tb) return addMark();
+    const here = markHere(tb); if (here) return delMark(here.id);
+    if ($('catPop')) return closeCatPick();
+    catPicker(anchor, tb);
+  }
+  function delMark(id) { const m = S.bms.find((x) => x.id === id); return m ? removeMarks([m]) : null; }
+  async function removeMarks(ms) {
+    const redraw = () => { renderMarks(); markRibbons(); updateMarkBtn(); renderBmShelf(); };
+    try {
+      let r; for (const m of ms) r = await api('/api/rd/bookmark/delete', { id: m.id });
+      setData(r); redraw();
+      undoToast('🔖 しおりを外しました', async () => {
+        for (const m of ms) { const item = Object.assign({}, m); delete item.id; delete item.t; delete item.edited; r = await api('/api/rd/bookmark/save', { item }); }
+        setData(r); redraw();
+      });
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  // 本文のリボン（::before）を押す → そのしおりを外す。リボンは段落の左の余白にあるので clientX < 段落の左端 で判定
+  function ribbonClick(e) {
+    const el = e.target && e.target.closest && e.target.closest('[data-rdbm]'); if (!el) return;
+    const r = el.getBoundingClientRect(); if (e.clientX >= r.left) return;
+    const ms = bookMarks().filter((m) => m.i === S.idx && findBlock(m) === el); if (!ms.length) return;
+    e.preventDefault(); e.stopPropagation();
+    removeMarks(ms);
+  }
+  document.addEventListener('click', (e) => { if (S.mode === 'live' && e.target.closest && e.target.closest('#livePage')) ribbonClick(e); }, true);
+  function flash(el) {
+    if (!el) return;
+    el.removeAttribute('data-rdflash'); void el.offsetWidth; el.setAttribute('data-rdflash', '');
+    setTimeout(() => el.removeAttribute('data-rdflash'), 1900);
+  }
+  function markRibbons() {
+    const els = blocks();
+    els.forEach((e) => { if (e.hasAttribute('data-rdbm') || e.hasAttribute('data-rdbmx')) { e.removeAttribute('data-rdbm'); e.removeAttribute('data-rdbms'); e.removeAttribute('data-rdbmx'); e.style.removeProperty('--bmc'); } });
+    for (const m of bookMarks().filter((x) => x.i === S.idx)) {
+      const grp = markSpan(m, els); if (!grp.length) continue;
+      const col = m.color || BM_COLORS[0];
+      grp.forEach((e, q) => {
+        if (q === 0) { e.setAttribute('data-rdbm', ''); if (grp.length > 1) e.setAttribute('data-rdbms', ''); }
+        else if (!e.hasAttribute('data-rdbm')) e.setAttribute('data-rdbmx', '');
+        if (q === 0 || !e.hasAttribute('data-rdbm')) e.style.setProperty('--bmc', col);
+      });
+    }
+  }
+  function scrollToMark(m) {
+    const el = findBlock(m);
+    if (S.mode === 'live') {
+      const box = $('liveBox');
+      if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16;
+      else box.scrollTop = (m.y || 0) * (box.scrollHeight - box.clientHeight);
+    } else {
+      const d = frameDoc(), se = d && d.scrollingElement; if (!se) return;
+      if (el) se.scrollTop += el.getBoundingClientRect().top - 16;
+      else se.scrollTop = (m.y || 0) * (se.scrollHeight - se.clientHeight);
+    }
+    const grp = markSpan(m); (grp.length ? grp : [el]).forEach(flash); saveSoon();
+  }
+  function goMark(m) {
+    const k = m.k;
+    if (k !== bookKey()) {   // sách khác → mở sách rồi nhảy tới
+      if (S.book) closeReader();
+      return k.startsWith('live:') ? openLive(k.slice(5), m) : openBook(k.slice(5), m);
+    }
+    if (S.mode === 'pdf') { pdfGo(m.page); return; }
+    if (m.i === S.idx) return scrollToMark(m);
+    S.pendingAt = m;
+    if (S.mode === 'live') goLive(m.i); else goEpub(m.i);
+  }
+  /* 読んでいる段落の位置を覚えておき、レイアウトが変わった後で同じ高さに戻す */
+  function keepSpot() {
+    const k = S.mode !== 'pdf' && topBlock(); if (!k) return null;
+    const y0 = k.el.getBoundingClientRect().top;
+    return () => {
+      const d = k.el.getBoundingClientRect().top - y0; if (!d) return;
+      const sc = S.mode === 'live' ? $('liveBox') : (frameDoc() || {}).scrollingElement;
+      if (sc) sc.scrollTop += d;
+    };
+  }
+  /* ---- 本文 ↔ しおり一覧 の幅（境目をドラッグ。PC ごとに覚える） ---- */
+  const BMPW_DEF = 380, BMPW_MIN = 300;
+  function bmpwMax() {   // 本文は最低 420px 残す（まだ表示されていない時は幅が 0 なので制限しない）
+    const cw = document.querySelector('.bmwrap').clientWidth;
+    return cw ? Math.max(BMPW_MIN, cw - 420) : 4000;
+  }
+  function setBmpw(w, save) {
+    w = Math.round(Math.max(BMPW_MIN, Math.min(bmpwMax(), w || BMPW_DEF)));
+    document.querySelector('.bmwrap').style.setProperty('--bmpw', w + 'px');
+    if (save) LS('bmpw', w);
+    return w;
+  }
+  setBmpw(LS('bmpw'));
+  addEventListener('resize', () => setBmpw(LS('bmpw')));
+  (() => {
+    const g = $('bmGrip');
+    let drag = null;
+    g.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); g.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, w: $('bmPanel').getBoundingClientRect().width, keep: keepSpot(), raf: 0, last: null };
+      g.classList.add('drag'); document.body.classList.add('bmdrag');
+    });
+    g.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      drag.last = drag.w + (drag.x - e.clientX);
+      if (drag.raf) return;
+      drag.raf = requestAnimationFrame(() => { drag.raf = 0; setBmpw(drag.last); if (drag.keep) drag.keep(); });
+    });
+    const end = (e) => {
+      if (!drag) return;
+      if (drag.last != null) setBmpw(drag.last, true);
+      const k = drag.keep; drag = null;
+      g.classList.remove('drag'); document.body.classList.remove('bmdrag');
+      try { g.releasePointerCapture(e.pointerId); } catch { /* */ }
+      if (k) requestAnimationFrame(k);
+    };
+    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+    g.addEventListener('dblclick', () => { const k = keepSpot(); LS('bmpw', null); setBmpw(BMPW_DEF); if (k) requestAnimationFrame(k); });
+    g.addEventListener('keydown', (e) => {   // ← → キーでも
+      const st = e.key === 'ArrowLeft' ? 40 : e.key === 'ArrowRight' ? -40 : 0; if (!st) return;
+      e.preventDefault(); e.stopPropagation();
+      const k = keepSpot(); setBmpw($('bmPanel').getBoundingClientRect().width + st, true); if (k) requestAnimationFrame(k);
+    });
+  })();
+  function openPanel(show) {
+    const p = $('bmPanel'); const on = show ?? p.classList.contains('hidden');
+    if (!on && S.editing) finishEdit();
+    const keep = on === p.classList.contains('hidden') ? keepSpot() : null;   // 幅が変わっても読んでいた段落を同じ高さに
+    if (on) setBmpw(LS('bmpw'));
+    p.classList.toggle('hidden', !on); $('rdMarks').classList.toggle('on', on);
+    if (keep) requestAnimationFrame(() => requestAnimationFrame(keep));
+    $('bmPdf').classList.toggle('hidden', S.mode !== 'pdf');
+    $('bmAdd').classList.toggle('hidden', S.mode === 'pdf');
+    if (on) renderMarks();
+  }
+  function renderMarks() {
+    if (!S.book) return;
+    const posOrder = (a, b) => (a.pct ?? a.page ?? 0) - (b.pct ?? b.page ?? 0);
+    let list = bookMarks().sort(posOrder);
+    $('rdMarkN').textContent = list.length;
+    const so = S.bmSort;
+    $('bmSort').querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('on', b.dataset.sort === so));
+    // vạch しおり trên thanh tiến độ
+    S.tickList = S.mode === 'pdf' ? [] : list; renderTicks();
+    if ($('bmPanel').classList.contains('hidden')) return;
+    if (S.catF !== 'all' && S.catF !== 'none' && !bookCats().some((c) => c.id === S.catF)) S.catF = 'all';
+    $('bmCats').innerHTML = catChips(list, S.catF, '<button class="cf mgr" data-mgr title="分類を作る・編集">＋ 🗂️</button>', bookCats());
+    const all = list.length;
+    list = list.filter((m) => catMatch(m, S.catF) || m.id === S.editing);
+    if (so === 'new') list.sort((a, b) => (b.t || 0) - (a.t || 0));
+    else if (so === 'old') list.sort((a, b) => (a.t || 0) - (b.t || 0));
+    $('bmList').innerHTML = list.length ? list.map((m) => `<div class="bmi ${m.id === S.editing ? 'hl' : ''}" data-id="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
+        <button class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
+          <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
+          ${m.snip ? `<q>${esc(m.snip)}</q>` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
+          ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></button>
+        ${m.id === S.editing ? `<div class="ed"><div class="cpick">🗂️ <button class="cf ${!S.editCat ? 'on' : ''}" data-pcat="">📂 なし</button>${bookCats().map((c) => `<button class="cf ${S.editCat === c.id ? 'on' : ''}" data-pcat="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}<input class="newcat" placeholder="＋ 新しい分類" maxlength="40"></div>
+          <textarea id="bmNote" placeholder="📝 メモ（思ったこと・調べたい言葉など）">${esc(S.noteDraft ?? m.note ?? '')}</textarea>
+          <div class="cols">${BM_COLORS.map((c) => `<span class="cdot ${c === (m.color || BM_COLORS[0]) ? 'on' : ''}" style="--c:${c}" data-col="${c}" title="色"></span>`).join('')}
+          <span class="grow"></span><small class="saved" id="bmSaved">💾 自動保存</small><button class="rb on" data-done title="閉じる（Esc）">✓ 完了</button></div></div>`
+        : `<div class="acts"><span class="when">🕘 ${ago(m.t)}</span><button class="ib" data-share="${m.id}" title="このしおりを送る">📤</button><button class="ib" data-edit="${m.id}" title="メモ・色">✏️</button><button class="ib" data-del="${m.id}" title="しおりを外す">🗑️</button></div>`}
+      </div>`).join('')
+      : all ? `<div class="bmempty"><div class="big">🗂️</div>この分類のしおりはありません</div>` : `<div class="bmempty"><div class="big">🔖</div>まだしおりがありません<br>${S.mode === 'pdf' ? '📄 ページ番号を入れて 🔖 挟む' : '読んでいる所で <b>🔖</b> か <b>B</b> キー'}</div>`;
+    if (S.editing) { const ta = $('bmNote'); if (ta && document.activeElement !== ta && !(document.activeElement || {}).classList?.contains('newcat')) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+  }
+  S.bmSort = ['new', 'old', 'pos'].includes(LS('bmSort')) ? LS('bmSort') : 'pos';
+  $('bmSort').onclick = (e) => {
+    const b = e.target.closest('[data-sort]'); if (!b) return;
+    S.bmSort = b.dataset.sort; LS('bmSort', S.bmSort); renderMarks(); $('bmList').scrollTop = 0;
+  };
+  $('bmCats').onclick = (e) => {
+    if (e.target.closest('[data-mgr]')) return openCats();
+    const b = e.target.closest('[data-cf]'); if (!b) return;
+    S.catF = b.dataset.cf; LS('catF', S.catF); renderMarks();
+  };
+  async function saveCats(cats) {
+    const r = await api('/api/rd/bookmark/cats', { cats });
+    setData(r); return r.cats;
+  }
+  async function createCat(name, icon) {
+    const old = new Set(S.cats.map((c) => c.id));
+    try {
+      const cats = await saveCats([...S.cats, Object.assign({ name, icon: icon || ICONS[(S.cats.length + 1) % ICONS.length] }, S.book ? { k: bookKey() } : {})]);
+      const c = cats.find((x) => !old.has(x.id));
+      toast(`🗂️ 分類「${c ? c.icon + ' ' + c.name : name}」を作りました`);
+      return c;
+    } catch (err) { toast(err.message, 'err'); return null; }
+  }
+  $('rdMark').onclick = () => markBtn($('rdMark'));
+  $('bmAdd').onclick = addMark;
+  $('rdMarks').onclick = () => openPanel();
+  $('bmClose').onclick = () => openPanel(false);
+  $('bmPdfAdd').onclick = async () => {
+    const p = parseInt($('bmPage').value, 10);
+    if (!(p > 0)) return toast('📄 ページ番号を入れてください', 'err');
+    if (await saveMark({ k: bookKey(), title: S.book.title, path: S.book.path || '', page: p, snip: `📄 ${p} ページ`, color: BM_COLORS[0], cat: curCat() })) $('bmPage').value = '';
+  };
+  $('bmPage').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bmPdfAdd').click(); });
+  /* ---- 進み具合バーの しおり印（近いものはまとめる） ---- */
+  S.tickList = []; S.tickGroups = [];
+  function renderTicks() {
+    const box = $('rdTicks'), list = S.tickList || [];
+    closeTickPop();
+    const W = box.parentElement.clientWidth;
+    if (!list.length || !W) { box.innerHTML = ''; S.tickGroups = []; return; }
+    const GAP = 28;   // 印の中心どうしがこれより近ければ 1 つにまとめる（数字の丸が重ならない間隔）
+    const pts = list.map((m) => ({ m, x: Math.max(0, Math.min(1, m.pct || 0)) * W })).sort((a, b) => a.x - b.x);
+    const groups = [];
+    for (const p of pts) {
+      const g = groups[groups.length - 1];
+      if (g && p.x - g.cx < GAP) { g.items.push(p); g.cx = g.items.reduce((s, q) => s + q.x, 0) / g.items.length; }
+      else groups.push({ cx: p.x, items: [p] });
+    }
+    for (let k = 1; k < groups.length; k++) {   // まとめた後で近づいた丸はさらにまとめる
+      if (groups[k].cx - groups[k - 1].cx < GAP) {
+        groups[k - 1].items.push(...groups[k].items); groups[k - 1].cx = groups[k - 1].items.reduce((s, q) => s + q.x, 0) / groups[k - 1].items.length;
+        groups.splice(k, 1); k = Math.max(0, k - 2);
+      }
+    }
+    S.tickGroups = groups.map((g) => g.items.map((p) => p.m));
+    box.innerHTML = groups.map((g, gi) => {
+      const x = Math.max(6, Math.min(W - 6, g.items.reduce((s, p) => s + p.x, 0) / g.items.length)), m = g.items[0].m, n = g.items.length;
+      const col = esc(m.color || BM_COLORS[0]);
+      if (n === 1) return `<button class="tick" data-bm="${m.id}" style="left:${x.toFixed(1)}px;--bmc:${col}" title="🔖 ${esc(m.ch || '')}\n${esc((m.snip || '').slice(0, 80))}"></button>`;
+      return `<button class="tick grp" data-tg="${gi}" style="left:${x.toFixed(1)}px;--bmc:${col}" title="🔖 ×${n}\n${esc([...new Set(g.items.map((p) => p.m.ch || ''))].join('\n'))}">${n}</button>`;
+    }).join('');
+  }
+  function closeTickPop() { const p = document.getElementById('tickPop'); if (p) p.remove(); }
+  function openTickPop(gi, btn) {
+    closeTickPop();
+    const ms = S.tickGroups[gi]; if (!ms) return;
+    const bw = btn.parentElement.parentElement, W = bw.clientWidth, x = parseFloat(btn.style.left);
+    const pop = document.createElement('div');
+    pop.className = 'tickpop'; pop.id = 'tickPop';
+    pop.style.left = Math.max(-140, Math.min(W - 180, x - 160)) + 'px';
+    pop.innerHTML = `<div class="tp-h">🔖 このあたりのしおり ${ms.length} 件</div>` + ms.map((m) => `<button data-bm="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
+        <i class="tp-r"></i><small translate="no">📍 ${esc(m.ch || '')}${m.pct != null ? ` ・ ${Math.round(m.pct * 100)}%` : ''}</small>
+        <span class="tp-s" translate="no">${esc((m.snip || '').slice(0, 140))}</span></button>`).join('');
+    bw.appendChild(pop);
+  }
+  $('rdTicks').onclick = (e) => {
+    const g = e.target.closest('[data-tg]');
+    if (g) { e.stopPropagation(); return document.getElementById('tickPop') && S.tickPopFor === g.dataset.tg ? (closeTickPop(), S.tickPopFor = null) : (openTickPop(+g.dataset.tg, g), S.tickPopFor = g.dataset.tg); }
+    const t = e.target.closest('[data-bm]'); if (t) goMark(S.bms.find((m) => m.id === t.dataset.bm));
+  };
+  document.addEventListener('click', (e) => {
+    const p = document.getElementById('tickPop'); if (!p) return;
+    const b = e.target.closest && e.target.closest('#tickPop [data-bm]');
+    if (b) { const m = S.bms.find((x) => x.id === b.dataset.bm); closeTickPop(); S.tickPopFor = null; if (m) goMark(m); return; }
+    if (!e.target.closest || !e.target.closest('#tickPop')) { closeTickPop(); S.tickPopFor = null; }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('tickPop')) { e.stopImmediatePropagation(); closeTickPop(); S.tickPopFor = null; } }, true);
+  new ResizeObserver(() => renderTicks()).observe($('rdTicks').parentElement);
+  $('bmList').onclick = async (e) => {
+    const g = e.target.closest('.go'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), col = e.target.closest('[data-col]');
+    if (g && !S.editing) { const m = S.bms.find((x) => x.id === g.dataset.bm); if (m) { goMark(m); if (innerWidth < 760) openPanel(false); } }
+    else if (e.target.closest('[data-share]')) openShare(e.target.closest('[data-share]').dataset.share);
+    else if (ed) { if (S.editing) await finishEdit(); S.editing = ed.dataset.edit; S.noteDraft = null; S.editCat = (S.bms.find((x) => x.id === S.editing) || {}).cat || ''; if (S.editCat && !bookCats().some((c) => c.id === S.editCat)) S.editCat = ''; renderMarks(); }
+    else if (e.target.closest('[data-pcat]')) {
+      S.editCat = e.target.closest('[data-pcat]').dataset.pcat;
+      e.currentTarget.querySelectorAll('[data-pcat]').forEach((x) => x.classList.toggle('on', x.dataset.pcat === S.editCat));
+      quietSave({ cat: S.editCat });
+    }
+    else if (del) delMark(del.dataset.del);
+    else if (col) {
+      e.currentTarget.querySelectorAll('.cdot').forEach((d) => d.classList.toggle('on', d === col));
+      const bmi = col.closest('.bmi'); if (bmi) bmi.style.setProperty('--bmc', col.dataset.col);
+      quietSave({ color: col.dataset.col }).then(markRibbons);
+    }
+    else if (e.target.closest('[data-done]')) finishEdit();
+  };
+  $('bmList').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finishEdit(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); finishEdit(); }
+    else if (e.key === 'Enter' && e.target.classList.contains('newcat') && e.target.value.trim()) {
+      e.preventDefault();
+      S.noteDraft = $('bmNote').value;
+      createCat(e.target.value.trim()).then((c) => { if (c) { S.editCat = c.id; renderMarks(); quietSave({ cat: c.id }); } });
+    }
+  });
+  /* ---- 自動保存: 分類・色はすぐ、メモは入力が止まったら / 外をクリックしたら ---- */
+  let noteT = null;
+  async function quietSave(fields, id) {   // lưu không vẽ lại danh sách (giữ con trỏ / IME khi đang gõ)
+    id = id || S.editing; if (!id) return;
+    try {
+      const r = await api('/api/rd/bookmark/save', { item: Object.assign({ id }, fields) });
+      setData(r);
+      const s = $('bmSaved');
+      if (s && S.editing === id) { s.textContent = '✓ 保存しました'; s.classList.add('ok'); clearTimeout(s._t); s._t = setTimeout(() => { s.textContent = '💾 自動保存'; s.classList.remove('ok'); }, 1500); }
+    } catch (err) { toast('⚠️ 保存できませんでした: ' + err.message, 'err'); }
+  }
+  async function finishEdit() {
+    const id = S.editing; if (!id) return;
+    clearTimeout(noteT);
+    const ta = $('bmNote'), m = S.bms.find((x) => x.id === id);
+    const note = ta ? ta.value : S.noteDraft;
+    S.editing = null; S.noteDraft = null;
+    renderMarks(); renderBmShelf();
+    if (m && note != null && note !== (m.note || '')) { await quietSave({ note }, id); renderMarks(); renderBmShelf(); }
+    markRibbons(); updateMarkBtn();
+  }
+  $('bmList').addEventListener('input', (e) => {
+    if (e.target.id !== 'bmNote') return;
+    S.noteDraft = e.target.value;
+    clearTimeout(noteT);
+    const id = S.editing;
+    noteT = setTimeout(() => { const m = S.bms.find((x) => x.id === id); if (S.editing === id && m && S.noteDraft !== (m.note || '')) quietSave({ note: S.noteDraft }, id); }, 1200);
+  });
+  // bấm ra ngoài bookmark đang sửa → lưu rồi đóng (capture: chạy trước các nút khác)
+  document.addEventListener('click', (e) => { if (S.editing && !e.target.closest('.bmi.hl') && !e.target.closest('.xm')) finishEdit(); }, true);
+  function markKeys(e) {
+    if ($('rd').classList.contains('hidden') || e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+    if (e.key === 'b' || e.key === 'B') { e.preventDefault(); addMark(); }
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); openPanel(); }
+  }
+  document.addEventListener('keydown', markKeys);
+  // thư viện: しおり gần đây (mọi sách)
+  function bmCover(k) { return k.startsWith('live:') ? `/api/bi/cover?key=${encodeURIComponent(k.slice(5))}` : `${MB_BASE}api/rd/cover?id=${k.slice(5)}`; }
+  function bmAlive(m) { return m.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === m.k) : S.lib.some((b) => 'book:' + b.id === m.k); }
+  function renderBmShelf() {
+    const A = S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t));
+    $('bmSec').classList.toggle('hidden', !A.length);
+    $('bmCount').textContent = A.length ? `${A.length} 件 ・ ${new Set(A.map((m) => m.k)).size} 冊${S.cats.length ? ` ・ 🗂️ ${S.cats.length}` : ''}` : '';
+    $('bmShelfCats').innerHTML = '';   // 分類は本ごとの段の先頭に出す
+    const L = A;
+    // 本ごとに 1 段（最近しおりを挟んだ本が上）。段の中は追加した順（新しいしおりが左＝先頭）
+    const groups = [];
+    for (const m of L) {
+      let g = groups.find((x) => x.k === m.k);
+      if (!g) groups.push(g = { k: m.k, title: m.title || '', items: [] });
+      g.items.push(m);
+    }
+    $('bmRow').innerHTML = groups.map((g) => {
+      g.items.sort((a, b) => (b.t || 0) - (a.t || 0));
+      // この本の分類（使われているものだけ）→ 段の先頭のチップ。押すとこの段だけ絞り込む
+      const cats = S.cats.filter((c) => g.items.some((m) => m.cat === c.id));
+      let f = S.rowCat[g.k] || 'all';
+      if (f !== 'all' && f !== 'none' && !cats.some((c) => c.id === f)) f = S.rowCat[g.k] = 'all';
+      if (f === 'none' && !g.items.some((m) => !catOf(m))) f = S.rowCat[g.k] = 'all';
+      const shown = g.items.filter((m) => catMatch(m, f));
+      return `<div class="bmg">
+        <div class="bmg-top"><div class="bmg-h" data-bmbook="${esc(g.k)}" title="${esc(g.title)}"><span class="mc" style="${grad(g.title)}"><img src="${bmCover(g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
+          <b translate="no">${esc(g.title)}</b><span class="n">🔖 ${g.items.length}</span></div>
+          ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
+        <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
+          <span class="t">${ccHtml(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
+            ${m.snip && !m.page ? `<q translate="no">${esc(m.snip)}</q>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
+          <button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}</div></div>`;
+    }).join('');
+    limitRows('bm');
+  }
+  // 🗑️ 1 枚ずつ削除（確認なし → トーストの「↺ 元に戻す」で復活）
+  async function delShelfMark(id) {
+    const m = S.bms.find((x) => x.id === id); if (!m) return;
+    try {
+      setData(await api('/api/rd/bookmark/delete', { id }));
+      renderBmShelf(); renderGrid(); renderLive(); if (S.book) { renderMarks(); markRibbons(); updateMarkBtn(); }
+      undoToast('🗑️ しおりを削除しました', async () => {
+        const item = Object.assign({}, m); delete item.id; delete item.t; delete item.edited;
+        setData(await api('/api/rd/bookmark/save', { item }));
+        renderBmShelf(); renderGrid(); renderLive(); if (S.book) { renderMarks(); markRibbons(); updateMarkBtn(); }
+      });
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  function undoToast(msg, undo) {
+    const t = document.createElement('div'); t.className = 'toast undo';
+    t.innerHTML = `<span></span><button>↺ 元に戻す</button>`;
+    t.firstChild.textContent = msg;
+    t.querySelector('button').onclick = async () => { t.remove(); try { await undo(); toast('↺ 元に戻しました'); } catch (e) { toast(e.message, 'err'); } };
+    $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
+  }
+  $('bmRow').onclick = (e) => {
+    const d = e.target.closest('[data-bmdel]');
+    if (d) { e.stopPropagation(); delShelfMark(d.dataset.bmdel); return; }
+    const b = e.target.closest('[data-bmgo]');
+    if (b) { const m = S.bms.find((x) => x.id === b.dataset.bmgo); if (m) goMark(m); return; }
+    const h = e.target.closest('[data-bmbook]');
+    if (h) { const m = S.bms.filter((x) => x.k === h.dataset.bmbook).sort((a, b) => (b.edited || b.t) - (a.edited || a.t))[0]; if (m) goMark(m); }
+  };
+  $('bmRow').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-bmgo]')) { e.preventDefault(); e.target.click(); } };
+  S.rowCat = {};
+  $('bmRow').addEventListener('click', (e) => {   // 段の先頭の分類チップ → その本の段だけ絞り込む
+    const c = e.target.closest('.bmg-cats [data-cf]'); if (!c) return;
+    e.stopPropagation();
+    S.rowCat[c.closest('[data-rowk]').dataset.rowk] = c.dataset.cf; renderBmShelf();
+  }, true);
+  $('bmShelfCats').onclick = (e) => {
+    if (e.target.closest('[data-cfall]')) { S.shelfCatAll = !S.shelfCatAll; return renderBmShelf(); }
+    const b = e.target.closest('[data-cf]'); if (b) { S.shelfCat = b.dataset.cf; renderBmShelf(); }
+  };
+
+  /* ---------- 🗂️ 分類の管理 ---------- */
+  const bookTitleOf = (k) => ((S.bms.find((m) => m.k === k) || {}).title || '');
+  function openCats() {
+    S.catScope = S.book ? bookKey() : '';
+    S.catDraft = S.cats.filter((c) => !S.catScope || c.k === S.catScope).map((c) => Object.assign({}, c));
+    $('catTtl').textContent = S.catScope ? `しおりの分類 ・ ${$('rdTitle').textContent}` : 'しおりの分類';
+    $('catNewIc').textContent = ICONS[(S.cats.length + 1) % ICONS.length]; $('catNew').value = '';
+    renderCats(); $('catModal').classList.remove('hidden');
+  }
+  function renderCats() {
+    const D = S.catDraft;
+    $('catList').innerHTML = D.length ? D.map((c, i) => `<div class="crow" data-i="${i}"><button class="ic" data-ic title="アイコンを変える">${esc(c.icon)}</button>
+        <input value="${esc(c.name)}" data-nm maxlength="40">${S.catScope ? '' : `<small class="cbk" translate="no" title="${esc(bookTitleOf(c.k))}">${c.k ? '📖 ' + esc(bookTitleOf(c.k).slice(0, 18)) : '共通'}</small>`}<small>🔖${c.id ? S.bms.filter((m) => m.cat === c.id).length : 0}</small>
+        <button class="ib" data-up ${i ? '' : 'disabled'} title="上へ">↑</button><button class="ib" data-dn ${i < D.length - 1 ? '' : 'disabled'} title="下へ">↓</button><button class="ib" data-rm title="削除">🗑️</button></div>`).join('')
+      : '<div class="bmempty" style="color:var(--muted)"><div class="big">🗂️</div>まだ分類がありません<br>例: ⭐ 名言 ・ 💡 考えたいこと ・ 🧒 子どもたち</div>';
+  }
+  const nextIcon = (ic) => ICONS[(ICONS.indexOf(ic) + 1) % ICONS.length];
+  $('catList').oninput = (e) => { const r = e.target.closest('[data-i]'); if (r && e.target.matches('[data-nm]')) S.catDraft[+r.dataset.i].name = e.target.value; };
+  $('catList').onclick = (e) => {
+    const r = e.target.closest('[data-i]'); if (!r) return;
+    const i = +r.dataset.i, D = S.catDraft;
+    if (e.target.closest('[data-ic]')) D[i].icon = nextIcon(D[i].icon);
+    else if (e.target.closest('[data-up]') && i) [D[i - 1], D[i]] = [D[i], D[i - 1]];
+    else if (e.target.closest('[data-dn]') && i < D.length - 1) [D[i + 1], D[i]] = [D[i], D[i + 1]];
+    else if (e.target.closest('[data-rm]')) D.splice(i, 1);
+    else return;
+    renderCats();
+  };
+  $('catNewIc').onclick = () => { $('catNewIc').textContent = nextIcon($('catNewIc').textContent); };
+  $('catAdd').onclick = () => {
+    const v = $('catNew').value.trim(); if (!v) return $('catNew').focus();
+    S.catDraft.push(Object.assign({ name: v, icon: $('catNewIc').textContent }, S.catScope ? { k: S.catScope } : {}));
+    $('catNew').value = ''; $('catNewIc').textContent = nextIcon($('catNewIc').textContent); renderCats();
+  };
+  $('catNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('catAdd').click(); } });
+  $('catSave').onclick = async () => {
+    if ($('catNew').value.trim()) $('catAdd').click();
+    try {
+      const draft = S.catDraft.filter((c) => c.name.trim());
+      await saveCats(S.catScope ? [...S.cats.filter((c) => c.k !== S.catScope), ...draft.map((c) => Object.assign({}, c, { k: S.catScope }))] : draft);
+      $('catModal').classList.add('hidden'); toast(`🗂️ 分類を保存しました（${S.cats.length}）`);
+      renderBmShelf(); if (S.book) { renderMarks(); markRibbons(); }
+      if (!$('expModal').classList.contains('hidden')) openExport(null);
+    } catch (err) { toast(err.message, 'err'); }
+  };
+  $('catClose').onclick = () => $('catModal').classList.add('hidden');
+  $('catModal').onclick = (e) => { if (e.target === $('catModal')) $('catModal').classList.add('hidden'); };
+  $('catMgr2').onclick = openCats;
+
+  /* ---------- 📗 しおり → EPUB ---------- */
+  S.expCtx = LS('expCtx0') ?? 0;   // mặc định: chỉ đoạn đã đánh dấu (key mới → bỏ giá trị 1 cũ)
+  S.expGroup = LS('expGroup') || 'cat';
+  /* ---- 書き出し先（自分のフォルダ。⚙️ 個人設定の「しおり EPUB の保存先」と同じ） ---- */
+  async function loadExpDir() {
+    try {
+      const u = await api('/api/user');
+      $('expDir').textContent = u.effective.bookmark_dir; $('expDir').title = u.effective.bookmark_dir;
+      $('expDirReset').classList.toggle('hidden', !u.settings.bookmark_dir);
+    } catch { $('expDir').textContent = '—'; }
+  }
+  async function setExpDir(v) {
+    try { await api('/api/user', { bookmark_dir: v }); await loadExpDir(); toast('📁 保存先を変更しました'); } catch (e) { toast(e.message, 'err'); }
+  }
+  $('expDirPick').onclick = async () => {
+    try {
+      const r = await api('/api/pick', { mode: 'dir', title: 'しおり EPUB の保存先', initial: $('expDir').textContent });
+      if (r.paths && r.paths[0]) setExpDir(r.paths[0]);
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('expDirReset').onclick = () => setExpDir('');
+  function openExport(only) {
+    if (!S.bms.length) return toast('🔖 しおりがまだありません', 'err');
+    S.expOnly = only;
+    if (!S.cats.length) S.expGroup = 'book';
+    $('expRes').classList.add('hidden');
+    renderExpList(); renderExp(); loadExpDir();
+    $('expModal').classList.remove('hidden');
+  }
+  function renderExpList() {
+    const only = S.expOnly;
+    $('expGroup').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.g === S.expGroup));
+    $('expLab').textContent = S.expGroup === 'cat' ? '🗂️ 分類 → 章' : '📚 本 → 章';
+    if (S.expGroup === 'cat') {
+      const groups = [...S.cats.map((c) => ({ v: c.id, icon: c.icon, name: c.name, ms: S.bms.filter((m) => m.cat === c.id) })),
+        { v: '', icon: '📂', name: '未分類', ms: S.bms.filter((m) => !catOf(m)) }].filter((g) => g.ms.length);
+      $('expBooks').innerHTML = groups.map((g, i) => {
+        const on = !only || g.ms.some((m) => only.includes(m.k));
+        const nb = new Set(g.ms.map((m) => m.k)).size;
+        return `<label class="xbk"><input type="checkbox" value="${esc(g.v)}" ${on ? 'checked' : ''}><span class="mc" style="display:grid;place-items:center;font-size:20px;background:var(--surface-2)">${esc(g.icon)}</span>
+          <span class="t">${i + 1}. ${esc(g.name)} <small style="color:var(--muted);font-weight:400">📚 ${nb}</small></span><small>🔖${g.ms.length}</small></label>`;
+      }).join('') + (S.cats.length ? '' : '<div class="muted" style="font-size:12px">🗂️ 分類がまだありません</div>');
+    } else {
+      const ks = [...new Set(S.bms.map((m) => m.k))];
+      const books = ks.map((k) => { const ms = S.bms.filter((m) => m.k === k); return { k, n: ms.length, title: ms[ms.length - 1].title || k, t: Math.max(...ms.map((m) => m.edited || m.t || 0)) }; })
+        .sort((a, b) => b.t - a.t);
+      $('expBooks').innerHTML = books.map((b) => `<label class="xbk"><input type="checkbox" value="${esc(b.k)}" ${!only || only.includes(b.k) ? 'checked' : ''}>
+        <span class="mc" style="${grad(b.title)}"><img src="${bmCover(b.k)}" alt="" onerror="this.remove()"></span><span class="t" title="${esc(b.title)}">${esc(b.title)}</span><small>🔖${b.n}</small></label>`).join('');
+    }
+  }
+  function expSel() {
+    const sel = [...$('expBooks').querySelectorAll('input:checked')].map((x) => x.value);
+    const ms = S.expGroup === 'cat' ? S.bms.filter((m) => sel.includes(catOf(m) ? m.cat : '')) : S.bms.filter((m) => sel.includes(m.k));
+    return { sel, ms };
+  }
+  S.expSub = LS('expSub') === 'ch' ? 'ch' : 'cat';
+  function renderExp() {
+    $('expCtx').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === S.expCtx));
+    $('expSubRow').classList.toggle('hidden', S.expGroup !== 'book');
+    $('expSub').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === S.expSub));
+    const { sel, ms } = expSel();
+    const nb = new Set(ms.map((m) => m.k)).size;
+    $('expPrev').innerHTML = `🔖 しおりの段落${S.expCtx ? ` <span class="c">＋ 続き ${S.expCtx} 段落</span>` : ''}<br>🇻🇳 訳 ・ 📝 メモ ・ 🎨 色 も入ります<br>`
+      + (S.expGroup === 'cat' ? `📑 ${sel.length} 章（分類）・ 📚 ${nb} 冊 ・ 🔖 ${ms.length} 件` : `📑 ${sel.length} 章（本）・ 🔖 ${ms.length} 件`);
+    $('expGo').disabled = !ms.length;
+  }
+  $('expGroup').onclick = (e) => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    if (b.dataset.g === 'cat' && !S.cats.length) { toast('🗂️ まず分類を作ってください'); return openCats(); }
+    S.expGroup = b.dataset.g; LS('expGroup', S.expGroup); renderExpList(); renderExp();
+  };
+  $('expBooks').onchange = renderExp;
+  $('expAllChk').onclick = () => { const all = [...$('expBooks').querySelectorAll('input')]; const on = all.some((x) => !x.checked); all.forEach((x) => { x.checked = on; }); renderExp(); };
+  $('expSub').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { S.expSub = b.dataset.s; LS('expSub', S.expSub); renderExp(); } };
+  $('expCtx').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.expCtx = +b.dataset.v; LS('expCtx0', S.expCtx); renderExp(); } };
+  $('expClose').onclick = () => $('expModal').classList.add('hidden');
+  $('expModal').onclick = (e) => { if (e.target === $('expModal')) $('expModal').classList.add('hidden'); };
+  $('bmExp').onclick = () => openExport([bookKey()]);
+  $('bmExpAll').onclick = () => openExport(null);
+  $('expGo').onclick = async () => {
+    const { sel } = expSel();
+    const b = $('expGo'); b.disabled = true; b.textContent = '⏳ 作成中…';
+    try {
+      const r = await api('/api/rd/bookmark/export', S.expGroup === 'cat' ? { group: 'cat', cats: sel, ctx: S.expCtx } : { group: 'book', keys: sel, ctx: S.expCtx, sub: S.expSub });
+      $('expRes').innerHTML = `<div>✅ <b>${esc(r.name)}</b></div><small class="muted">📑 ${r.chapters} 章 ・ 🔖 ${r.count} 件 ・ 📚 ${r.books} 冊${r.fallback ? ` ・ ⚠️ ${r.fallback} 件は本が見つからず保存済みの抜粋のみ` : ''}</small>
+        <div class="btns"><button class="xb" data-read="${r.id}">📖 読む</button><a class="xb" href="${MB_BASE}api/rd/download?id=${r.id}">⬇️ ダウンロード</a><button class="xb" data-folder="${esc(r.folder)}">📂 フォルダ</button></div>`;
+      $('expRes').classList.remove('hidden');
+      toast('📗 しおりの EPUB を作りました');
+      api('/api/rd/library?force=1').then((d) => { S.lib = d.items; renderFilters(); renderGrid(); }).catch(() => {});
+    } catch (err) { toast(err.message, 'err'); }
+    b.textContent = '📗 書き出す'; renderExp();
+  };
+  $('expRes').onclick = async (e) => {
+    const r = e.target.closest('[data-read]'), f = e.target.closest('[data-folder]');
+    if (r) { $('expModal').classList.add('hidden'); if (S.book) closeReader(); openBook(r.dataset.read); }
+    if (f) { try { await api('/api/open', { path: f.dataset.folder }); } catch (err) { toast(err.message, 'err'); } }
+  };
+
+  /* ---------- 📤 しおりを送る（同じ本が本棚にある人へ） ---------- */
+  const inBook = (m, cats) => (cats.some((c) => c.id === m.cat) ? m.cat : '');
+  async function openShare(one) {
+    if (!S.book) return;
+    if (!bookMarks().length) return toast('🔖 この本のしおりがまだありません', 'err');
+    S.sh = { k: bookKey(), one: typeof one === 'string' ? one : null };
+    $('shBook').innerHTML = `📖 <b translate="no">${esc($('rdTitle').textContent)}</b>`;
+    renderShareMarks(); $('shMsg').value = '';
+    $('shUsers').innerHTML = '<div class="muted" style="font-size:12px">⏳ 読み込み中…</div>';
+    $('shModal').classList.remove('hidden'); renderShareGo();
+    try {
+      const r = await api('/api/rd/share/targets?k=' + encodeURIComponent(S.sh.k));
+      const nOk = r.users.filter((u) => u.ok).length;
+      $('shUsers').innerHTML = r.users.length ? r.users.map((u) => `<label class="xbk ${u.ok ? '' : 'off'}"><input type="checkbox" value="${esc(u.name)}" ${u.ok ? (nOk === 1 ? 'checked' : '') : 'disabled'}>
+          <span class="av">${esc(u.icon || '👤')}</span><span class="t" translate="no">${esc(u.name)}</span>${u.ok ? '' : `<small class="why">🚫 <span>${esc(u.why)}</span></small>`}</label>`).join('')
+        : '<div class="muted" style="font-size:12px">👥 ほかのユーザーがいません</div>';
+    } catch (e) { $('shUsers').innerHTML = `<div class="muted" style="font-size:12px">⚠️ ${esc(e.message)}</div>`; }
+    renderShareGo();
+  }
+  function renderShareMarks() {
+    const ms = bookMarks(), one = S.sh.one;
+    $('shAllChk').classList.toggle('hidden', !!one);
+    if (one) {
+      const m = ms.find((x) => x.id === one) || {};
+      $('shCats').innerHTML = `<label class="xbk"><input type="checkbox" checked><span class="mc" style="display:grid;place-items:center;font-size:18px;background:var(--surface-2)">🔖</span>
+        <span class="t" translate="no">${esc(m.page ? `📄 ${m.page}` : (m.snip || '').slice(0, 90))}</span></label>`;
+      return;
+    }
+    const cats = bookCats(), pick = cats.some((c) => c.id === S.catF) ? S.catF : null;
+    const groups = [...cats.map((c) => ({ v: c.id, icon: c.icon, name: c.name })), { v: '', icon: '📂', name: '未分類' }]
+      .map((g) => Object.assign(g, { n: ms.filter((m) => inBook(m, cats) === g.v).length })).filter((g) => g.n);
+    $('shCats').innerHTML = groups.map((g) => `<label class="xbk"><input type="checkbox" value="${esc(g.v)}" ${pick == null || pick === g.v ? 'checked' : ''}>
+      <span class="mc" style="display:grid;place-items:center;font-size:20px;background:var(--surface-2)">${esc(g.icon)}</span><span class="t" ${g.v ? 'translate="no"' : ''}>${esc(g.name)}</span><small>🔖${g.n}</small></label>`).join('');
+  }
+  function shareIds() {
+    if (S.sh.one) return $('shCats').querySelector('input:checked') ? [S.sh.one] : [];
+    const cats = bookCats(), sel = [...$('shCats').querySelectorAll('input:checked')].map((x) => x.value);
+    return bookMarks().filter((m) => sel.includes(inBook(m, cats))).map((m) => m.id);
+  }
+  function renderShareGo() {
+    const n = shareIds().length, u = $('shUsers').querySelectorAll('input:checked').length;
+    $('shGo').disabled = !n || !u;
+    $('shGo').textContent = `📤 送る ・ 🔖 ${n} 件 → 👤 ${u} 人`;
+  }
+  $('shCats').onchange = renderShareGo; $('shUsers').onchange = renderShareGo;
+  $('shAllChk').onclick = () => { const all = [...$('shCats').querySelectorAll('input')]; const on = all.some((x) => !x.checked); all.forEach((x) => { x.checked = on; }); renderShareGo(); };
+  $('shClose').onclick = () => $('shModal').classList.add('hidden');
+  $('shModal').onclick = (e) => { if (e.target === $('shModal')) $('shModal').classList.add('hidden'); };
+  $('bmShare').onclick = () => openShare();
+  $('shGo').onclick = async () => {
+    const ids = shareIds(), to = [...$('shUsers').querySelectorAll('input:checked')].map((x) => x.value);
+    const b = $('shGo'); b.disabled = true; b.textContent = '⏳ 送信中…';
+    try {
+      const r = await api('/api/rd/share/send', { k: S.sh.k, ids, to, msg: $('shMsg').value });
+      $('shModal').classList.add('hidden');
+      toast(`📤 ${r.sent.join('、')} に しおり ${r.count} 件を送りました`);
+    } catch (e) { toast(e.message, 'err'); }
+    renderShareGo();
+  };
+
+  /* ---------- 📥 届いたしおり ---------- */
+  S.inbox = [];
+  async function loadInbox() {
+    try { S.inbox = (await api('/api/rd/share/inbox')).items || []; } catch { S.inbox = []; }
+    renderInbox();
+  }
+  function renderInbox() {
+    const L = S.inbox;
+    $('inSec').classList.toggle('hidden', !L.length);
+    $('inList').innerHTML = L.map((x) => `<div class="inb ${x.ok ? '' : 'off'}">
+      <span class="mc" style="${grad(x.title)}">${x.ok ? `<img src="${bmCover(x.k)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+      <div class="t"><b translate="no">${esc(x.title)}</b>
+        <small><span class="who" translate="no">${esc(x.icon || '👤')} ${esc(x.from)}</span> ・ 🔖 ${x.n} ・ 🕘 ${ago(x.t)}</small>
+        ${x.msg ? `<div class="msg" translate="no">💬 ${esc(x.msg)}</div>` : ''}${x.ok ? '' : `<small class="why">🚫 <span>${esc(x.why)}</span></small>`}</div>
+      <div class="b">${x.ok ? `<button class="xb ok" data-inok="${x.id}">✅ 受け取る</button>` : ''}<button class="xb" data-inno="${x.id}" title="いらない（削除）">✕</button></div></div>`).join('');
+  }
+  $('inList').onclick = async (e) => {
+    const ok = e.target.closest('[data-inok]'), no = e.target.closest('[data-inno]');
+    if (ok) {
+      ok.disabled = true;
+      try {
+        const r = await api('/api/rd/share/accept', { id: ok.dataset.inok });
+        setData(r); renderBmShelf(); renderGrid(); renderLive(); if (S.book) { renderMarks(); markRibbons(); updateMarkBtn(); }
+        toast(`📥 しおり ${r.added + r.updated} 件を受け取りました`);
+        if (r.kept) toast(`✋ 自分で直したしおり ${r.kept} 件はそのままです`);
+      } catch (err) { toast(err.message, 'err'); }
+      loadInbox();
+    } else if (no) {
+      if (!no.classList.contains('sure')) {   // 2 回押すと削除（元に戻せないので）
+        no.classList.add('sure'); no.textContent = '🗑️ 削除？';
+        setTimeout(() => { no.classList.remove('sure'); no.textContent = '✕'; }, 3000);
+        return;
+      }
+      try { S.inbox = (await api('/api/rd/share/decline', { id: no.dataset.inno })).items || []; renderInbox(); } catch (err) { toast(err.message, 'err'); }
+    }
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadInbox(); });
+
+  /* ---------- EPUB ---------- */
+  async function openBook(id, at) {
+    let b;
+    try { b = await api('/api/rd/book?id=' + id); } catch (e) { return toast(e.message, 'err'); }
+    S.book = b; S.mode = b.kind; S.pendingAt = null;
+    $('rdTitle').textContent = b.title;
+    $('rdSub').textContent = (b.authors || []).join(', ');
+    $('rdView').classList.add('hidden');
+    openReader();
+    if (b.kind === 'pdf') {
+      $('rdToc').classList.add('hidden'); $('rdFoot').classList.add('hidden');
+      ['rdSmaller', 'rdBigger', 'rdTheme', 'rdMark'].forEach((x) => $(x).classList.add('hidden'));
+      pdfGo(at && at.page);
+      saveNow(); renderMarks(); return;
+    }
+    $('rdMark').classList.remove('hidden');
+    ['rdSmaller', 'rdBigger', 'rdTheme'].forEach((x) => $(x).classList.remove('hidden'));
+    $('rdToc').classList.remove('hidden'); $('rdFoot').classList.remove('hidden');
+    if (!b.spine.length) { $('rdBody').innerHTML = '<div class="empty" style="margin:30px">⚠️ 本文が見つかりません</div>'; return; }
+    const toc = b.toc && b.toc.length ? b.toc : b.spine.map((h, i) => ({ label: `${i + 1}. ${h.split('/').pop()}`, href: h, frag: '', depth: 0 }));
+    S.toc = toc;
+    $('rdToc').innerHTML = toc.map((t, i) => `<option value="${i}">${'　'.repeat(Math.min(3, t.depth || 0))}${esc(t.label || '—')}</option>`).join('');
+    $('rdToc').onchange = (e) => { const t = S.toc[+e.target.value]; const i = b.spine.indexOf(t.href); if (i >= 0) goEpub(i, t.frag ? '#' + t.frag : ''); };
+    $('rdBody').innerHTML = '<iframe class="rframe" id="frame" title="本文"></iframe>';
+    $('frame').addEventListener('load', onFrame);
+    const pos = at || posOf('book:' + id) || {};
+    if (at) S.pendingAt = at; else S.restoreY = pos.y || 0;
+    goEpub(Math.max(0, Math.min(pos.i || 0, b.spine.length - 1)));
+    renderMarks();
+  }
+  function pdfGo(page) {
+    const b = S.book;
+    $('rdBody').innerHTML = `<iframe class="rframe" src="${MB_BASE}rd/${b.id}/${encodeURIComponent(b.path.split(/[\\/]/).pop())}${page ? '#page=' + page : ''}" title="PDF"></iframe>`;
+  }
+  function goEpub(i, frag) {
+    S.idx = i; S.pendingFrag = frag || '';
+    $('frame').src = `${MB_BASE}rd/${S.book.id}/${S.book.spine[i].split('/').map(encodeURIComponent).join('/')}${frag || ''}`;
+    setProg(i, S.book.spine.length, 0);
+  }
+  $('rdPrev').onclick = () => { if (S.mode === 'epub') goEpub(S.idx - 1); else if (S.mode === 'live') goLive(S.idx - 1); };
+  $('rdNext').onclick = () => { if (S.mode === 'epub') goEpub(S.idx + 1); else if (S.mode === 'live') goLive(S.idx + 1); };
+
+  /* ---------- 🔊 読み上げ: 文章を選ぶ → 🔊 読む（ブラウザの音声合成 Web Speech API。追加インストール不要） ---------- */
+  const synth = window.speechSynthesis;
+  const TTS = { voices: [], rate: +(LS('ttsRate') || 1), voiceFor: LS('ttsVoice') || {}, text: '', lang: 'en', speaking: false, paused: false, bar: null };
+  const RATES = [0.75, 1, 1.25, 1.5];
+  const loadVoices = () => { TTS.voices = synth ? synth.getVoices() : []; if (TTS.bar && !TTS.bar.hidden) ttsRender(); };
+  if (synth) { loadVoices(); synth.addEventListener('voiceschanged', loadVoices); }
+  const VI_RE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+  const ttsLang = (t) => (/[\u3040-\u30ff\u3400-\u9fff]/.test(t) ? 'ja' : VI_RE.test(t) ? 'vi' : 'en');
+  function voicesFor(lang) {
+    const score = (v) => (/natural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (lang === 'en' && /en[-_]US/i.test(v.lang) ? 1 : 0);
+    return TTS.voices.filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+  }
+  function pickVoice(lang) {
+    const L = voicesFor(lang);
+    return L.find((v) => v.name === TTS.voiceFor[lang]) || L[0] || null;
+  }
+  // 段落ごとに言語を判定し、長い文は 200 字前後に分ける（Chrome は長い発話が途中で止まることがある）
+  function ttsParts(text) {
+    const out = [];
+    for (const para of text.split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)) {
+      const lang = ttsLang(para);
+      let buf = '';
+      for (const sen of para.split(/(?<=[.!?。！？…])\s+|(?<=[。！？])/)) {
+        if (buf && (buf + ' ' + sen).length > 220) { out.push({ t: buf, lang }); buf = ''; }
+        if (sen.length > 260) {
+          for (const piece of sen.split(/(?<=[,;:、，])\s*/)) {
+            if (buf && (buf + ' ' + piece).length > 220) { out.push({ t: buf, lang }); buf = ''; }
+            buf = buf ? buf + ' ' + piece : piece;
+          }
+        } else buf = buf ? buf + ' ' + sen : sen;
+      }
+      if (buf) out.push({ t: buf, lang });
+    }
+    return out;
+  }
+  function ttsSpeak() {
+    if (!synth || !TTS.text) return;
+    synth.cancel();
+    const parts = ttsParts(TTS.text);
+    if (!parts.length) return;
+    TTS.speaking = true; TTS.paused = false;
+    parts.forEach((pt, i) => {
+      const u = new SpeechSynthesisUtterance(pt.t);
+      const v = pickVoice(pt.lang);
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : { en: 'en-US', vi: 'vi-VN', ja: 'ja-JP' }[pt.lang];
+      u.rate = TTS.rate;
+      if (i === parts.length - 1) u.onend = u.onerror = () => { TTS.speaking = false; TTS.paused = false; ttsRender(); };
+      synth.speak(u);
+    });
+    ttsRender();
+  }
+  function ttsStop() { if (synth) synth.cancel(); TTS.speaking = false; TTS.paused = false; ttsRender(); }
+  function ttsHide() { if (TTS.bar) TTS.bar.hidden = true; }
+  function ttsRender() {
+    const b = TTS.bar; if (!b) return;
+    const L = voicesFor(TTS.lang), cur = pickVoice(TTS.lang);
+    const short = (v) => v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*$/, '').replace(/\s+Online.*$/, '').replace(/ - .*$/, '');
+    b.classList.toggle('on', TTS.speaking);
+    const sb = !TTS.speaking && S.mode !== 'pdf' ? selBlock() : null, marked = sb && markHere(sb);
+    b.innerHTML = (sb ? (marked ? `<button data-t="bm" class="bm" title="この段落のしおりを外す">🔖 外す</button>`
+        : `<button data-t="bm" class="bm" title="選んだ段落にしおりを挟む">🔖 しおり</button>`) : '')
+      + (TTS.speaking
+      ? `<button data-t="stop" title="読み上げを止める">⏹ 停止</button><button data-t="pause" title="${TTS.paused ? '再開' : '一時停止'}">${TTS.paused ? '▶' : '⏸'}</button>`
+      : `<button data-t="read" class="main" title="選んだ文章を読み上げる">🔊 読む</button>`)
+      + `<button data-t="rate" title="読み上げの速さ">${TTS.rate}×</button>`
+      + (L.length > 1 ? `<select data-t="voice" title="声" translate="no">${L.map((v) => `<option value="${esc(v.name)}" ${cur && v.name === cur.name ? 'selected' : ''}>${esc(short(v))}</option>`).join('')}</select>`
+        : cur ? `<span class="vn" translate="no" title="${esc(cur.name)}">${esc(short(cur))}</span>` : `<span class="vn">⚠️ ${TTS.lang.toUpperCase()} の声がありません</span>`);
+  }
+  function ttsBar() {
+    if (TTS.bar) return TTS.bar;
+    const b = TTS.bar = document.createElement('div');
+    b.className = 'ttsbar'; b.hidden = true;
+    b.addEventListener('mousedown', (e) => { if (!e.target.closest('select')) e.preventDefault(); });   // 選択を消さない
+    b.addEventListener('click', (e) => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.t === 'bm') Promise.resolve(markBtn(t)).then(() => { if (!$('catPop')) ttsRender(); });
+      else if (t.dataset.t === 'read') ttsSpeak();
+      else if (t.dataset.t === 'stop') { ttsStop(); ttsHide(); }
+      else if (t.dataset.t === 'pause') { if (TTS.paused) synth.resume(); else synth.pause(); TTS.paused = !TTS.paused; ttsRender(); }
+      else if (t.dataset.t === 'rate') {
+        TTS.rate = RATES[(RATES.indexOf(TTS.rate) + 1) % RATES.length]; LS('ttsRate', TTS.rate); ttsRender();
+        if (TTS.speaking) ttsSpeak();
+      }
+    });
+    b.addEventListener('change', (e) => {
+      if (e.target.dataset.t !== 'voice') return;
+      TTS.voiceFor[TTS.lang] = e.target.value; LS('ttsVoice', TTS.voiceFor);
+      if (TTS.speaking) ttsSpeak();
+    });
+    document.body.appendChild(b);
+    return b;
+  }
+  // 選択が変わったら 🔊 を選択範囲の上に出す（EPUB は iframe の中なので位置をずらす）
+  function ttsCheck(doc, frame) {
+    setTimeout(() => {
+      if (!synth || $('rd').classList.contains('hidden')) return;
+      const sel = doc.getSelection(); const t = sel && sel.rangeCount ? sel.toString().trim() : '';
+      if (t.length < 2) { if (!TTS.speaking) ttsHide(); return; }
+      if (!frame) { const lp = $('livePage'); if (!lp || !lp.contains(sel.anchorNode)) return; }
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      const off = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
+      TTS.text = t; TTS.lang = ttsLang(t);
+      const b = ttsBar(); ttsRender(); b.hidden = false;
+      if (TTS.speaking) return;             // 読んでいる間は下に固定
+      const w = b.offsetWidth, h = b.offsetHeight;
+      const x = Math.max(8, Math.min(innerWidth - w - 8, off.left + r.left + r.width / 2 - w / 2));
+      const top = off.top + r.top - h - 8;
+      b.style.left = x + 'px'; b.style.top = (top > 60 ? top : off.top + r.bottom + 8) + 'px';
+    }, 10);
+  }
+  document.addEventListener('mouseup', (e) => { if (!e.target.closest || !e.target.closest('.ttsbar')) ttsCheck(document, null); });
+  document.addEventListener('keyup', (e) => { if (e.shiftKey) ttsCheck(document, null); });
+  function frameDoc() { try { return $('frame').contentDocument; } catch { return null; } }
+  function frameY() {
+    const d = frameDoc(); if (!d || !d.scrollingElement) return 0;
+    const se = d.scrollingElement; return se.scrollTop / Math.max(1, se.scrollHeight - se.clientHeight);
+  }
+  function styleFrame() {
+    const d = frameDoc(); if (!d || !d.head) return;
+    let st = d.getElementById('rd-style');
+    if (!st) { st = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); st.id = 'rd-style'; d.head.appendChild(st); }
+    const c = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] }[S.rt];
+    const fnt = fontOf(S.font), lay = layCss();
+    if (fnt.stack) fontLink(d);
+    st.textContent = `html { background: ${c[0]} !important; }
+      body { background: ${c[0]} !important; color: ${c[1]} !important; max-width: ${lay.w} !important; margin: 0 ${lay.mr} 0 ${lay.ml} !important; padding: 26px ${lay.pad} 90px !important;
+        font-size: ${S.fs}% !important; line-height: ${S.lay.lh || 1.7}; }
+      ${S.lay.lh ? `body p, body li, body blockquote, body dd, body dt, body div, body span { line-height: ${S.lay.lh} !important; }` : ''}
+      ${S.lay.pg != null ? `body p { margin-top: 0 !important; margin-bottom: ${S.lay.pg}em !important; }` : ''}
+      body * { color: inherit; } a { color: ${c[2]} !important; }
+      ${fnt.stack ? `body, body :not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.stack} !important; }` : ''}
+      img, svg, video { max-width: 100% !important; height: auto; max-height: 92vh; object-fit: contain; }
+      ${S.rt === 'dark' ? 'img { opacity: .92; }' : ''}
+      [data-rdbm] { position: relative; }
+      [data-rdbm]::before { cursor: pointer; content: ""; position: absolute; left: -18px; top: .15em; width: 12px; height: 1.4em; background: var(--bmc, #f0a73a);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+      [data-rdbms], [data-rdbmx] { position: relative; }
+      [data-rdbms]::after, [data-rdbmx]::before { content: ""; position: absolute; left: -15px; width: 5px; border-radius: 3px; background: var(--bmc, #f0a73a); opacity: .55; }
+      [data-rdbms]::after { top: 1.7em; bottom: -.8em; }
+      [data-rdbmx]::before { top: -.2em; bottom: -.8em; }
+      [data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 4px; }
+      @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }`;
+  }
+  function onFrame() {
+    const d = frameDoc(); if (!d) return;
+    // đồng bộ chương khi người đọc bấm liên kết bên trong sách
+    const path = decodeURIComponent(($('frame').contentWindow.location.pathname || '').replace(`${MB_BASE}rd/${S.book.id}/`, ''));
+    const i = S.book.spine.indexOf(path); if (i >= 0) S.idx = i;
+    styleFrame();
+    const se = d.scrollingElement;
+    markRibbons();
+    if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => scrollToMark(at), 80); }
+    else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => { se.scrollTop = y * (se.scrollHeight - se.clientHeight); }, 60); }
+    else if (!S.pendingFrag && se) se.scrollTop = 0;
+    S.pendingFrag = '';
+    d.addEventListener('keydown', keyNav);
+    d.addEventListener('scroll', () => { setProg(S.idx, S.book.spine.length, frameY()); saveSoon(); }, { passive: true });
+    d.addEventListener('keydown', markKeys);
+    d.addEventListener('click', () => { if (S.editing) finishEdit(); });
+    d.addEventListener('click', ribbonClick, true);
+    d.addEventListener('mousedown', closeCatPick);
+    d.addEventListener('keydown', catPopKey, true);
+    d.addEventListener('mouseup', () => ttsCheck(d, $('frame')));
+    d.addEventListener('keyup', (e) => { if (e.shiftKey) ttsCheck(d, $('frame')); });
+    d.addEventListener('scroll', () => { if (!TTS.speaking) ttsHide(); }, { passive: true });
+    // chọn mục lục tương ứng
+    const ti = S.toc.findIndex((t) => t.href === S.book.spine[S.idx]);
+    if (ti >= 0) $('rdToc').value = String(ti);
+    setProg(S.idx, S.book.spine.length, frameY()); saveSoon();
+  }
+
+  /* ---------- 翻訳中の本（EN ＋ VI） ---------- */
+  async function openLive(key, at) {
+    let d;
+    try { d = await api('/api/rd/live?key=' + encodeURIComponent(key)); } catch (e) { return toast(e.message, 'err'); }
+    S.book = { key }; S.mode = 'live'; S.liveData = d; S.pendingAt = at || null;
+    $('rdTitle').textContent = d.title; $('rdSub').textContent = d.author || '';
+    ['rdSmaller', 'rdBigger', 'rdTheme', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
+    $('rdView').classList.remove('hidden');
+    $('rdView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view));
+    openReader();
+    $('rdBody').innerHTML = '<div class="live" id="liveBox" translate="no"><div class="page" id="livePage"></div></div>';
+    applyView();
+    $('liveBox').addEventListener('scroll', () => { saveSoon(); }, { passive: true });
+    renderLiveToc();
+    const pos = at || posOf('live:' + key);
+    let i = pos ? pos.i : d.chapters.findIndex((c) => c.done > 0);
+    S.restoreY = pos && !at ? pos.y : 0;
+    goLive(Math.max(0, Math.min(i, d.chapters.length - 1)));
+    pollLive(); renderMarks();
+  }
+  function renderLiveToc() {
+    const d = S.liveData;
+    $('rdToc').innerHTML = d.chapters.map((c, i) => {
+      const p = c.blocks ? c.done / c.blocks : 0;
+      const mark = p >= 1 ? '✅' : p > 0 ? `🌐${Math.round(p * 100)}%` : '⏳';
+      return `<option value="${i}">${mark} ${c.no}. ${esc(c.title_vi || c.title)}</option>`;
+    }).join('');
+    $('rdToc').value = String(S.idx);
+    $('rdToc').onchange = (e) => goLive(+e.target.value);
+  }
+  function applyView() {
+    const box = $('liveBox'); if (!box) return;
+    box.classList.toggle('en-only', S.view === 'en'); box.classList.toggle('vi-only', S.view === 'vi');
+  }
+  $('rdView').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.view = b.dataset.v; LS('view', S.view);
+    $('rdView').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); applyView();
+  };
+  async function goLive(i, keepScroll) {
+    const d = S.liveData; const c = d.chapters[i]; if (!c) return;
+    S.idx = i; $('rdToc').value = String(i);
+    const box = $('liveBox'); const y = keepScroll ? box.scrollTop : 0;
+    let r;
+    try { r = await api(`/api/bi/chapter?key=${encodeURIComponent(S.book.key)}&no=${c.no}`); } catch (e) { $('livePage').innerHTML = `<div class="empty">⚠️ ${esc(e.message)}</div>`; return; }
+    if (S.idx !== i || S.mode !== 'live') return;
+    S.liveShown = { no: c.no, done: c.done };
+    const blocks = r.blocks.map((b) => {
+      if (b.kind === 'image') return `<div class="b image"><img src="/api/bi/img?key=${encodeURIComponent(S.book.key)}&src=${encodeURIComponent(b.text)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>`;
+      if (b.kind === 'break') return '<div class="b" style="text-align:center;letter-spacing:.5em">* * *</div>';
+      return `<div class="b ${esc(b.kind)}"><div class="en" lang="en">${esc(b.text)}</div>${b.vi ? `<div class="vi" lang="vi">${esc(b.vi)}</div>` : '<div class="vi none">⏳ まだ翻訳されていません</div>'}</div>`;
+    }).join('');
+    $('livePage').innerHTML = `<h1>${esc(r.title)}</h1>${r.title_vi ? `<div class="tvi">${esc(r.title_vi)}</div>` : '<div style="height:1em"></div>'}${blocks}
+      <div class="livebar">${c.no < d.chapters.length ? '▶ 次の章へは → キー' : '🏁 おわり'}</div>`;
+    markRibbons();
+    if (keepScroll) box.scrollTop = y;
+    else if (S.pendingAt) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; requestAnimationFrame(() => scrollToMark(at)); }
+    else if (S.restoreY) { const ry = S.restoreY; S.restoreY = 0; requestAnimationFrame(() => { box.scrollTop = ry * (box.scrollHeight - box.clientHeight); }); }
+    else box.scrollTop = 0;
+    setProg(i, d.chapters.length, 0); saveSoon();
+  }
+  async function pollLive() {
+    clearTimeout(S.liveTimer);
+    if (S.mode !== 'live') return;
+    S.liveTimer = setTimeout(async () => {
+      if (S.mode !== 'live') return;
+      try {
+        const d = await api('/api/rd/live?key=' + encodeURIComponent(S.book.key));
+        if (S.mode !== 'live') return;
+        const old = S.liveData; S.liveData = d;
+        const tot = (x) => x.chapters.reduce((a, c) => a + c.done, 0);
+        if (tot(d) !== tot(old)) renderLiveToc();
+        const c = d.chapters[S.idx];
+        if (c && S.liveShown && c.done > S.liveShown.done) {
+          const n = c.done - S.liveShown.done;
+          goLive(S.idx, true);
+          toast(`🌐 この章に新しい訳 +${n}`);
+        }
+        $('rdSub').textContent = (d.author ? d.author + ' ・ ' : '') + (d.running ? '⏳ 翻訳中 — 自動で更新します' : '');
+      } catch { /* 次回また */ }
+      pollLive();
+    }, S.liveData && S.liveData.running ? 8000 : 30000);
+  }
+
+  /* ---------- 実行中のジョブ（右下） ---------- */
+  const JW = {};   // id -> {next, label, pct, step}
+  function jobInfo(j, lines) {
+    const w = JW[j.id] || (JW[j.id] = { next: 0, pct: null, step: '', tools: 0 });
+    for (const l of lines) {
+      let m;
+      if (j.app_id === 'bi') {
+        if ((m = /OK \((\d+)\/(\d+)\)/.exec(l))) w.pct = +m[1] / +m[2];
+        else if ((m = /Batch (\d+)\/(\d+)/.exec(l))) { w.step = `${m[1]}/${m[2]} 回目`; }
+        else if (/EPUB saved/.test(l)) w.step = '📗 書き出し完了';
+      } else if (j.app_id === 'pe_claude' && l.startsWith('{') && l.includes('"tool_use"')) {
+        w.tools++;
+        if (/ analyze /.test(l)) w.step = '🔍 調べる'; else if (/ crop(box)? /.test(l)) w.step = '✂️ 写真';
+        else if (/"name":\s*"(Write|Edit)"/.test(l)) w.step = '✍️ 原稿'; else if (/ build /.test(l)) w.step = '📦 組み立て';
+        else if (/ preview /.test(l) || /preview\.png/.test(l)) w.step = '👀 確認';
+      }
+    }
+    return w;
+  }
+  async function pollJobs() {
+    try {
+      const d = await api('/api/jobs');
+      const run = (d.jobs || []).filter((j) => j.status === 'running');
+      for (const j of run) {
+        const w = JW[j.id] || jobInfo(j, []);
+        try { const r = await api(`/api/jobs/${j.id}?from=${w.next}`); w.next = r.next; jobInfo(j, r.lines); } catch { /* */ }
+      }
+      $('jobs').innerHTML = run.map((j) => {
+        const w = JW[j.id];
+        const kind = j.app_id === 'pe_claude' ? ['📕', '/pdf2epub', '変換中'] : j.app_id.startsWith('bi') ? ['🌐', '/bilingual', j.app_id === 'bi' ? '翻訳中' : '✨ Claude'] : ['⚙️', '/', '実行中'];
+        const min = Math.floor(j.elapsed / 60);
+        const det = w.pct != null ? `${Math.round(w.pct * 100)}%${w.step ? ' ・ ' + w.step : ''}` : (w.step || kind[2]);
+        return `<a class="job" href="${kind[1]}" title="${esc(j.app_name)} — クリックで工房を開く"><span class="e">${kind[0]}</span>
+          <span class="m"><b>${esc(j.app_name)}</b><small>${esc(det)} ・ ${min} 分</small>
+          <div class="bar ${w.pct == null ? 'ind' : ''}"><i style="width:${w.pct != null ? (w.pct * 100).toFixed(1) : 35}%"></i></div></span></a>`;
+      }).join('');
+      $('jobs').classList.toggle('mini', !$('rd').classList.contains('hidden'));
+    } catch { /* サーバー再起動中 */ }
+    setTimeout(pollJobs, 4000);
+  }
+
+  // 直接リンク: /reader#book:<id> ・ #live:<key> ・ #path:<EPUB/PDF のパス>
+  async function openFromHash() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (!h) return;
+    history.replaceState(null, '', location.pathname);
+    if (h.startsWith('book:')) return openBook(h.slice(5));
+    if (h.startsWith('live:')) return openLive(h.slice(5));
+    if (h.startsWith('path:')) {
+      try { const r = await api('/api/rd/find?path=' + encodeURIComponent(h.slice(5))); openBook(r.id); } catch (e) { toast(e.message, 'err'); }
+    }
+  }
+  loadReading().then(() => loadLib(false)).then(loadMarks).then(openFromHash).then(loadInbox);
+  window.MB_refresh = () => ($('rd').classList.contains('hidden') ? loadReading().then(() => loadLib(false)).then(loadMarks) : loadMarks());
+  window.addEventListener('hashchange', openFromHash);
+  pollJobs();
+  setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
+})();
+</script>
+<script src="jszip.min.js"></script>
+<script src="mobile.js?v=20261203-182030"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+/* TranslateBooks 共通テーマ — 全ページの <head> の最後で読み込む（各ページの :root を上書き）。
+   色: 寒色 = 枠・背景（#555686 系）、暖色 = ボタン（コーラル #C94A33 / ライム #BDC360）。
+   文字: ラテン・ベトナム語 = Be Vietnam Pro、日本語 = BIZ UDPGothic（ユニバーサルデザイン）。オフライン時は Segoe UI / Yu Gothic UI。 */
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=BIZ+UDPGothic:wght@400;700&display=swap");
+
+:root {
+  --bg: #F9F9FC; --surface: #FFFFFF; --surface-2: #F1F1F7; --surface-3: #DEDEE8; --line: #DEDEE8; --border: #DEDEE8;
+  --text: #2B2A3D; --muted: #5E5B6E; --faint: #8A88A0;
+  --accent: #555686; --accent-2: #6E6F9E; --accent-hover: #44456E; --accent-weak: #ECECF4;
+  --warm: #C94A33; --warm-h: #B03E29; --warm-weak: #FBE3DC; --warm-ink: #A63A26;
+  --lime: #BDC360; --lime-h: #AEB44F; --lime-weak: #EEF0D2; --lime-ink: #4A4E1A;
+  --ok: #6B7028; --ok-weak: #EEF0D2; --warn: #B7791F; --warn-weak: #FFF3DD; --err: #B3261E; --err-weak: #FBE3DC;
+  --danger: #B3261E; --danger-weak: #FBE3DC;
+  --en: #555686; --en-weak: #ECECF4; --vi: #C94A33; --vi-weak: #FBE3DC;
+  --shadow: 0 1px 2px rgba(43,42,61,.06), 0 6px 18px rgba(43,42,61,.07);
+  --shadow-lg: 0 20px 60px rgba(43,42,61,.25);
+  --sans: "Be Vietnam Pro", "BIZ UDPGothic", "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16161F; --surface: #1F1F2E; --surface-2: #272739; --surface-3: #303045; --line: #34344A; --border: #34344A;
+    --text: #ECECF4; --muted: #A9A8C0; --faint: #75748C;
+    --accent: #9D9EDB; --accent-2: #B9BAE8; --accent-hover: #B9BAE8; --accent-weak: #2C2C4A;
+    --warm-weak: #3F2620; --warm-ink: #F09A86; --lime-weak: #2E3118; --lime-ink: #D6DB8C;
+    --ok: #BDC360; --ok-weak: #2E3118; --err: #F0806B; --err-weak: #3F2620; --danger: #F0806B; --danger-weak: #3F2620;
+    --en: #9D9EDB; --en-weak: #2C2C4A; --vi: #F0806B; --vi-weak: #3F2620;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16161F; --surface: #1F1F2E; --surface-2: #272739; --surface-3: #303045; --line: #34344A; --border: #34344A;
+  --text: #ECECF4; --muted: #A9A8C0; --faint: #75748C;
+  --accent: #9D9EDB; --accent-2: #B9BAE8; --accent-hover: #B9BAE8; --accent-weak: #2C2C4A;
+  --warm-weak: #3F2620; --warm-ink: #F09A86; --lime-weak: #2E3118; --lime-ink: #D6DB8C;
+  --ok: #BDC360; --ok-weak: #2E3118; --err: #F0806B; --err-weak: #3F2620; --danger: #F0806B; --danger-weak: #3F2620;
+  --en: #9D9EDB; --en-weak: #2C2C4A; --vi: #F0806B; --vi-weak: #3F2620;
+}
+
+/* 選択中（チップ・セグメント）は寒色のまま。暗い色の上の白文字は濃い色で */
+:root[data-theme="dark"] .fchip.on, :root[data-theme="dark"] .seg button.on, :root[data-theme="dark"] .rb.on, :root[data-theme="dark"] .cf.on, :root[data-theme="dark"] .bmsort button.on { color: #16161F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fchip.on, :root:not([data-theme="light"]) .seg button.on, :root:not([data-theme="light"]) .rb.on, :root:not([data-theme="light"]) .cf.on, :root:not([data-theme="light"]) .bmsort button.on { color: #16161F; } }
+
+/* 主なボタン = コーラル（暖色） */
+html body .btn.go, html body .btn.primary, html body .btn.claude, html body .xgo, html body .tbset .ok, html body .tblog .go {
+  background: var(--warm) !important; border-color: var(--warm) !important; color: #fff !important; box-shadow: none !important; filter: none; }
+html body .btn.go:hover:not(:disabled), html body .btn.primary:hover:not(:disabled), html body .btn.claude:hover:not(:disabled),
+html body .xgo:hover, html body .tbset .ok:hover, html body .tblog .go:hover { background: var(--warm-h) !important; filter: none; }
+/* 成功ボタン = ライム（暗い文字） */
+html body .btn.ok { background: var(--lime) !important; border-color: var(--lime) !important; color: #2B2A3D !important; }
+html body .btn.ok:hover { background: var(--lime-h) !important; filter: none; }
+
+/* グラデーションのバーは単色に */
+html body .job .bar i { background: var(--accent); }
+
+/* ログイン画面：大きいタイル（年配の方も押しやすく） */
+html body .tblog { width: min(620px, 100%); padding: 34px 30px 26px; }
+html body .tblog .tbhero { font-size: 52px; }
+html body .tblog h2 { font-size: 28px; }
+html body .tbusers { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; margin-top: 20px; }
+html body .tbuser { padding: 20px 8px 16px; gap: 10px; background: var(--surface); border: 2px solid var(--line); }
+html body .tbuser:hover, html body .tbuser.on { border-color: var(--accent); background: var(--accent-weak); }
+html body .tbuser .tbav { width: 76px !important; height: 76px !important; font-size: 32px !important; }
+html body .tbuser .n { font-size: 17px; }
+html body .tblang button { padding: 7px 14px; font-size: 14px; }
+html body .tblog .row input { font-size: 18px; padding: 13px 14px; }

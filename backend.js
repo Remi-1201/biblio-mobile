@@ -1,0 +1,610 @@
+/* Biblio iPhone 版 — ページの中の「小さなサーバー」
+   PC の reader.html / i18n.js は fetch('/api/…') で server.py を呼ぶ。iPhone には server.py が無いので、
+   ここで fetch を受け取り、IndexedDB（shared.js の MDB）を使って同じ形の答えを返す。
+   server.py の api_rd_* と同じ動きにしてあるので、PC 側を直したらここも合わせる。 */
+(() => {
+  'use strict';
+  const BASE = location.pathname.replace(/[^/]*$/, '');     // 例: /biblio-mobile/
+  self.MB_BASE = BASE;
+  const EN = () => (self.TB_I18N && self.TB_I18N.lang === 'en');
+  const L = (ja, en) => (EN() ? en : ja);
+  const clean = (s) => String(s == null ? '' : s).split(/\s+/).filter(Boolean).join(' ');
+  const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, n);
+  const sha12 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+  const idOfFn = (fn) => sha12(String(fn).toLowerCase());   // 本の id = ファイル名から（同じ EPUB を入れ直しても しおりが残る）
+  const kvGet = (k) => MDB.get('kv', k), kvPut = (k, v) => MDB.put('kv', v, k);
+  const now = () => Date.now() / 1000;
+  const changed = (kind) => { try { dispatchEvent(new CustomEvent('mb-changed', { detail: kind })); } catch { /* なし */ } };
+  const swDrop = (id) => { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ drop: id }); } catch { /* なし */ } };
+
+  /* 読んで → 直して → 書く を 1 つずつ（同期の取り込みと しおりの保存がぶつからないように） */
+  let chain = Promise.resolve();
+  const lock = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
+
+  /* ---------- 👤 ユーザー（iPhone の中だけ。名前は PC の Biblio と同じにすると同期できる） ---------- */
+  let USER;
+  const user = async () => (USER === undefined ? (USER = (await kvGet('user')) || null) : USER);
+  const uk = async (name) => { const u = await user(); if (!u) throw new Error('ログインしてください'); return name + ':' + u; };
+  const NAME_BAD = /[\\/:*?"<>|\x00-\x1f]/;
+  async function authGet() {
+    return { user: await user(), users: ((await kvGet('users')) || []).map((n) => ({ name: n, has_pw: false, icon: '' })), root: 'iPhone', root_ok: true, users_dir: 'iPhone' };
+  }
+  async function authLogin(b) {
+    const name = clean(b.name);
+    if (!name || name.length > 32 || NAME_BAD.test(name) || /^[._]/.test(name) || name.endsWith('.')) throw new Error('その名前は使えません（1〜32 文字、\\ / : * ? " < > | は不可）');
+    const users = (await kvGet('users')) || [];
+    const real = users.find((n) => n.toLowerCase() === name.toLowerCase()) || name;
+    if (!users.includes(real)) { users.push(real); await kvPut('users', users); }
+    await kvPut('user', real); USER = real;
+    return { user: real };
+  }
+  async function settings() { const u = await user(); return (u && (await kvGet('settings:' + u))) || {}; }
+  async function userGet() {
+    const u = await user(), s = await settings();
+    return { user: u, settings: { ui_lang: s.ui_lang || '', library_dir: '', bookmark_dir: '' }, first_run: false,
+      effective: { library_dir: 'iPhone', library_ok: true, bookmark_dir: '📱 iPhone › MyBookmarks' },
+      defaults: { library_dir: 'iPhone', bookmark_dir: 'MyBookmarks' }, file: 'iPhone', has_pw: false };
+  }
+  async function userSave(b) {
+    const key = await uk('settings'), s = (await kvGet(key)) || {};
+    if ('ui_lang' in b) { if (b.ui_lang !== 'ja' && b.ui_lang !== 'en') throw new Error("ui_lang must be 'ja' or 'en'"); s.ui_lang = b.ui_lang; }
+    await kvPut(key, s);
+    return userGet();
+  }
+
+  /* ---------- 📦 EPUB の情報（server.py の _rd_epub_info と同じ） ---------- */
+  const dirname = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+  function pjoin(base, rel) {
+    const out = [];
+    for (const s of (base ? base.split('/') : []).concat(String(rel).split('/'))) { if (!s || s === '.') continue; if (s === '..') out.pop(); else out.push(s); }
+    return out.join('/');
+  }
+  const decodeU = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+  function parseXml(txt) {
+    const P = new DOMParser();
+    let d = P.parseFromString(txt, 'application/xml');
+    if (d.getElementsByTagName('parsererror').length) d = P.parseFromString(txt.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#)\w+;/g, ' '), 'application/xml');
+    return d;
+  }
+  const byTag = (root, name) => [...root.getElementsByTagNameNS('*', name)];
+  async function epubInfo(zip) {
+    const read = async (p) => { const t = await ZipRead.text(zip, p); if (t == null) throw new Error('missing ' + p); return t; };
+    const cont = parseXml(await read('META-INF/container.xml'));
+    const opfPath = byTag(cont, 'rootfile')[0].getAttribute('full-path');
+    const opf = parseXml(await read(opfPath));
+    const base = dirname(opfPath);
+    const res = (rel, frm = base) => (rel ? pjoin(frm, decodeU(rel)) : '');
+    const md = byTag(opf, 'metadata')[0];
+    const title = clean(md && byTag(md, 'title')[0] ? byTag(md, 'title')[0].textContent : '');
+    const authors = md ? byTag(md, 'creator').map((e) => clean(e.textContent)).filter(Boolean) : [];
+    const man = {};
+    for (const it of byTag(opf, 'item')) man[it.getAttribute('id')] = { href: res(it.getAttribute('href')), type: it.getAttribute('media-type') || '', props: (it.getAttribute('properties') || '').split(/\s+/) };
+    const spineEl = byTag(opf, 'spine')[0];
+    const spine = [];
+    for (const ir of spineEl ? byTag(spineEl, 'itemref') : []) {
+      const m = man[ir.getAttribute('idref')];
+      if (m && zip.entries.has(m.href) && !m.props.includes('nav')) spine.push(m.href);
+    }
+    const ents = Object.entries(man);
+    let cover = (ents.find(([, m]) => m.props.includes('cover-image')) || [])[1];
+    if (!cover && md) { const cm = byTag(md, 'meta').find((e) => e.getAttribute('name') === 'cover'); if (cm && man[cm.getAttribute('content')]) cover = man[cm.getAttribute('content')]; }
+    if (!cover) cover = (ents.find(([i, m]) => m.type.startsWith('image/') && (/cover/i.test(i || '') || /cover/i.test(m.href))) || [])[1];
+    const toc = [];
+    const nav = ents.map((x) => x[1]).find((m) => m.props.includes('nav'));
+    if (nav && zip.entries.has(nav.href)) {
+      try {
+        const root = parseXml(await read(nav.href)), ndir = dirname(nav.href), navs = byTag(root, 'nav');
+        const tn = navs.find((n) => /toc/.test(n.getAttributeNS('http://www.idpf.org/2007/ops', 'type') || n.getAttribute('epub:type') || '')) || navs[0];
+        const walk = (ol, depth) => {
+          for (const li of [...ol.children].filter((c) => c.localName === 'li')) {
+            const a = byTag(li, 'a')[0];
+            if (a && a.getAttribute('href')) { const [h, frag] = a.getAttribute('href').split('#'); toc.push({ label: clean(a.textContent), href: res(h, ndir), frag: frag || '', depth }); }
+            for (const sub of [...li.children].filter((c) => c.localName === 'ol')) walk(sub, depth + 1);
+          }
+        };
+        const ol = tn && byTag(tn, 'ol')[0]; if (ol) walk(ol, 0);
+      } catch { toc.length = 0; }
+    }
+    if (!toc.length && spineEl && man[spineEl.getAttribute('toc')]) {
+      try {
+        const href = man[spineEl.getAttribute('toc')].href, ncx = parseXml(await read(href)), ndir = dirname(href);
+        const walk = (el, depth) => {
+          for (const np of [...el.children].filter((c) => c.localName === 'navPoint')) {
+            const c = [...np.children].find((x) => x.localName === 'content');
+            const lab = [...np.children].find((x) => x.localName === 'navLabel');
+            if (c) { const [h, frag] = (c.getAttribute('src') || '').split('#'); toc.push({ label: clean(lab ? lab.textContent : ''), href: res(h, ndir), frag: frag || '', depth }); }
+            walk(np, depth + 1);
+          }
+        };
+        const nm = byTag(ncx, 'navMap')[0]; if (nm) walk(nm, 0);
+      } catch { toc.length = 0; }
+    }
+    return { title, authors, spine, toc, cover: cover ? cover.href : null };
+  }
+
+  /* ---------- 📚 本棚 ---------- */
+  async function libItems() {
+    const u = await user();
+    const hid = new Set((u && (await kvGet('hidden:' + u))) || []);
+    return (await MDB.all('books')).map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id) }))
+      .sort((a, b) => b.mtime - a.mtime);
+  }
+  async function library() { return { items: await libItems(), folders: (await kvGet('folders')) || [] }; }
+  async function bookGet(id) {
+    const b = await MDB.get('books', id);
+    if (!b) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    return { id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null };
+  }
+  /* EPUB を iPhone の中に入れる（file = File / Blob、fn = ファイル名、label = 本棚のフォルダ表示） */
+  async function importEpub(file, fn, label) {
+    const zip = await ZipRead.open(file);
+    const info = await epubInfo(zip);
+    if (!info.spine.length) throw new Error('本文が見つかりません');
+    const id = await idOfFn(fn);
+    let cover = null;
+    if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover));
+    await MDB.put('files', file, id);
+    await MDB.put('books', { id, fn, name: fn.replace(/\.epub$/i, ''), ext: 'epub', path: label + '/' + fn, folder: label, size: file.size, mtime: now(),
+      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, coverPath: info.cover, cover });
+    swDrop(id);
+    await lock(async () => { const m = (await kvGet('fnof')) || {}; if (m[id] !== fn) { m[id] = fn; await kvPut('fnof', m); } });
+    return id;
+  }
+  const PICKED = new Map();   // 「ファイルを選ぶ」で選んだ File（名前 → File）
+  function pick(b) {          // ⚠️ タップの中で同期的に <input type=file> を開く（Safari の制限）
+    if (b.mode !== 'files') return Promise.reject(new Error(L('iPhone ではフォルダを選べません', 'Folders cannot be chosen on iPhone')));
+    return new Promise((res) => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.multiple = true; inp.accept = '.epub,application/epub+zip'; inp.style.display = 'none';
+      document.body.appendChild(inp);
+      inp.onchange = () => { const paths = []; for (const f of inp.files) { PICKED.set(f.name, f); paths.push(f.name); } inp.remove(); res({ paths }); };
+      inp.addEventListener('cancel', () => { inp.remove(); res({ paths: [] }); });
+      inp.click();
+    });
+  }
+  const folderOk = (name) => name && name.length <= 60 && !NAME_BAD.test(name) && !/^[._]/.test(name) && !name.endsWith('.');
+  async function shelfAdd(b) {
+    const folder = String(b.folder || '').replace(/\\/g, '/').split('/').map((x) => x.trim()).filter(Boolean).join('/');
+    if (folder.split('/').some((x) => x === '..' || x === '.') || folder.includes(':')) throw new Error('フォルダ名が不正です');
+    const names = (b.paths || []).map(String).filter((x) => x.trim());
+    if (!names.length) throw new Error('ファイルを選んでください');
+    const added = [], skipped = [];
+    for (const name of names) {
+      const f = PICKED.get(name);
+      if (!f || !/\.epub$/i.test(name)) { skipped.push({ name, why: L('iPhone 版は EPUB だけ読めます', 'Only EPUB can be read on iPhone') }); continue; }
+      try { const id = await importEpub(f, name, 'Ebook' + (folder ? '/' + folder : '')); added.push({ name, id, path: name }); PICKED.delete(name); }
+      catch (e) { skipped.push({ name, why: e.message || String(e) }); }
+    }
+    if (folder) await lock(async () => { const fs = (await kvGet('folders')) || []; const top = folder.split('/')[0]; if (!fs.includes(top)) { fs.push(top); await kvPut('folders', fs); } });
+    return Object.assign(await library(), { added, skipped, folder: 'Ebook' + (folder ? '/' + folder : '') });
+  }
+  async function shelfMkdir(b) {
+    const name = clean(b.name);
+    if (!folderOk(name)) throw new Error('そのフォルダ名は使えません（\\ / : * ? " < > | は不可）');
+    await lock(async () => {
+      const fs = (await kvGet('folders')) || [];
+      if (fs.includes(name)) throw new Error(`もうあります: ${name}`);
+      fs.push(name); await kvPut('folders', fs);
+    });
+    return Object.assign(await library(), { folder: 'Ebook/' + name });
+  }
+  async function shelfHide(b) {
+    const key = await uk('hidden');
+    await lock(async () => { const s = new Set((await kvGet(key)) || []); if (b.hidden === false) s.delete(String(b.id)); else s.add(String(b.id)); await kvPut(key, [...s]); });
+    return library();
+  }
+  async function shelfTrash(b) {
+    const id = String(b.id || ''), bk = await MDB.get('books', id);
+    if (!bk) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    await MDB.del('files', id); await MDB.del('books', id); swDrop(id);
+    return Object.assign(await library(), { deleted: bk.path });
+  }
+
+  /* ---------- 📖 読んだ位置（reading.json と同じ形） ---------- */
+  const RD_READ_MAX = 30;
+  async function readLoad() {
+    const d = (await kvGet(await uk('reading'))) || {};
+    return { recent: (d.recent || []).filter((r) => r && typeof r.k === 'string'), pos: d.pos && typeof d.pos === 'object' ? d.pos : {} };
+  }
+  function readingSave(b, quiet) {
+    if (!Array.isArray(b.items)) throw new Error('items がありません');
+    return lock(async () => {
+      const d = await readLoad(), by = new Map(d.recent.map((r) => [r.k, r]));
+      for (const it of b.items.slice(0, 200)) {
+        if (!it || typeof it !== 'object') continue;
+        const k = String(it.k || '').slice(0, 200); if (!k) continue;
+        const t = +it.t || 0, pct = Math.max(0, Math.min(1, +it.pct || 0));
+        const old = by.get(k);
+        if (old && (+old.t || 0) > t) continue;
+        by.set(k, { k, title: String(it.title || '').slice(0, 300), pct, t });
+        if (it.pos && typeof it.pos === 'object') { const p = {}; for (const x of ['i', 'y', 'page']) if (typeof it.pos[x] === 'number') p[x] = it.pos[x]; d.pos[k] = p; }
+      }
+      d.recent = [...by.values()].sort((a, b2) => (+b2.t || 0) - (+a.t || 0)).slice(0, RD_READ_MAX);
+      const keep = new Set(d.recent.map((r) => r.k));
+      for (const k of Object.keys(d.pos)) if (!keep.has(k)) delete d.pos[k];
+      await kvPut(await uk('reading'), d);
+      if (!quiet) changed('reading');
+      return d;
+    });
+  }
+
+  /* ---------- 🔖 しおり・🗂️ 分類（reader_bookmarks.json と同じ形） ---------- */
+  const BM_FIELDS = { k: ['s', 200], title: ['s', 300], path: ['s', 1000], ch: ['s', 300], snip: ['s', 1200], vi: ['s', 1200], a: ['s', 120], note: ['s', 2000], color: ['s', 20], cat: ['s', 40],
+    i: ['i'], n: ['i'], span: ['i'], page: ['i'], y: ['f'], pct: ['f'], from: ['s', 40], src: ['s', 40], got: ['f'] };
+  function bmClean(src) {
+    const out = {};
+    for (const [k, [typ, mx]] of Object.entries(BM_FIELDS)) {
+      if (!(k in src) || src[k] == null) continue;
+      let v;
+      if (typ === 's') v = String(src[k]).trim().slice(0, mx);
+      else {
+        v = Number(src[k]); if (!Number.isFinite(v)) continue;
+        if (typ === 'i') v = Math.trunc(v);
+        else if (k !== 'got') v = Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000;
+        if (k === 'span') v = Math.max(0, Math.min(500, v));
+      }
+      out[k] = v;
+    }
+    return out;
+  }
+  async function bmLoad() {
+    const d = (await kvGet(await uk('bm'))) || {};
+    return { items: Array.isArray(d.items) ? d.items : [], cats: Array.isArray(d.cats) ? d.cats : [] };
+  }
+  const bmWrite = async (d) => kvPut(await uk('bm'), d);
+  /* 同期用の印（どれを PC へ送るか）— mobile.js が読む */
+  async function syncMark(fn) { const key = await uk('sync'); const s = (await kvGet(key)) || {}; s.dirty = s.dirty || {}; s.dels = s.dels || []; s.seen = s.seen || []; fn(s); await kvPut(key, s); }
+  const bookmarks = () => lock(bmLoad);
+  function bookmarkSave(b) {
+    const src = b.item || {}, cl = bmClean(src);
+    return lock(async () => {
+      const d = await bmLoad();
+      if (cl.cat && !d.cats.some((c) => c.id === cl.cat)) cl.cat = '';
+      const bid = String(src.id || '');
+      let it;
+      if (bid) {
+        it = d.items.find((x) => x.id === bid);
+        if (!it) throw new Error('しおりが見つかりません');
+        Object.assign(it, cl); it.edited = now();
+      } else {
+        if (!cl.k) throw new Error('本が指定されていません');
+        it = Object.assign(cl, { id: 'bm' + hex(10), t: now() });
+        d.items.push(it); d.items = d.items.slice(-2000);
+      }
+      await bmWrite(d);
+      await syncMark((s) => { s.dirty[it.id] = Date.now(); });
+      changed('bm');
+      return { item: it, items: d.items, cats: d.cats };
+    });
+  }
+  function bookmarkDelete(b) {
+    const bid = String(b.id || '');
+    return lock(async () => {
+      const d = await bmLoad(), gone = d.items.find((x) => x.id === bid);
+      if (!gone) throw new Error('しおりが見つかりません');
+      d.items = d.items.filter((x) => x.id !== bid);
+      await bmWrite(d);
+      await syncMark((s) => { delete s.dirty[bid]; if (s.seen.includes(bid)) s.dels.push({ id: bid, t: Date.now() }); });
+      changed('bm');
+      return { deleted: gone, items: d.items, cats: d.cats };
+    });
+  }
+  function bookmarkCats(b) {
+    if (!Array.isArray(b.cats)) throw new Error('分類の一覧が不正です');
+    return lock(async () => {
+      const d = await bmLoad(), old = new Set(d.cats.map((c) => c.id)), seen = new Set(), cats = [];
+      for (const c of b.cats.slice(0, 100)) {
+        if (!c || typeof c !== 'object') continue;
+        const name = clean(c.name).slice(0, 40); if (!name) continue;
+        let cid = String(c.id || '');
+        if (!old.has(cid) || seen.has(cid)) cid = 'c' + hex(8);
+        seen.add(cid);
+        const cat = { id: cid, name, icon: [...(String(c.icon || '').trim() || '🏷️')].slice(0, 8).join('') };
+        if (String(c.k || '').trim()) cat.k = String(c.k).trim().slice(0, 200);
+        cats.push(cat);
+      }
+      const ids = new Set(cats.map((c) => c.id));
+      const touched = [];
+      for (const it of d.items) if (it.cat && !ids.has(it.cat)) { it.cat = ''; it.edited = now(); touched.push(it.id); }
+      d.cats = cats;
+      await bmWrite(d);
+      await syncMark((s) => { s.catsT = Date.now(); for (const id of touched) s.dirty[id] = Date.now(); });
+      changed('bm');
+      return { cats, items: d.items };
+    });
+  }
+
+  /* ---------- 📗 しおり → EPUB（server.py の api_rd_bookmark_export と同じ） ---------- */
+  const BLOCK_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img';
+  async function epubBlocks(zip, spine, i) {
+    const name = spine[i], txt = await ZipRead.text(zip, name);
+    let doc = new DOMParser().parseFromString(txt, 'application/xhtml+xml');
+    if (doc.getElementsByTagName('parsererror').length) doc = new DOMParser().parseFromString(txt, 'text/html');
+    const body = doc.querySelector('body') || doc.documentElement;
+    return [...body.querySelectorAll(BLOCK_SEL)].map((el) => {
+      const tag = el.localName.toLowerCase();
+      if (tag === 'img') { const src = el.getAttribute('src') || ''; return { kind: 'img', text: '', src: src ? pjoin(dirname(name), decodeU(src)) : '' }; }
+      return { kind: /^h\d$/.test(tag) ? 'h' : tag, text: clean(el.textContent) };
+    });
+  }
+  function bmFind(m, blocks) {
+    const n = m.n, a = m.a || '';
+    if (Number.isInteger(n) && n >= 0 && n < blocks.length && (!a || blocks[n].text.startsWith(a))) return n;
+    if (a) { const k = blocks.findIndex((b) => b.text.startsWith(a)); return k >= 0 ? k : null; }
+    return null;
+  }
+  function bmPick(blocks, n, ctx, span) {
+    const out = [blocks[n]].concat(blocks.slice(n + 1, n + 1 + span).filter((b) => b.text || b.kind === 'img'));
+    const nmain = out.length; let k = n + 1 + span;
+    while (out.length < nmain + ctx && k < blocks.length) {
+      const b = blocks[k];
+      if (b.kind === 'h') break;
+      if ((b.text || b.kind === 'img') && !(b.text && out[out.length - 1].text.includes(b.text))) out.push(b);
+      k++;
+    }
+    return [out, nmain];
+  }
+  async function bookmarkExport(body) {
+    if (!self.JSZip) throw new Error('JSZip が読み込まれていません');
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' }[c]));
+    const ctx = Math.max(0, Math.min(10, parseInt(body.ctx, 10) || 0));
+    const group = body.group === 'cat' ? 'cat' : 'book', inner = body.sub === 'ch' ? 'ch' : 'cat';
+    const en = ((await settings()).ui_lang || (EN() ? 'en' : 'ja')) === 'en';
+    const T = (ja, e) => (en ? e : ja);
+    const { items, cats } = await bookmarks();
+    const posk = (x) => [x.page || 0, x.i || 0, x.pct || 0, x.n || 0];
+    const cmp = (a, b) => { for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) return a[q] < b[q] ? -1 : 1; return 0; };
+    const ymd = (d, sep) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(sep);
+    const chapters = [];   // [題, 短い題, しおり, 複数の本?]
+    if (group === 'cat') {
+      const want = Array.isArray(body.cats) ? new Set(body.cats) : null, catIds = new Set(cats.map((c) => c.id));
+      const groups = cats.map((c) => [c.id, `${c.icon} ${c.name}`, c.name]).concat([['', T('📂 未分類', '📂 Uncategorized'), T('未分類', 'Uncategorized')]]);
+      for (const [cid, label, name] of groups) {
+        if (want && !want.has(cid)) continue;
+        const ms = items.filter((m) => (catIds.has(m.cat) ? m.cat : '') === cid);
+        if (!ms.length) continue;
+        const first = new Map();
+        for (const m of ms.slice().sort((a, b) => (a.t || 0) - (b.t || 0))) if (!first.has(m.k)) first.set(m.k, first.size);
+        ms.sort((a, b) => cmp([first.get(a.k)].concat(posk(a)), [first.get(b.k)].concat(posk(b))));
+        chapters.push([label, name, ms, first.size > 1]);
+      }
+    } else {
+      const keys = Array.isArray(body.keys) && body.keys.length ? new Set(body.keys) : null, books = new Map();
+      for (const m of items) if (!keys || keys.has(m.k)) { if (!books.has(m.k)) books.set(m.k, []); books.get(m.k).push(m); }
+      const last = (k) => Math.max(...books.get(k).map((x) => x.edited || x.t || 0));
+      for (const k of [...books.keys()].sort((a, b) => last(b) - last(a))) {
+        const ms = books.get(k).slice().sort((a, b) => cmp(posk(a), posk(b)));
+        const tt = ms[ms.length - 1].title || k;
+        chapters.push([tt, tt, ms, false]);
+      }
+    }
+    if (!chapters.length) throw new Error('書き出すしおりがありません');
+    const bctx = new Map();
+    for (const ch of chapters) for (const m of ch[2]) {
+      if (bctx.has(m.k)) continue;
+      const ms = items.filter((x) => x.k === m.k);
+      const bk = { title: ms[ms.length - 1].title || m.k, author: '', zip: null, spine: null, cover: null, cache: new Map() };
+      try {
+        const meta = await MDB.get('books', m.k.slice(5)), file = meta && (await MDB.get('files', meta.id));
+        if (meta && file) { bk.zip = await ZipRead.open(file); bk.spine = meta.spine; bk.author = (meta.authors || []).join(', '); bk.cover = meta.cover || null; }
+      } catch { bk.zip = null; }
+      bctx.set(m.k, bk);
+    }
+    const files = [], images = new Map(), nav = [];
+    let total = 0, missing = 0;
+    async function entry(m, bk, aid, showBook) {
+      const col = m.color || '#f0a73a';
+      const when = ymd(new Date((m.t || 0) * 1000), '/');
+      const where = m.page ? `📄 p.${m.page}` : `📍 ${m.ch || ''} ・ ${Math.round((m.pct || 0) * 100)}%`;
+      const parts = []; let picked = null, nmain = 0;
+      if (bk.zip && m.i != null && !m.page) {
+        try {
+          const i = Math.trunc(m.i);
+          if (!bk.cache.has(i)) bk.cache.set(i, await epubBlocks(bk.zip, bk.spine, i));
+          const blocks = bk.cache.get(i), n = bmFind(m, blocks);
+          if (n != null) [picked, nmain] = bmPick(blocks, n, ctx, Math.trunc(m.span || 0));
+        } catch { picked = null; }
+      }
+      if (picked) {
+        let cmark = false;
+        for (let q = 0; q < picked.length; q++) {
+          const b = picked[q];
+          if (q >= nmain && !cmark) { parts.push(`<p class="cmark">${T('… 続き', '… continued')}</p>`); cmark = true; }
+          if (b.kind === 'img' && b.src) {
+            try {
+              const data = await ZipRead.blob(bk.zip, b.src);
+              if (data) { const ext = (/\.[a-z0-9]+$/i.exec(b.src) || ['.jpg'])[0].toLowerCase(); const iname = `images/i${images.size + 1}${ext}`; images.set(iname, data); parts.push(`<div class="img"><img src="../${iname}" alt=""/></div>`); }
+            } catch { /* 画像なしで続ける */ }
+            continue;
+          }
+          if (!b.text) continue;
+          parts.push(`<p class="${q < nmain ? 'main' : 'ctx'}">${esc(b.text)}</p>`);
+        }
+      } else if (!m.page) {
+        missing++;
+        if (m.snip) parts.push(`<p class="main">${esc(m.snip)}…</p>`);
+        if (m.vi) parts.push(`<p class="vi main">${esc(m.vi)}…</p>`);
+      }
+      const note = String(m.note || '').split(/\r?\n/).filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('');
+      const html = `<section class="bm" id="${aid}" style="border-left-color:${esc(col)}"><p class="meta"><span class="rib" style="color:${esc(col)}">■</span> ${esc(where)} ・ ${when}</p>`
+        + parts.join('') + (note ? `<div class="note"><p class="nl">${T('📝 メモ', '📝 Note')}</p>${note}</div>` : '') + '</section>';
+      let lbl = where.replace('📍 ', '').replace('📄 ', '');
+      if (showBook) lbl = `${bk.title.slice(0, 30)} ・ ${lbl}`;
+      return [html, lbl];
+    }
+    let cno = 0;
+    for (const [ctitle, , ms0, mixed] of chapters) {
+      cno++;
+      let ms = ms0;
+      const fn = `text/ch${cno}.xhtml`, secs = [], sub = [];
+      let prev = null, gkey = null, glabel = null;
+      if (group === 'book') {
+        const bkk = ms[0].k;
+        if (inner === 'cat') {
+          const order = cats.filter((c) => !c.k || c.k === bkk), okIds = new Set(order.map((c) => c.id));
+          const rank = new Map(order.map((c, q) => [c.id, q])); rank.set('', order.length);
+          const catBy = new Map(order.map((c) => [c.id, c]));
+          gkey = (m) => (okIds.has(m.cat) ? m.cat : '');
+          glabel = (key) => (catBy.has(key) ? `${catBy.get(key).icon} ${catBy.get(key).name}` : T('📂 未分類', '📂 Uncategorized'));
+          ms = ms.slice().sort((a, b) => cmp([rank.get(gkey(a))].concat(posk(a)), [rank.get(gkey(b))].concat(posk(b))));
+        } else {
+          gkey = (m) => m.ch || (m.page ? `p.${m.page}` : '—');
+          glabel = (key) => key;
+        }
+      }
+      let j = 0;
+      for (const m of ms) {
+        j++; total++;
+        const bk = bctx.get(m.k);
+        if (group === 'cat' && m.k !== prev) { secs.push(`<h2 class="bk">📕 ${esc(bk.title)}${bk.author ? ` <small>${esc(bk.author)}</small>` : ''}</h2>`); prev = m.k; }
+        if (group === 'book' && gkey(m) !== prev) {
+          prev = gkey(m);
+          const hid = `g${cno}_${sub.length + 1}`, cnt = ms.filter((x) => gkey(x) === prev).length;
+          secs.push(`<h2 class="grp" id="${hid}">${esc(glabel(prev))} <small>🔖 ${cnt}</small></h2>`);
+          sub.push([`${fn}#${hid}`, glabel(prev)]);
+        }
+        const [h, lbl] = await entry(m, bk, `b${cno}_${j}`, mixed);
+        secs.push(h);
+        if (group === 'cat') sub.push([`${fn}#b${cno}_${j}`, lbl]);
+      }
+      let head;
+      if (group === 'cat') head = `<h1>${esc(ctitle)}</h1><p class="cnt">🔖 ${ms.length}${mixed ? ` ・ 📚 ${new Set(ms.map((m) => m.k)).size}` : ''}</p>`;
+      else { const au = bctx.get(ms[0].k).author; head = `<h1>${esc(ctitle)}</h1>${au ? `<p class="au">${esc(au)}</p>` : ''}<p class="cnt">🔖 ${ms.length}</p>`; }
+      files.push([fn, ctitle, head + secs.join('')]);
+      nav.push([fn, ctitle, sub]);
+    }
+    const bookKeys = new Set(); for (const ch of chapters) for (const m of ch[2]) bookKeys.add(m.k);
+    const oneBook = bookKeys.size === 1, bk0 = oneBook ? bctx.get([...bookKeys][0]) : null;
+    const cover = oneBook ? bk0.cover : null, authors = oneBook ? [bk0.author] : [];
+    let single = chapters.length === 1, btitle, fname;
+    if (group === 'cat') {
+      btitle = single ? `${T('しおり', 'Bookmarks')} — ${chapters[0][0]}` : T(`しおり集（${chapters.length} 分類）`, `Bookmarks (${chapters.length} categories)`);
+      fname = single ? `Bookmarks - ${chapters[0][1]}` : `Bookmarks - ${chapters.length} categories`;
+    } else {
+      btitle = single ? `${T('しおり', 'Bookmarks')} — ${chapters[0][0]}` : T(`しおり集（${chapters.length} 冊）`, `Bookmarks (${chapters.length} books)`);
+      fname = single ? `Bookmarks - ${chapters[0][1]}` : `Bookmarks - ${chapters.length} books`;
+    }
+    single = single && oneBook;
+    const today = new Date();
+    const css = 'body{font-family:serif;line-height:1.65;margin:0 4%}h1{font-size:1.45em;text-align:center;margin:1.2em 0 .2em}'
+      + '.au{text-align:center;color:#666;margin:0}.cnt{text-align:center;color:#c97a06;margin:.2em 0 1.6em}'
+      + '.bm{border-left:5px solid #f0a73a;padding:.2em 0 .4em .9em;margin:0 0 1.6em}'
+      + '.meta{font-family:sans-serif;font-size:.78em;color:#777;margin:0 0 .4em}.main{margin:.2em 0}'
+      + '.cmark{font-family:sans-serif;font-size:.72em;color:#999;margin:.9em 0 .2em;padding-top:.3em;border-top:1px dashed #ccc}'
+      + '.ctx{margin:.2em 0;color:#555;font-size:.95em}.vi{color:#8a3b2e;margin:.1em 0 .5em}'
+      + '.note{background:#fdf3e1;border-radius:6px;padding:.3em .8em;margin:.5em 0 0;font-family:sans-serif;font-size:.9em}'
+      + '.note p{margin:.2em 0}.nl{color:#c97a06;font-weight:bold}.img{text-align:center}.img img{max-width:100%}'
+      + 'h2.grp{font-family:sans-serif;font-size:1.05em;color:#555686;border-bottom:2px solid #dedee8;padding-bottom:.25em;margin:1.8em 0 .9em}h2.grp small{color:#999;font-weight:normal;font-size:.8em}'
+      + 'h2.bk{font-family:sans-serif;font-size:1em;color:#444;border-bottom:1px solid #ddd;padding-bottom:.2em;margin:1.6em 0 .8em}h2.bk small{color:#888;font-weight:normal}'
+      + '.tp{text-align:center;margin-top:30%}.tp .big{font-size:3em;margin:0}.tp h1{font-size:1.6em}.tp p{color:#666}';
+    const xhtml = (t, b) => '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'
+      + `<head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" href="../style.css"/></head><body>${b}</body></html>`;
+    const tp = `<div class="tp"><p class="big">🔖</p><h1>${esc(btitle)}</h1>${files.length > 1 ? `<p>${esc(files.map((x) => x[1]).join(' ・ '))}</p>` : ''}`
+      + `<p>${T(`しおり ${total} 件`, `${total} bookmarks`)} ・ ${ymd(today, '/')}</p></div>`;
+    const uid = 'urn:uuid:' + (crypto.randomUUID ? crypto.randomUUID() : hex(32));
+    const man = ['<item id="css" href="style.css" media-type="text/css"/>', '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
+      '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>', '<item id="tp" href="text/title.xhtml" media-type="application/xhtml+xml"/>'];
+    const spine = ['<itemref idref="tp"/>'];
+    files.forEach(([fn], q) => { man.push(`<item id="ch${q + 1}" href="${fn}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="ch${q + 1}"/>`); });
+    [...images.keys()].forEach((iname, q) => man.push(`<item id="im${q + 1}" href="${iname}" media-type="${ZipRead.mimeOf(iname).replace('application/octet-stream', 'image/jpeg')}"/>`));
+    let coverMeta = '';
+    if (cover) {
+      const png = /png/.test(cover.type || ''), cname = 'images/cover' + (png ? '.png' : '.jpg');
+      images.set(cname, cover);
+      man.push(`<item id="cover" href="${cname}" media-type="${png ? 'image/png' : 'image/jpeg'}" properties="cover-image"/>`);
+      coverMeta = '<meta name="cover" content="cover"/>';
+    }
+    const authorAll = single && authors[0] ? `<dc:creator>${esc(authors[0])}</dc:creator>` : '';
+    const opf = '<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+      + `<dc:identifier id="uid">${uid}</dc:identifier><dc:title>${esc(btitle)}</dc:title><dc:language>vi</dc:language>${authorAll}`
+      + `<meta property="dcterms:modified">${today.toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverMeta}</metadata><manifest>${man.join('')}</manifest><spine toc="ncx">${spine.join('')}</spine></package>`;
+    const navl = nav.map(([fn, t, sub]) => `<li><a href="${fn}">${esc(t)}</a><ol>${sub.map(([h, lbl]) => `<li><a href="${h}">${esc(lbl)}</a></li>`).join('')}</ol></li>`).join('');
+    const navx = '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'
+      + `<head><meta charset="utf-8"/><title>${esc(btitle)}</title></head><body><nav epub:type="toc" id="toc"><h1>${T('目次', 'Contents')}</h1><ol>${navl}</ol></nav></body></html>`;
+    const pts = []; let po = 0;
+    for (const [fn, t, sub] of nav) {
+      po++; const top = po; let inr = '';
+      for (const [h, lbl] of sub) { po++; inr += `<navPoint id="p${po}" playOrder="${po}"><navLabel><text>${esc(lbl)}</text></navLabel><content src="${h}"/></navPoint>`; }
+      pts.push(`<navPoint id="p${top}" playOrder="${top}"><navLabel><text>${esc(t)}</text></navLabel><content src="${fn}"/>${inr}</navPoint>`);
+    }
+    const ncx = '<?xml version="1.0" encoding="utf-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">'
+      + `<head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${esc(btitle)}</text></docTitle><navMap>${pts.join('')}</navMap></ncx>`;
+    const safe = (fname.replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ').trim().slice(0, 90).replace(/[. ]+$/, '')) || 'しおり';
+    const outName = `${safe} - ${ymd(today, '-')}.epub`;
+    const z = new self.JSZip();
+    z.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+    z.file('META-INF/container.xml', '<?xml version="1.0"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+      + '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+    const w = (n, s) => z.file('OEBPS/' + n, s);
+    w('content.opf', opf); w('nav.xhtml', navx); w('toc.ncx', ncx); w('style.css', css); w('text/title.xhtml', xhtml(btitle, tp));
+    for (const [fn, t, b] of files) w(fn, xhtml(t, b));
+    for (const [iname, data] of images) w(iname, data);
+    const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
+    const id = await importEpub(blob, outName, 'MyBookmarks');
+    return { path: 'MyBookmarks/' + outName, name: outName, id, count: total, books: bookKeys.size, chapters: chapters.length, fallback: missing, folder: 'MyBookmarks' };
+  }
+
+  /* ---------- 🚏 ルーティング（server.py の do_GET / do_POST） ---------- */
+  const NA = () => { throw new Error(L('iPhone 版ではまだ使えません（PC の Biblio で）', 'Not available on iPhone yet (use Biblio on the PC)')); };
+  function route(p, q, b, method) {
+    const post = method === 'POST';
+    switch (p) {
+      case '/api/pick': return pick(b);
+      case '/api/auth': return authGet();
+      case '/api/auth/login': return authLogin(b);
+      case '/api/auth/logout': return kvPut('user', null).then(() => { USER = null; return { ok: true }; });
+      case '/api/auth/password': return NA();
+      case '/api/user': return post ? userSave(b) : userGet();
+      case '/api/ping': return { boot: 'iphone', restartable: false };
+      case '/api/jobs': return { jobs: [] };
+      case '/api/rd/library': return library();
+      case '/api/rd/book': return bookGet(q.get('id') || '');
+      case '/api/rd/find': throw new Error(L('この本は iPhone の本棚にありません', 'This book is not on the iPhone shelf'));
+      case '/api/rd/live-shelf': return { books: [] };
+      case '/api/rd/bookmarks': return bookmarks();
+      case '/api/rd/bookmark/save': return bookmarkSave(b);
+      case '/api/rd/bookmark/delete': return bookmarkDelete(b);
+      case '/api/rd/bookmark/cats': return bookmarkCats(b);
+      case '/api/rd/bookmark/export': return bookmarkExport(b);
+      case '/api/rd/reading': return post ? readingSave(b) : lock(readLoad);
+      case '/api/rd/shelf/add': return shelfAdd(b);
+      case '/api/rd/shelf/mkdir': return shelfMkdir(b);
+      case '/api/rd/shelf/hide': return shelfHide(b);
+      case '/api/rd/shelf/trash': return shelfTrash(b);
+      case '/api/rd/share/targets': return { users: [] };
+      case '/api/rd/share/inbox': return { items: [] };
+      case '/api/open': return { ok: true };
+      default: return NA();
+    }
+  }
+  const jres = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+  function handle(p, q, init) {
+    let body = {};
+    if (init && typeof init.body === 'string') { try { body = JSON.parse(init.body) || {}; } catch { body = {}; } }
+    let pr;
+    try { pr = Promise.resolve(route(p, q, body, String((init && init.method) || 'GET').toUpperCase())); } catch (e) { pr = Promise.reject(e); }
+    return pr.then((d) => jres(200, d), (e) => jres(400, { error: (e && e.message) || String(e) }));
+  }
+  const apiPath = (input) => {
+    let u;
+    try { u = new URL(typeof input === 'string' ? input : input.url, location.href); } catch { return null; }
+    if (u.origin !== location.origin) return null;
+    const p = u.pathname.startsWith(BASE) ? '/' + u.pathname.slice(BASE.length) : u.pathname;
+    return p.startsWith('/api/') ? [p, u.searchParams] : null;
+  };
+  const netFetch = self.fetch.bind(self);
+  self.fetch = function (input, init) {
+    const hit = apiPath(input);
+    return hit ? handle(hit[0], hit[1], init) : netFetch(input, init);
+  };
+  const netBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+  navigator.sendBeacon = function (url, data) {     // ページを閉じるときの「読んだ位置」の保存
+    const hit = apiPath(url);
+    if (!hit) return netBeacon ? netBeacon(url, data) : false;
+    Promise.resolve(data && data.text ? data.text() : String(data || '')).then((t) => handle(hit[0], hit[1], { method: 'POST', body: t }));
+    return true;
+  };
+
+  /* mobile.js（同期）から使うもの */
+  self.MB = { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, library, changed, hex };
+})();
