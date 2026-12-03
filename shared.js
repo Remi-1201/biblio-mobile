@@ -41,19 +41,21 @@
   const u16 = (v, o) => v.getUint16(o, true), u32 = (v, o) => v.getUint32(o, true);
   const u64 = (v, o) => v.getUint32(o, true) + v.getUint32(o + 4, true) * 4294967296;
 
+  /* blob は本物の Blob か、{ size, read(a, b) → Promise<Blob> }（Google ドライブの本を必要な所だけ読むとき） */
+  const part = async (b, s, e) => (b.read ? b.read(s, e) : b.slice(s, e));
   async function open(blob) {
     const tailLen = Math.min(blob.size, 65557);
-    const tail = new DataView(await blob.slice(blob.size - tailLen).arrayBuffer());
+    const tail = new DataView(await (await part(blob, blob.size - tailLen, blob.size)).arrayBuffer());
     let p = -1;
     for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { p = i; break; }
     if (p < 0) throw new Error('ZIP ではありません');
     let cdSize = u32(tail, p + 12), cdOff = u32(tail, p + 16);
     if (cdOff === 0xFFFFFFFF && p >= 20 && u32(tail, p - 20) === 0x07064b50) {   // ZIP64
       const z64 = u64(tail, p - 20 + 8);
-      const h = new DataView(await blob.slice(z64, z64 + 56).arrayBuffer());
+      const h = new DataView(await (await part(blob, z64, z64 + 56)).arrayBuffer());
       cdSize = u64(h, 40); cdOff = u64(h, 48);
     }
-    const cd = new DataView(await blob.slice(cdOff, cdOff + cdSize).arrayBuffer());
+    const cd = new DataView(await (await part(blob, cdOff, cdOff + cdSize)).arrayBuffer());
     const dec = new TextDecoder();
     const entries = new Map();
     let o = 0;
@@ -82,7 +84,7 @@
   }
   async function dataOff(zip, e) {
     if (e.off == null) {
-      const h = new DataView(await zip.blob.slice(e.lho, e.lho + 30).arrayBuffer());
+      const h = new DataView(await (await part(zip.blob, e.lho, e.lho + 30)).arrayBuffer());
       e.off = e.lho + 30 + u16(h, 26) + u16(h, 28);
     }
     return e.off;
@@ -92,7 +94,7 @@
     const e = zip.entries.get(name);
     if (!e) return null;
     const off = await dataOff(zip, e);
-    const raw = zip.blob.slice(off, off + e.csize);
+    const raw = await part(zip.blob, off, off + e.csize);
     if (e.method === 0) return type ? raw.slice(0, raw.size, type) : raw;
     if (e.method !== 8) throw new Error('この ZIP の圧縮方式は読めません: ' + e.method);
     const out = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();

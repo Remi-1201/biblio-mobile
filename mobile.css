@@ -31,6 +31,16 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 .mbstat { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 14px; }
 .mbstat span { color: var(--muted); }
 
+/* ☁️ まだ iPhone に入っていない本（Google ドライブにある）・⬇️ ダウンロード中 */
+.bk.mbcloud .cv::after { content: "☁️"; position: absolute; left: 8px; bottom: 11px; z-index: 3; width: 30px; height: 30px; display: grid; place-items: center; font-size: 16px;
+  border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(43,42,61,.28); }
+.bk.mbcloud .cv img { opacity: .78; }
+#mbDl { position: fixed; left: 12px; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 200; padding: 12px 14px 10px; border-radius: 14px;
+  background: #2B2A3D; color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 10px 30px rgba(20,20,40,.35); }
+#mbDl span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mbDl i { display: block; height: 6px; margin-top: 8px; border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden; }
+#mbDl u { display: block; height: 100%; width: 0; background: #C8D64B; border-radius: 99px; transition: width .2s; }
+
 @media (max-width: 760px) {
   /* 読む画面: 上のボタンは 1 段で横にスクロール、目次は 2 段目いっぱい */
   .rbar { padding: 6px 10px !important; gap: 6px !important; }

@@ -6,7 +6,8 @@
   'use strict';
   const MB = self.MB, L = MB.L;
   const CLIENT_ID = '567776056599-u0jb5fv4ukokt45g7gkr9sti6ob9ho5g.apps.googleusercontent.com';
-  const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  /* drive.file = 同期ファイル（mobile.json / pc.json）を書く。drive.readonly = ドライブの本（EPUB）を読む */
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly';
   const SYNC_ROOT = 'Biblio-sync';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,8 +19,8 @@
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* なし */ }
 
   /* ---------- ☁️ Google ログイン ---------- */
-  const G = { tc: null, token: null, exp: 0, busy: false, again: false, gsiP: null };
-  try { const tk = JSON.parse(localStorage.getItem('gtok') || 'null'); if (tk && tk.exp > Date.now()) { G.token = tk.token; G.exp = tk.exp; } } catch { /* なし */ }
+  const G = { tc: null, token: null, exp: 0, ro: false, busy: false, again: false, gsiP: null };   // ro = ドライブの本を読む許可がある
+  try { const tk = JSON.parse(localStorage.getItem('gtok') || 'null'); if (tk && tk.exp > Date.now() && 'ro' in tk) { G.token = tk.token; G.exp = tk.exp; G.ro = !!tk.ro; } } catch { /* なし */ }
   const tokenOk = () => !!G.token && G.exp > Date.now() + 60000;
   function loadGsi() {
     if (self.google && google.accounts) return Promise.resolve();
@@ -37,8 +38,9 @@
       client_id: CLIENT_ID, scope: SCOPE,
       callback: (r) => {
         if (r.error) { toast('☁️ ' + r.error, true); return; }
-        G.token = r.access_token; G.exp = Date.now() + (r.expires_in || 3600) * 1000;
-        try { localStorage.setItem('gtok', JSON.stringify({ token: G.token, exp: G.exp })); } catch { /* なし */ }
+        G.token = r.access_token; G.exp = Date.now() + (r.expires_in || 3600) * 1000; G.ro = /drive\.readonly/.test(r.scope || '');
+        try { localStorage.setItem('gtok', JSON.stringify({ token: G.token, exp: G.exp, ro: G.ro })); } catch { /* なし */ }
+        if (!G.ro) toast(L('📚 ドライブの本を出すには、ログイン画面で「Google ドライブのファイルの表示」に ✓ を入れてください', '📚 To show your Drive books, tick “See and download your Google Drive files” on the sign-in screen'), true);
         syncNow(true);
       },
       error_callback: (e) => toast('☁️ ' + L('ログインできませんでした', 'Sign-in failed') + (e && e.type ? ': ' + e.type : ''), true),
@@ -80,6 +82,145 @@
     return (await gapi(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).id;
   }
   const dRead = (id) => gapi(`${DRV}/${id}?alt=media`);
+
+  /* ---------- 📚 Google ドライブの本（PC の本棚と同じ一覧を出す。中身は開くときに取ってくる） ---------- */
+  const nkey = (s) => String(s).normalize('NFC').toLowerCase();
+  async function dListEpubs() {      // ドライブの中の EPUB を全部（名前 → ファイル）
+    const by = new Map(); let tok = '';
+    do {
+      const j = await gapi(`${DRV}?pageSize=1000&fields=nextPageToken,files(id,name,size,modifiedTime)&q=${encodeURIComponent("mimeType='application/epub+zip' and trashed=false")}${tok ? '&pageToken=' + encodeURIComponent(tok) : ''}`);
+      for (const f of j.files || []) { const k = nkey(f.name); if (!by.has(k)) by.set(k, []); by.get(k).push(f); }
+      tok = j.nextPageToken || '';
+    } while (tok);
+    return by;
+  }
+  async function dByName(fn) {
+    const j = await gapi(`${DRV}?fields=files(id,name,size,modifiedTime)&q=${encodeURIComponent(`name='${qv(fn)}' and trashed=false`)}`);
+    return j.files || [];
+  }
+  const netErr = (e) => !e.status || e.status === 401 || e.status === 403 || e.status === 429 || e.status >= 500;
+  async function dBytes(id, range) {
+    const h = { Authorization: 'Bearer ' + G.token }; if (range) h.Range = range;
+    const r = await fetch(`${DRV}/${id}?alt=media`, { headers: h });
+    if (r.status === 401) { G.token = null; localStorage.removeItem('gtok'); paint(); }
+    if (!r.ok) { const e = new Error(r.status === 401 ? L('☁️ をタップして Google にログインしてください', 'Tap ☁️ and sign in with Google') : 'Google Drive ' + r.status); e.status = r.status; throw e; }
+    return r;
+  }
+  function remoteBlob(c) {           // ZipRead 用: 必要な所だけ Range で読む（表紙・目次だけ先に取る）
+    const size = c.size, T0 = Math.max(0, size - 131072); let tailP = null;
+    const get = async (a, b) => { const bl = await (await dBytes(c.id, `bytes=${a}-${b - 1}`)).blob(); return bl.size === size && b - a < size ? bl.slice(a, b) : bl; };
+    return { size, read: async (a, b) => {
+      a = Math.max(0, a); b = Math.min(size, b);
+      if (b <= a) return new Blob([]);
+      if (a >= T0) { tailP = tailP || get(T0, size); const t = await tailP; return t.slice(a - T0, b - T0); }
+      return get(a, b);
+    } };
+  }
+  /* PC の本棚（pc.json の shelf）→ iPhone の本棚 */
+  async function syncShelf(P, manual) {
+    if (!P || !Array.isArray(P.shelf)) { G.shelf = 'nopc'; return false; }
+    if (!G.ro) { G.shelf = 'noro'; return false; }
+    G.shelf = '';
+    const want = new Map();
+    for (const e of P.shelf) { if (!e || !e.fn || !/\.epub$/i.test(e.fn)) continue; const id = await MB.idOfFn(e.fn); if (!want.has(id)) want.set(id, e); }
+    const books = new Map((await MDB.all('books')).map((b) => [b.id, b]));
+    const s0 = await stLoad();
+    const sig = JSON.stringify(P.shelf);
+    const missing = [...want.keys()].some((id) => !(books.get(id) || {}).cloud);
+    const relist = manual || sig !== s0.shelfSig || (missing && Date.now() - (s0.shelfAt || 0) > 600000);
+    let changed = false;
+    if (relist) {
+      const drive = await dListEpubs();
+      const fnof = {};
+      for (const [id, e] of want) {
+        let c = drive.get(nkey(e.fn)) || [];
+        if (!c.length) { try { c = await dByName(e.fn); } catch { c = []; } }
+        const f = c.find((x) => +x.size === +e.size) || c[0];
+        if (!f) continue;            // まだドライブに上がっていない → 次の機会に
+        const cloud = { id: f.id, size: +f.size, mod: f.modifiedTime || '' };
+        const b = books.get(id), path = e.folder + '/' + e.fn, mtime = e.mtime || 0;
+        if (!b) {
+          await MDB.put('books', { id, fn: e.fn, name: e.fn.replace(/\.epub$/i, ''), ext: 'epub', path, folder: e.folder, size: cloud.size, mtime, cloud, local: false, spine: [], toc: [] });
+          if (e.hidden) await MB.lock(async () => { const k = await MB.uk('hidden'); const h = new Set((await MB.kvGet(k)) || []); h.add(id); await MB.kvPut(k, [...h]); });
+          fnof[id] = e.fn; changed = true; continue;
+        }
+        const was = b.cloud, same = was && was.id === cloud.id && was.mod === cloud.mod;
+        if (same && b.folder === e.folder && b.mtime === mtime) continue;
+        if (!was) b.local = true;                                          // 自分で入れた本が PC の本棚にもあった
+        else if (!same) {                                                  // PC で作り直された本 → 新しい方を取り直す
+          if (b.local) { await MDB.del('files', id); MB.swDrop(id); }
+          b.local = false; b.meta = false; b.size = cloud.size;
+        }
+        Object.assign(b, { cloud, folder: e.folder, path, mtime });
+        await MDB.put('books', b); changed = true;
+      }
+      for (const b of books.values()) {      // PC の本棚から消えた本
+        if (!b.cloud || want.has(b.id)) continue;
+        if (b.local) { delete b.cloud; await MDB.put('books', b); } else await MDB.del('books', b.id);
+        changed = true;
+      }
+      await MB.lock(async () => {
+        const s = await stLoad(); s.shelfSig = sig; s.shelfAt = Date.now(); await stSave(s);
+        if (Object.keys(fnof).length) await MB.kvPut('fnof', Object.assign((await MB.kvGet('fnof')) || {}, fnof));
+        if (Array.isArray(P.folders)) { const fs = (await MB.kvGet('folders')) || []; const add = P.folders.filter((x) => typeof x === 'string' && !fs.includes(x)); if (add.length) await MB.kvPut('folders', fs.concat(add)); }
+      });
+    }
+    metaRun();
+    return changed;
+  }
+  /* 表紙・題名・目次だけ先に取る（本ぜんぶはダウンロードしない） */
+  let metaBusy = false;
+  async function metaRun() {
+    if (metaBusy || !tokenOk() || !navigator.onLine) return;
+    metaBusy = true;
+    try {
+      const q = (await MDB.all('books')).filter((b) => b.cloud && !b.local && !b.meta).sort((a, b) => b.mtime - a.mtime);
+      let n = 0;
+      const one = async (b0) => {
+        let info = null, cover = null, bad = false;
+        try {
+          const zip = await ZipRead.open(remoteBlob(b0.cloud));
+          info = await MB.epubInfo(zip);
+          if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover));
+        } catch (e) { if (netErr(e)) return; bad = true; }
+        const b = await MDB.get('books', b0.id);
+        if (!b || b.local || !b.cloud || b.cloud.id !== b0.cloud.id) return;
+        if (bad) b.meta = 'ng'; else Object.assign(b, { title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, coverPath: info.cover, cover, meta: true });
+        await MDB.put('books', b);
+        if (++n % 6 === 0 && self.MB_refresh) self.MB_refresh();
+      };
+      await Promise.all([0, 1, 2].map(async () => { while (q.length && tokenOk()) await one(q.shift()); }));
+      if (n % 6 && self.MB_refresh) self.MB_refresh();
+    } finally { metaBusy = false; }
+  }
+  /* 本を開くとき: ドライブから iPhone へダウンロード（backend.js が呼ぶ） */
+  function dlBar(txt) {
+    let el = $('mbDl');
+    if (txt == null) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'mbDl'; el.setAttribute('translate', 'no'); el.innerHTML = '<span></span><i><u></u></i>'; document.body.appendChild(el); }
+    el.firstChild.textContent = txt[0]; el.querySelector('u').style.width = txt[1] + '%';
+  }
+  MB.cloudGet = async (b) => {
+    if (!navigator.onLine) throw new Error(L('📴 オフラインです（この本はまだ iPhone に入っていません）', '📴 Offline (this book is not on the iPhone yet)'));
+    if (!tokenOk()) throw new Error(L('☁️ をタップして Google にログインしてください', 'Tap ☁️ and sign in with Google'));
+    const name = b.name.replace(/_/g, ' ').slice(0, 40), total = b.cloud.size || b.size || 0;
+    const show = (got) => dlBar([`⬇️ ${total ? Math.round(got / total * 100) + '%' : (got / 1048576).toFixed(1) + ' MB'}  ${name}`, total ? Math.min(100, got / total * 100) : 30]);
+    show(0);
+    try {
+      const r = await dBytes(b.cloud.id);
+      if (!(r.body && r.body.getReader)) return await r.blob();
+      const rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; show(got); }
+      return new Blob(parts, { type: 'application/epub+zip' });
+    } finally { dlBar(null); }
+  };
+  /* ☁️ の印: まだ iPhone に入っていない本 */
+  function markCloud() {
+    const ids = MB.cloudIds || new Set();
+    document.querySelectorAll('.bk[data-k^="book:"]').forEach((el) => { const on = ids.has(el.dataset.k.slice(5)); if (el.classList.contains('mbcloud') !== on) el.classList.toggle('mbcloud', on); });
+  }
+  let markT = null;
+  new MutationObserver(() => { clearTimeout(markT); markT = setTimeout(markCloud, 30); }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---------- 同期の状態（backend.js の syncMark と同じ入れ物） ---------- */
   async function stLoad() { const s = (await MB.kvGet(await MB.uk('sync'))) || {}; s.dirty = s.dirty || {}; s.dels = s.dels || []; s.seen = s.seen || []; s.drive = s.drive || {}; return s; }
@@ -175,9 +316,10 @@
         D = await ensureFiles(user); P = await dRead(D.pc);
       }
       if (typeof P === 'string') { try { P = JSON.parse(P || '{}'); } catch { P = {}; } }
-      const changed = await mergePc(P);
+      let changed = await mergePc(P);
       await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob);
       await MB.lock(async () => { const s = await stLoad(); s.lastSync = Date.now(); s.pcAt = (P && P.at) || s.pcAt || 0; await stSave(s); });
+      try { if (await syncShelf(P, manual)) changed = true; } catch (e) { if (manual) toast('📚 ' + e.message, true); }
       if (manual) toast(L('☁️ 同期しました', '☁️ Synced'));
       if (changed && self.MB_refresh) self.MB_refresh();
       G.err = '';
@@ -193,7 +335,7 @@
   let autoT = null;
   function auto(ms) { clearTimeout(autoT); autoT = setTimeout(() => { if (tokenOk() && navigator.onLine && document.visibilityState === 'visible') syncNow(false); }, ms); }
   addEventListener('online', () => auto(1000));
-  addEventListener('mb-changed', () => { auto(4000); paint(); });
+  addEventListener('mb-changed', () => { auto(4000); paint(); markCloud(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') auto(800); });
   setInterval(() => auto(0), 60000);
 
@@ -227,10 +369,13 @@
         <span>🔖 ${L('しおり', 'Bookmarks')}</span><b>${d.items.length}</b>
       </div>
       ${G.err ? `<div class="xprev" style="border-left-color:#e0453a">⚠️ ${esc(G.err)}</div>` : ''}
-      <div class="xprev">☁️ ${L('しおり・分類・読んだ位置を Google ドライブ経由で PC と同期します（PC が切れていても Drive に届きます）。<br>📚 本（EPUB）は「＋ 本を追加」で iPhone に入れます。PC と同じファイル名の本がつながります。',
-    'Bookmarks, categories and reading positions sync with the PC through Google Drive (they reach Drive even when the PC is off).<br>📚 Add books (EPUB) with “＋ Add books”. Books are matched with the PC by file name.')}</div>
+      ${tokenOk() && G.shelf === 'noro' ? `<div class="xprev" style="border-left-color:#e0453a">📚 ${L('ドライブの本を出す許可がありません。下のボタンでもう一度ログインして「Google ドライブのファイルの表示」に ✓ を入れてください。', 'No permission to show your Drive books. Sign in again below and tick “See and download your Google Drive files”.')}</div><button class="xb" id="mbRo">🔑 ${L('もう一度ログイン', 'Sign in again')}</button>` : ''}
+      ${tokenOk() && G.shelf === 'nopc' ? `<div class="xprev" style="border-left-color:#f0a73a">💻 ${L('PC の Biblio を一度 起動し直してください（本棚の一覧が Drive に届きます）。', 'Restart Biblio on your PC once (it sends the shelf list to Drive).')}</div>` : ''}
+      <div class="xprev">☁️ ${L('しおり・分類・読んだ位置を Google ドライブ経由で PC と同期します（PC が切れていても Drive に届きます）。<br>📚 本棚は PC と同じ本が自動で出ます。☁️ の本はタップで iPhone にダウンロードされ、あとはオフラインでも読めます。',
+    'Bookmarks, categories and reading positions sync with the PC through Google Drive (they reach Drive even when the PC is off).<br>📚 The shelf shows the same books as the PC. Tap a ☁️ book to download it to the iPhone; after that it reads offline.')}</div>
       <button class="xb" id="mbExp">${L('💾 しおりをファイルに保存', '💾 Save bookmarks to a file')}</button>`;
     $('mbGo').onclick = () => { if (tokenOk()) syncNow(true); else login(); };
+    if ($('mbRo')) $('mbRo').onclick = () => { initTc(); if (G.tc) G.tc.requestAccessToken({ prompt: 'consent' }); };
     $('mbExp').onclick = async () => {
       const rd = await MB.lock(MB.readLoad);
       saveFile(new Blob([JSON.stringify({ items: d.items, cats: d.cats, reading: rd }, null, 1)], { type: 'application/json' }), `biblio-bookmarks-${new Date().toISOString().slice(0, 10)}.json`);
@@ -285,7 +430,7 @@
     try {
       const id = new URL(a.href, location.href).searchParams.get('id');
       const b = await MDB.get('books', id), f = await MDB.get('files', id);
-      if (!b || !f) throw new Error(L('本が見つかりません', 'Book not found'));
+      if (!b || !f) throw new Error(b && b.cloud ? L('☁️ この本はまだ iPhone に入っていません（開くとダウンロードされます）', '☁️ This book is not on the iPhone yet (open it to download)') : L('本が見つかりません', 'Book not found'));
       const file = new File([f], b.fn, { type: 'application/epub+zip' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file] }); return; } catch (err) { if (err && err.name === 'AbortError') return; }

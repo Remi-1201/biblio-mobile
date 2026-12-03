@@ -5,6 +5,7 @@
 (() => {
   'use strict';
   const BASE = location.pathname.replace(/[^/]*$/, '');     // 例: /biblio-mobile/
+  const MB = self.MB = { cloudIds: new Set() };
   self.MB_BASE = BASE;
   const EN = () => (self.TB_I18N && self.TB_I18N.lang === 'en');
   const L = (ja, en) => (EN() ? en : ja);
@@ -126,13 +127,30 @@
   async function libItems() {
     const u = await user();
     const hid = new Set((u && (await kvGet('hidden:' + u))) || []);
-    return (await MDB.all('books')).map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id) }))
+    const all = await MDB.all('books');
+    MB.cloudIds = new Set(all.filter(isCloudOnly).map((b) => b.id));     // ☁️ まだ iPhone に入れていない本（mobile.js が印を付ける）
+    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id) }))
       .sort((a, b) => b.mtime - a.mtime);
+  }
+  /* ☁️ Google ドライブの本（PC の本棚と同じ一覧）: cloud = Drive のファイル、local = iPhone に入っているか */
+  const isCloudOnly = (b) => !!b.cloud && !b.local;
+  const GETTING = new Map();
+  function cloudFetch(b) {      // 開くときに 1 回だけダウンロード → あとはオフラインでも読める
+    if (!GETTING.has(b.id)) {
+      GETTING.set(b.id, (async () => {
+        if (!MB.cloudGet) throw new Error(L('☁️ をタップして Google にログインしてください', 'Tap ☁️ and sign in with Google'));
+        const blob = await MB.cloudGet(b);
+        await importEpub(blob, b.fn, b.folder);
+        await libItems(); changed('shelf');
+      })().finally(() => GETTING.delete(b.id)));
+    }
+    return GETTING.get(b.id);
   }
   async function library() { return { items: await libItems(), folders: (await kvGet('folders')) || [] }; }
   async function bookGet(id) {
-    const b = await MDB.get('books', id);
+    let b = await MDB.get('books', id);
     if (!b) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    if (isCloudOnly(b)) { await cloudFetch(b); b = await MDB.get('books', id); }
     return { id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null };
   }
   /* EPUB を iPhone の中に入れる（file = File / Blob、fn = ファイル名、label = 本棚のフォルダ表示） */
@@ -143,9 +161,12 @@
     const id = await idOfFn(fn);
     let cover = null;
     if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover));
+    const prev = await MDB.get('books', id);
+    const rec = { id, fn, name: fn.replace(/\.epub$/i, ''), ext: 'epub', path: label + '/' + fn, folder: label, size: file.size, mtime: now(), local: true,
+      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, coverPath: info.cover, cover };
+    if (prev && prev.cloud) Object.assign(rec, { cloud: prev.cloud, meta: true, folder: prev.folder, path: prev.path, mtime: prev.mtime });   // Drive の本 → 本棚の場所はそのまま
     await MDB.put('files', file, id);
-    await MDB.put('books', { id, fn, name: fn.replace(/\.epub$/i, ''), ext: 'epub', path: label + '/' + fn, folder: label, size: file.size, mtime: now(),
-      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, coverPath: info.cover, cover });
+    await MDB.put('books', rec);
     swDrop(id);
     await lock(async () => { const m = (await kvGet('fnof')) || {}; if (m[id] !== fn) { m[id] = fn; await kvPut('fnof', m); } });
     return id;
@@ -196,7 +217,9 @@
   async function shelfTrash(b) {
     const id = String(b.id || ''), bk = await MDB.get('books', id);
     if (!bk) throw new Error('本が見つかりません（移動・削除された可能性があります）');
-    await MDB.del('files', id); await MDB.del('books', id); swDrop(id);
+    await MDB.del('files', id); swDrop(id);
+    if (bk.cloud) { bk.local = false; await MDB.put('books', bk); }      // Drive の本: iPhone の中のファイルだけ消す（☁️ に戻る・Drive と PC はそのまま）
+    else await MDB.del('books', id);
     return Object.assign(await library(), { deleted: bk.path });
   }
 
@@ -606,5 +629,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  self.MB = { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, library, changed, hex };
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, library, changed, hex, epubInfo, swDrop });
 })();
