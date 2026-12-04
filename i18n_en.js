@@ -1451,6 +1451,7 @@ TB_I18N.load({
 "🔄 変更": "🔄 Change",
 "🔊 英語音声を作成中": "🔊 Creating English audio",
 "🔊 読む": "🔊 Read aloud",
+"🔊 もう一度 🔊 読む をタップしてください": "🔊 Tap 🔊 Read aloud again",
 "🔊 音声": "🔊 Audio",
 "🔊 音声 {0} / {1}": "🔊 Audio {0} / {1}",
 "🔍 まず中身をチェックします（Claude が本文を読むため）": "🔍 Checking contents first (Claude needs to read the text)",

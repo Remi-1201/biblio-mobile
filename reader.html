@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261204-105637';</script>
+<script>window.MB_VER = '20261204-112303';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261204-105637"></script>
-<script src="backend.js?v=20261204-105637"></script>
-<script src="i18n.js?v=20261204-105637"></script>
+<script src="shared.js?v=20261204-112303"></script>
+<script src="backend.js?v=20261204-112303"></script>
+<script src="i18n.js?v=20261204-112303"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -556,8 +556,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261204-105637">
-<link rel="stylesheet" href="mobile.css?v=20261204-105637">
+<link rel="stylesheet" href="theme.css?v=20261204-112303">
+<link rel="stylesheet" href="mobile.css?v=20261204-112303">
 </head>
 <body>
 <header class="top">
@@ -2018,17 +2018,35 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('rdPrev').onclick = () => { if (S.mode === 'epub') goEpub(S.idx - 1); else if (S.mode === 'live') goLive(S.idx - 1); };
   $('rdNext').onclick = () => { if (S.mode === 'epub') goEpub(S.idx + 1); else if (S.mode === 'live') goLive(S.idx + 1); };
 
-  /* ---------- 🔊 読み上げ: 文章を選ぶ → 🔊 読む（ブラウザの音声合成 Web Speech API。追加インストール不要） ---------- */
+  /* ---------- 🔊 読み上げ: 文章を選ぶ → 🔊 読む（ブラウザの音声合成 Web Speech API。追加インストール不要） ----------
+     1 区切り（200 字前後）ずつ読み、読み終わったら次を読む（まとめて予約しない）。iPhone の Safari 対策:
+     ・cancel() のすぐ後の speak() は鳴らないことがある → 少し待ってから読む
+     ・onend が来ないことがある → 見張り役が「止まっている」を見つけて次へ進む（始まらなかった区切りは 1 回だけ読み直す）
+     ・pause()/resume() は当てにならない → ⏸ = 止めて区切りの番号を覚える、▶ = その区切りの頭から
+     ・消音スイッチで消える → 🔊 のタップで「メディア再生」扱いにする（audioSession + 無音の音を 1 回鳴らす）
+     ・アプリを裏に回す・画面を消すと音声が止まる → 自分で ⏸ にしておく（戻ったら ▶ で続き）。読んでいる間は画面を消さない */
   const synth = window.speechSynthesis;
-  const TTS = { voices: [], rate: +(LS('ttsRate') || 1), voiceFor: LS('ttsVoice') || {}, text: '', lang: 'en', speaking: false, paused: false, bar: null };
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const TTS = { voices: [], rate: +(LS('ttsRate') || 1), voiceFor: LS('ttsVoice') || {}, text: '', lang: 'en', speaking: false, paused: false, bar: null,
+    parts: [], i: 0, gen: 0, u: null, at: 0, started: false, idle: 0, retried: false, lock: null, snd: null };
   const RATES = [0.75, 1, 1.25, 1.5];
   const loadVoices = () => { TTS.voices = synth ? synth.getVoices() : []; if (TTS.bar && !TTS.bar.hidden) ttsRender(); };
-  if (synth) { loadVoices(); synth.addEventListener('voiceschanged', loadVoices); }
+  if (synth) {
+    loadVoices();
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices); else synth.onvoiceschanged = loadVoices;
+    let n = 0; const vt = setInterval(() => { if (TTS.voices.length || ++n > 20) return clearInterval(vt); loadVoices(); }, 500);   // Safari は voiceschanged が来ないことがある
+  }
   const VI_RE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
-  const ttsLang = (t) => (/[\u3040-\u30ff\u3400-\u9fff]/.test(t) ? 'ja' : VI_RE.test(t) ? 'vi' : 'en');
+  const ttsLang = (t) => (/[぀-ヿ㐀-鿿]/.test(t) ? 'ja' : VI_RE.test(t) ? 'vi' : 'en');
+  // Apple の「おもしろ声」（Albert, Bubbles, Zarvox…）と機械っぽい Eloquence の声（Eddy, Flo, Grandma…）は出さない（それしか無いときだけ使う）
+  const ODD_VOICE = /speech\.synthesis\.voice\.|eloquence/i;
   function voicesFor(lang) {
-    const score = (v) => (/natural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (lang === 'en' && /en[-_]US/i.test(v.lang) ? 1 : 0);
-    return TTS.voices.filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+    const all = TTS.voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(lang));
+    const good = all.filter((v) => !ODD_VOICE.test(v.voiceURI || ''));
+    const score = (v) => { const id = (v.voiceURI || '') + ' ' + v.name;
+      return (/premium/i.test(id) ? 6 : /enhanced|拡張/i.test(id) ? 5 : 0) + (/natural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0)
+        + (lang === 'en' && /en[-_]US/i.test(v.lang) ? 1 : 0) + (v.default ? 0.5 : 0); };
+    return (good.length ? good : all).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
   }
   function pickVoice(lang) {
     const L = voicesFor(lang);
@@ -2053,25 +2071,77 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     }
     return out;
   }
-  function ttsSpeak() {
-    if (!synth || !TTS.text) return;
-    synth.cancel();
-    const parts = ttsParts(TTS.text);
-    if (!parts.length) return;
-    TTS.speaking = true; TTS.paused = false;
-    parts.forEach((pt, i) => {
-      const u = new SpeechSynthesisUtterance(pt.t);
-      const v = pickVoice(pt.lang);
-      if (v) u.voice = v;
-      u.lang = v ? v.lang : { en: 'en-US', vi: 'vi-VN', ja: 'ja-JP' }[pt.lang];
-      u.rate = TTS.rate;
-      if (i === parts.length - 1) u.onend = u.onerror = () => { TTS.speaking = false; TTS.paused = false; ttsRender(); };
-      synth.speak(u);
-    });
+  // iPhone: 消音スイッチが入っていても聞こえるように「メディア再生」にする + 読んでいる間は画面を消さない
+  function ttsAwake(on) {
+    if (!IOS) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* iOS 16 以前 */ }
+    if (on) {
+      try {
+        if (!TTS.snd) {                         // 0.2 秒の無音 WAV（タップの中で鳴らすと iPhone がメディア再生に切り替わる）
+          const n = 1600, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, k) => { b[o + k] = c.charCodeAt(0); });
+          w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+          dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+          b.fill(128, 44);
+          TTS.snd = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); TTS.snd.setAttribute('playsinline', '');
+        }
+        TTS.snd.currentTime = 0; const p = TTS.snd.play(); if (p && p.catch) p.catch(() => {});
+      } catch { /* なし */ }
+      if (navigator.wakeLock && !TTS.lock) navigator.wakeLock.request('screen').then((l) => { TTS.lock = l; l.addEventListener('release', () => { TTS.lock = null; }); }).catch(() => {});
+    } else if (TTS.lock) { TTS.lock.release().catch(() => {}); TTS.lock = null; }
+  }
+  function ttsSay() {                           // いまの区切り TTS.i を読む。読み終わったら次へ
+    const g = TTS.gen, pt = TTS.parts[TTS.i];
+    if (!pt) return ttsDone();
+    const u = TTS.u = new SpeechSynthesisUtterance(pt.t);   // 参照を持っておく（消えると onend が来ないことがある）
+    const v = pickVoice(pt.lang);
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : { en: 'en-US', vi: 'vi-VN', ja: 'ja-JP' }[pt.lang];
+    u.rate = TTS.rate;
+    u.onstart = () => { if (g === TTS.gen) TTS.started = true; };
+    u.onend = () => { if (g === TTS.gen && !TTS.paused) ttsNext(); };
+    u.onerror = (e) => {
+      if (g !== TTS.gen || TTS.paused) return;
+      if (e.error === 'not-allowed') { ttsStop(); toast('🔊 もう一度 🔊 読む をタップしてください', 'err'); return; }
+      if (e.error !== 'interrupted' && e.error !== 'canceled') ttsNext();
+    };
+    TTS.at = Date.now(); TTS.started = false; TTS.idle = 0;
+    synth.speak(u);
+  }
+  function ttsNext() { TTS.gen++; TTS.i++; TTS.retried = false; ttsSay(); }
+  function ttsGo() {                            // 区切り TTS.i から読む（🔊・▶・速さや声を変えたとき）
+    TTS.gen++; TTS.speaking = true; TTS.paused = false; TTS.retried = false;
+    ttsAwake(true);
+    if (synth.speaking || synth.pending || synth.paused) {
+      try { synth.resume(); } catch { /* なし */ }
+      synth.cancel();
+      const g = TTS.gen; setTimeout(() => { if (g === TTS.gen) ttsSay(); }, 150);   // iPhone: cancel のすぐ後の speak は鳴らないことがある
+    } else ttsSay();                            // 初回はタップの中で読む（iPhone はタップの中でないと読ませてくれない）
     ttsRender();
   }
-  function ttsStop() { if (synth) synth.cancel(); TTS.speaking = false; TTS.paused = false; ttsRender(); }
+  function ttsSpeak() {
+    if (!synth || !TTS.text) return;
+    if (!TTS.voices.length) loadVoices();
+    TTS.parts = ttsParts(TTS.text); TTS.i = 0;
+    if (TTS.parts.length) ttsGo();
+  }
+  function ttsPause() { TTS.gen++; TTS.paused = true; try { synth.cancel(); } catch { /* なし */ } ttsAwake(false); ttsRender(); }
+  function ttsDone() { TTS.gen++; TTS.speaking = false; TTS.paused = false; ttsAwake(false); ttsRender(); }
+  function ttsStop() { TTS.gen++; if (synth) synth.cancel(); TTS.speaking = false; TTS.paused = false; ttsAwake(false); ttsRender(); }
   function ttsHide() { if (TTS.bar) TTS.bar.hidden = true; }
+  // 見張り役: 読んでいるはずなのに音声が止まっている（onend が来なかった・始まらなかった）→ 次へ / 1 回だけ読み直す
+  if (synth) setInterval(() => {
+    if (!TTS.speaking || TTS.paused || document.hidden) return;
+    if (synth.speaking || synth.pending) { TTS.idle = 0; return; }
+    if (Date.now() - TTS.at < 1500 || ++TTS.idle < 2) return;
+    if (TTS.started || TTS.retried) ttsNext();
+    else { TTS.retried = true; TTS.gen++; ttsSay(); }
+  }, 1000);
+  // iPhone: アプリを裏に回す・画面を消すと音声が切れる → ⏸ にしておく（戻ったら ▶ で続きから）
+  if (IOS) {
+    const away = () => { if (TTS.speaking && !TTS.paused) ttsPause(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+    addEventListener('pagehide', away);
+  }
   function ttsRender() {
     const b = TTS.bar; if (!b) return;
     const L = voicesFor(TTS.lang), cur = pickVoice(TTS.lang);
@@ -2097,16 +2167,16 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       if (t.dataset.t === 'bm') Promise.resolve(markBtn(t)).then(() => { if (!$('catPop')) ttsRender(); });
       else if (t.dataset.t === 'read') ttsSpeak();
       else if (t.dataset.t === 'stop') { ttsStop(); ttsHide(); }
-      else if (t.dataset.t === 'pause') { if (TTS.paused) synth.resume(); else synth.pause(); TTS.paused = !TTS.paused; ttsRender(); }
+      else if (t.dataset.t === 'pause') { if (TTS.paused) ttsGo(); else ttsPause(); }
       else if (t.dataset.t === 'rate') {
         TTS.rate = RATES[(RATES.indexOf(TTS.rate) + 1) % RATES.length]; LS('ttsRate', TTS.rate); ttsRender();
-        if (TTS.speaking) ttsSpeak();
+        if (TTS.speaking && !TTS.paused) ttsGo();          // いまの区切りの頭から新しい速さで
       }
     });
     b.addEventListener('change', (e) => {
       if (e.target.dataset.t !== 'voice') return;
       TTS.voiceFor[TTS.lang] = e.target.value; LS('ttsVoice', TTS.voiceFor);
-      if (TTS.speaking) ttsSpeak();
+      if (TTS.speaking && !TTS.paused) ttsGo();
     });
     document.body.appendChild(b);
     return b;
@@ -2115,6 +2185,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   function ttsCheck(doc, frame) {
     setTimeout(() => {
       if (!synth || $('rd').classList.contains('hidden')) return;
+      if (!TTS.voices.length) loadVoices();
       const sel = doc.getSelection(); const t = sel && sel.rangeCount ? sel.toString().trim() : '';
       if (t.length < 2) { if (!TTS.speaking) ttsHide(); return; }
       if (!frame) { const lp = $('livePage'); if (!lp || !lp.contains(sel.anchorNode)) return; }
@@ -2335,6 +2406,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261204-105637"></script>
+<script src="mobile.js?v=20261204-112303"></script>
 </body>
 </html>
