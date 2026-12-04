@@ -289,7 +289,11 @@
   .tbset .acct { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2, #f0f3f9); margin-top: 10px; }
   .tbset .acct b { font-size: 15px; } .tbset .acct .sp { flex: 1; }
   .tbset .acct button { border: 1px solid var(--line, #dce2ec); background: var(--surface, #fff); color: inherit; border-radius: 10px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
-  .tbset .tbdel { margin-top: 10px; } .tbset .tbdel .row { justify-content: flex-end; margin-top: 8px; }
+  .tbset .tbdanger { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--line, #dce2ec); }
+  .tbset .tbdanger .lnk { border: 0; background: none; padding: 4px 0; color: var(--muted, #6a7387); font-size: 12px; cursor: pointer; text-decoration: underline; }
+  .tbset .tbdel { margin-top: 8px; } .tbset .tbdel .row { justify-content: flex-end; margin-top: 8px; }
+  .tbset .tbdel input { font: 16px system-ui, sans-serif !important; }
+  .tbset .tbdel button.del:disabled { opacity: .4; cursor: not-allowed; }
   .tbset .tbdel button { border: 1px solid var(--line, #dce2ec); background: var(--surface, #fff); color: inherit; border-radius: 10px; padding: 7px 14px; cursor: pointer; font-weight: 700; }
   .tbset .tbdel button.del { background: #e0453a; border-color: #e0453a; color: #fff; }
   .tbset-btn .nm { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }`;
@@ -308,10 +312,7 @@
       ${first ? `<p class="hello">👋 ${L('はじめに 3 つだけ決めてください（あとから ⚙️ で変更できます）', 'Welcome! Choose these 3 things (you can change them later with ⚙️)')}</p>` : ''}
       ${u.user ? `<div class="acct">${avatar(u.user, 38)}<b>${h(u.user)}</b><span class="sp"></span>
         <button data-pw>🔑 ${u.has_pw ? L('パスワード変更', 'Change password') : L('パスワード設定', 'Set password')}</button>
-        <button data-logout>🚪 ${L('ログアウト', 'Log out')}</button>
-        ${u.can_delete ? `<button data-deluser title="${L('この人を消す', 'Delete this user')}">🗑️</button>` : ''}</div>
-        ${u.can_delete ? `<div class="sec tbdel" id="tbsDel" hidden><div class="st bad">⚠️ ${L(`「${h(u.user)}」を この端末から消します（しおり・読んだ位置・設定・Google ログイン）。本は残ります。`, `Delete “${h(u.user)}” from this device (bookmarks, reading positions, settings, Google sign-in). Books stay.`)}</div>
-          <div class="row"><button data-delno>✕ ${L('やめる', 'Cancel')}</button><button class="del" data-delyes>🗑️ ${L('消す', 'Delete')}</button></div></div>` : ''}
+        <button data-logout>🚪 ${L('ログアウト', 'Log out')}</button></div>
         <div class="sec" id="tbsPwBox" hidden><div class="row">
           ${u.has_pw ? `<input id="tbsPwOld" type="password" placeholder="${L('いまのパスワード', 'Current password')}" autocomplete="current-password">` : ''}
           <input id="tbsPwNew" type="password" placeholder="${L('新しいパスワード（空欄 = なし）', 'New password (blank = none)')}" autocomplete="new-password">
@@ -330,6 +331,11 @@
           <button data-pick="tbsBm" title="${L('フォルダを選ぶ', 'Choose folder')}">📂</button></div>
         <div class="st" id="tbsBmSt"></div></div>
       <div class="foot"><span>☁️ ${L('自分のフォルダに保存', 'Saved in your own folder')} · ${h(u.file || '')}</span><button class="ok" data-x>✓ OK</button></div>
+      ${u.can_delete && u.user ? `<div class="tbdanger"><button class="lnk" data-deluser>🗑️ ${L('このユーザーを削除…', 'Delete this user…')}</button>
+        <div class="tbdel" id="tbsDel" hidden><div class="st bad">⚠️ ${L(`「${h(u.user)}」を この端末から消します（しおり・読んだ位置・設定・Google ログイン）。本は残ります。元に戻せません。`, `Delete “${h(u.user)}” from this device (bookmarks, reading positions, settings, Google sign-in). Books stay. This cannot be undone.`)}</div>
+          <div class="st">${L(`確認のため、名前「${h(u.user)}」を入力してください`, `To confirm, type the name “${h(u.user)}”`)}</div>
+          <div class="row"><input id="tbsDelName" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${h(u.user)}"></div>
+          <div class="row"><button data-delno>✕ ${L('やめる', 'Cancel')}</button><button class="del" data-delyes disabled>🗑️ ${L('削除する', 'Delete')}</button></div></div></div>` : ''}
     </div>`;
     document.body.appendChild(bg);
     const $ = (id) => bg.querySelector('#' + id);
@@ -347,6 +353,7 @@
       try { status(await saveUser({ [key]: el.value.trim() })); } catch (e) { st.className = 'st bad'; st.textContent = '⚠️ ' + e.message; }
     };
     $('tbsLib').addEventListener('change', () => save('tbsLib', 'library_dir'));
+    if ($('tbsDelName')) $('tbsDelName').addEventListener('input', () => { bg.querySelector('[data-delyes]').disabled = $('tbsDelName').value.trim() !== u.user; });
     $('tbsBm').addEventListener('change', () => save('tbsBm', 'bookmark_dir'));
     bg.addEventListener('click', async (ev) => {
       const t = ev.target.closest('button');
@@ -359,7 +366,10 @@
         location.reload();
       } else if (t.hasAttribute('data-deluser') || t.hasAttribute('data-delno')) {
         $('tbsDel').hidden = !$('tbsDel').hidden || t.hasAttribute('data-delno');
+        $('tbsDelName').value = ''; bg.querySelector('[data-delyes]').disabled = true;
+        if (!$('tbsDel').hidden) { $('tbsDelName').focus(); $('tbsDel').scrollIntoView({ block: 'nearest' }); }
       } else if (t.hasAttribute('data-delyes')) {
+        if ($('tbsDelName').value.trim() !== u.user) return;
         try { await post('/api/auth/delete'); location.reload(); } catch (e) { $('tbsDel').querySelector('.st').textContent = '⚠️ ' + e.message; }
       } else if (t.hasAttribute('data-pw')) {
         $('tbsPwBox').hidden = !$('tbsPwBox').hidden;
