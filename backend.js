@@ -387,16 +387,35 @@
       return { ok: true };
     });
   }
+  /* この iPhone のほかのユーザー（例: Nonki）が自分の Google でログインしていれば、その Gmail を同じ名前で 📧 相手に自動で入れる
+     → PC のユーザー Nonki に送ると、Nonki の iPhone にも届く（mobile.json の contacts で PC にも伝わる）。lock の中で呼ぶ */
+  async function autoLink() {
+    const key = await uk('contacts'), cs = (await kvGet(key)) || [], me = await user(), mine = await myMail();
+    let add = 0;
+    for (const n of (await kvGet('users')) || []) {
+      if (n === me) continue;
+      let em = ''; try { em = (localStorage.getItem('ghint:' + n) || '').toLowerCase(); } catch {}
+      if (!EMAIL.test(em) || em === mine || cs.some((c) => c.email === em)) continue;
+      cs.push({ email: em, name: n }); add++;
+    }
+    if (add) { await kvPut(key, cs.slice(-200)); changed('contacts'); }
+    return cs;
+  }
   async function shareTargets(k) {
-    const info = (await kvGet(await uk('share'))) || {}, cs = (await kvGet(await uk('contacts'))) || [];
+    const info = (await kvGet(await uk('share'))) || {}, cs = await lock(autoLink);
     const fn = ((await kvGet('fnof')) || {})[String(k).slice(5)] || '';
     const can = (info.can || {})[fn];
     const users = (Array.isArray(info.users) ? info.users : []).map((u) => { const why = can ? can[u.name] : ''; return { name: u.name, icon: u.icon || '', ok: !why, why: why || '' }; });
     const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
-    if (fn) for (const u of users) { const em = cs.filter((c) => same(c.name, u.name)).map((c) => c.email); if (em.length) u.sub = '📱 + ' + em.join(', '); }   // 同じ名前の 📧 相手 → その人の iPhone にも
+    let pcOnly = 0;
+    if (fn) for (const u of users) {   // 同じ名前の 📧 相手 → その人の iPhone にも
+      const em = cs.filter((c) => same(c.name, u.name)).map((c) => c.email);
+      if (em.length) u.sub = '📱 + ' + em.join(', ');
+      else { u.sub = L('💻 PC だけ（iPhone には届きません）', '💻 PC only (won’t reach their iPhone)'); pcOnly++; }
+    }
     for (const c of cs) users.push({ id: 'mail:' + c.email, name: c.name || c.email, sub: c.email, icon: '📧', ok: !!fn, why: fn ? '' : L('この本は送れません', 'This book cannot be sent'), rm: true });
     return { users, addable: true,
-      note: users.length ? '' : L('📧 相手の Gmail（Biblio の ☁️ でログインしているアドレス）を下に入れてください', '📧 Add the other person’s Gmail (the address they use for ☁️ in Biblio) below') };
+      note: users.length ? (pcOnly ? L('📱 iPhone にも届けるには、その人の Gmail を同じ名前で下に追加してください', '📱 To reach their iPhone too, add their Gmail below under the same name') : '') : L('📧 相手の Gmail（Biblio の ☁️ でログインしているアドレス）を下に入れてください', '📧 Add the other person’s Gmail (the address they use for ☁️ in Biblio) below') };
   }
   function shareSend(b) {
     const k = String(b.k || ''), ids = new Set((b.ids || []).map(String));
@@ -410,7 +429,7 @@
       const used = new Set(items.map((m) => m.cat)), me = await user();
       const title = items[items.length - 1].title || '', msg = String(b.msg || '').trim().slice(0, 500);
       const its = items.map((m) => Object.assign(bmClean(m), { id: m.id })), cats = d.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, icon: c.icon }));
-      const cs = (await kvGet(await uk('contacts'))) || [];
+      const cs = await autoLink();
       const mails = to.filter((x) => x.startsWith('mail:')).map((x) => x.slice(5).toLowerCase()).filter((e) => cs.some((c) => c.email === e));
       const pcTo = to.filter((x) => !x.startsWith('mail:'));
       for (const n of pcTo) for (const c of cs) if (clean(c.name).toLowerCase() === n.toLowerCase() && !mails.includes(c.email)) mails.push(c.email);   // PC のユーザーと同じ名前の 📧 相手 → その人の iPhone にも

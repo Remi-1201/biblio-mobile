@@ -1405,6 +1405,8 @@ TB_I18N.load({
 "📤 {0} への しおり {1} 件を送信待ちにしました（☁️ 同期で届きます）": "📤 {1} bookmarks to {0} are queued (delivered with ☁️ sync)",
 "📤 {0} への しおり {1} 件を送信待ちにしました（iPhone の Biblio を開くと届きます）": "📤 {1} bookmarks to {0} are queued (delivered when you open Biblio on your iPhone)",
 "📧 の相手には、iPhone の Biblio を開いたときに届きます": "📧 contacts receive it when you open Biblio on your iPhone",
+"💻 PC だけ（iPhone には届きません）": "💻 PC only (won’t reach their iPhone)",
+"📱 その人の iPhone にも届けるには、iPhone の Biblio で Gmail を同じ名前で 📧 相手に追加してください": "📱 To reach their iPhone too, add their Gmail as a 📧 contact under the same name in Biblio on your iPhone",
 "iPhone で読めない本です（EPUB だけ）": "This book can't be read on iPhone (EPUB only)",
 "📤 {0} への しおり {1} 件を送信待ちにしました（同期のあと PC の Biblio が届けます）": "📤 {1} bookmarks to {0} are queued (Biblio on the PC delivers them after sync)",
 "しおりをほかの人に送る": "Send bookmarks to someone",
