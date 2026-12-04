@@ -262,7 +262,7 @@
   }
 
   /* ---------- 🔖 しおり・🗂️ 分類（reader_bookmarks.json と同じ形） ---------- */
-  const BM_FIELDS = { k: ['s', 200], title: ['s', 300], path: ['s', 1000], ch: ['s', 300], snip: ['s', 1200], vi: ['s', 1200], a: ['s', 120], note: ['s', 2000], color: ['s', 20], cat: ['s', 40],
+  const BM_FIELDS = { k: ['s', 200], title: ['s', 300], path: ['s', 1000], ch: ['s', 300], snip: ['s', 20000], vi: ['s', 20000], a: ['s', 120], note: ['s', 2000], color: ['s', 20], cat: ['s', 40],
     i: ['i'], n: ['i'], span: ['i'], page: ['i'], y: ['f'], pct: ['f'], from: ['s', 40], src: ['s', 40], got: ['f'] };
   function bmClean(src) {
     const out = {};

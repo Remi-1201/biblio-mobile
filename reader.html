@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261204-094747';</script>
+<script>window.MB_VER = '20261204-095553';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261204-094747"></script>
-<script src="backend.js?v=20261204-094747"></script>
-<script src="i18n.js?v=20261204-094747"></script>
+<script src="shared.js?v=20261204-095553"></script>
+<script src="backend.js?v=20261204-095553"></script>
+<script src="i18n.js?v=20261204-095553"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -224,6 +224,7 @@ body.bmdrag iframe { pointer-events: none; }
 .bmi .t { min-width: 0; flex: 1; }
 .bmi small { display: block; color: var(--rmuted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmi q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 2px; quotes: "“" "”"; }
+.bmi.hl q, .bmi.hl .vi { display: block; -webkit-line-clamp: unset; white-space: pre-line; max-height: 40vh; overflow: auto; }   /* ✏️ 編集中 → しおりの文を全部見せる */
 .bmi .vi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: var(--rmuted); border-left: 2px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: 6px; margin-top: 3px; }
 .bmi .note { margin-top: 5px; font-size: 12.5px; background: color-mix(in srgb, #f0a73a 14%, transparent); border-radius: 8px; padding: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bmi .acts { display: flex; gap: 2px; justify-content: flex-end; align-items: center; padding: 0 8px 6px; }
@@ -536,8 +537,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261204-094747">
-<link rel="stylesheet" href="mobile.css?v=20261204-094747">
+<link rel="stylesheet" href="theme.css?v=20261204-095553">
+<link rel="stylesheet" href="mobile.css?v=20261204-095553">
 </head>
 <body>
 <header class="top">
@@ -1198,6 +1199,13 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       return r.item;
     } catch (e) { toast(e.message, 'err'); return null; }
   }
+  // 選んだ段落の文（段落ごとに改行）。何段落選んでも最後の段落まで全部残す（以前は 1200 字で切れていた）
+  const SNIP_MAX = 20000;
+  function spanText(grp) {
+    const snip = grp.map(btext).filter(Boolean).join('\n');
+    const vi = S.mode === 'live' ? grp.map((e) => clean((e.querySelector('.vi:not(.none)') || {}).textContent)).filter(Boolean).join('\n') : '';
+    return { snip, vi };
+  }
   async function addMark(o) {
     o = o && o.target ? {} : (o || {});   // onclick から呼ばれたときはイベントを無視
     if (!S.book) return;
@@ -1208,10 +1216,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (here) return delMark(here.id);
     const [y, pct] = curPct();
     const span = tb.span || 0, grp = blocks().slice(tb.n, tb.n + 1 + span);
-    const t = btext(tb.el), all = grp.map(btext).filter(Boolean).join(' ');
-    const vi = S.mode === 'live' ? grp.map((e) => clean((e.querySelector('.vi:not(.none)') || {}).textContent)).filter(Boolean).join(' ') : '';
+    const t = btext(tb.el), { snip: all, vi } = spanText(grp);
     const it = await saveMark({ k: bookKey(), title: $('rdTitle').textContent, path: S.book.path || '', i: S.idx, n: tb.n, span, y, pct,
-      a: t.slice(0, 60), snip: all ? all.slice(0, span ? 1200 : 220) : '🖼️ 画像', vi: vi.slice(0, span ? 1200 : 220), ch: chapLabel(), color: BM_COLORS[0], cat: o.cat ?? curCat() });
+      a: t.slice(0, 60), snip: all ? all.slice(0, span ? SNIP_MAX : 220) : '🖼️ 画像', vi: vi.slice(0, span ? SNIP_MAX : 220), ch: chapLabel(), color: BM_COLORS[0], cat: o.cat ?? curCat() });
     if (it) grp.forEach(flash);
   }
   /* ---- 🔖 を押したら分類を選んで挟む（B キーは今までどおりすぐ挟む） ---- */
@@ -1283,11 +1290,17 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     el.removeAttribute('data-rdflash'); void el.offsetWidth; el.setAttribute('data-rdflash', '');
     setTimeout(() => el.removeAttribute('data-rdflash'), 1900);
   }
+  const fixedSnip = new Set();
   function markRibbons() {
     const els = blocks();
     els.forEach((e) => { if (e.hasAttribute('data-rdbm') || e.hasAttribute('data-rdbmx')) { e.removeAttribute('data-rdbm'); e.removeAttribute('data-rdbms'); e.removeAttribute('data-rdbmx'); e.style.removeProperty('--bmc'); } });
     for (const m of bookMarks().filter((x) => x.i === S.idx)) {
       const grp = markSpan(m, els); if (!grp.length) continue;
+      if (m.span && !m.from && (m.snip || '').length >= 1190 && (m.snip || '').length < SNIP_MAX && !fixedSnip.has(m.id)) {   // 以前 1200 字で切れたしおり → 本文から直す
+        fixedSnip.add(m.id);
+        const st = spanText(grp);
+        if (st.snip.replace(/\s+/g, '').length > (m.snip || '').replace(/\s+/g, '').length + 10) setTimeout(() => saveMark(Object.assign({ id: m.id, snip: st.snip.slice(0, SNIP_MAX) }, st.vi ? { vi: st.vi.slice(0, SNIP_MAX) } : {}), true), 0);
+      }
       const col = m.color || BM_COLORS[0];
       grp.forEach((e, q) => {
         if (q === 0) { e.setAttribute('data-rdbm', ''); if (grp.length > 1) e.setAttribute('data-rdbms', ''); }
@@ -2245,6 +2258,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261204-094747"></script>
+<script src="mobile.js?v=20261204-095553"></script>
 </body>
 </html>
