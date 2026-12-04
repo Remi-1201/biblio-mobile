@@ -12,8 +12,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 .xm, .tbset-bg, .abk-bg { padding-bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
 .xs, .tbset { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; }
 
-/* iPhone に無いもの（工房・届いたしおり・PC のフォルダ）。📤 送るは iPhone でも使える（PC の Biblio が届ける） */
-#appTabs, .top .ttl .sub, #liveSec, #inSec, #jobs, [data-folder], .xdir, .bmp-f, #bmGrip,
+/* iPhone に無いもの（工房・PC のフォルダ）。📤 送る / 📥 届いたしおり は Google ドライブの共有で使える */
+#appTabs, .top .ttl .sub, #liveSec, #jobs, [data-folder], .xdir, .bmp-f, #bmGrip,
 .tbset .sec:has(#tbsLib), .tbset .sec:has(#tbsBm), .tbset .sec:has(#tblPw), .tbset [data-pw], #tbsPwBox { display: none !important; }
 
 /* 🔖 文字を選んだときのバー: iPhone の「コピー / 調べる…」メニューは選んだ文字の上に出る → かぶらないよう画面の下に固定。
@@ -66,3 +66,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .xs { width: 100% !important; border-radius: 18px 18px 14px 14px !important; }
   .hero { gap: 12px !important; }
 }
+
+/* 📥 届いたしおり: iPhone の幅ではボタンを下の行に（本の題名を読めるように） */
+.inb { flex-wrap: wrap; }
+.inb .t { flex: 1 1 calc(100% - 60px); }
+.inb .b { width: 100%; justify-content: flex-end; }

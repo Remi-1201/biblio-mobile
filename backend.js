@@ -347,15 +347,37 @@
     });
   }
 
-  /* ---------- 📤 しおりを送る（iPhone → Drive の mobile.json の outbox → PC の Biblio が相手の inbox へ届ける） ----------
-     送る相手と「その人もこの本を持っているか」は pc.json の share（同期のたびに kv 'share:<名前>' に入る） */
+  /* ---------- 📤 しおりを送る ----------
+     ① 📧 Gmail の相手（ほかの iPhone・自分と別の Google アカウント）: しおりの JSON を自分の Drive に作り、相手の Gmail に「閲覧者」で共有。
+        相手の iPhone は「共有アイテム」から見つけて 📥 に出す（mobile.js の shareSync）。送るのは ☁️ 同期のとき（kv 'mailq:<名前>'）
+     ② PC の Biblio のユーザー（同じ Google ドライブ）: mobile.json の outbox → PC が Users/<相手>/inbox へ */
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const myMail = async () => { try { return (localStorage.getItem('ghint:' + (await user())) || '').toLowerCase(); } catch { return ''; } };
+  async function contactSave(b) {
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!EMAIL.test(email)) throw new Error(L('メールアドレスが正しくありません', 'That email address is not valid'));
+    if (!b.del && email === (await myMail())) throw new Error(L('自分のアドレスです', 'That is your own address'));
+    return lock(async () => {
+      const key = await uk('contacts');
+      let cs = (await kvGet(key)) || [];
+      if (b.del) cs = cs.filter((c) => c.email !== email);
+      else {
+        const name = clean(b.name).slice(0, 40), old = cs.find((c) => c.email === email);
+        if (old) { if (name) old.name = name; } else cs.push({ email, name: name || email.split('@')[0] });
+      }
+      await kvPut(key, cs.slice(-200));
+      changed('contacts');
+      return { ok: true };
+    });
+  }
   async function shareTargets(k) {
-    const info = (await kvGet(await uk('share'))) || null;
-    if (!info || !Array.isArray(info.users)) return { users: [], note: L('☁️ 同期すると送る相手が出ます', '☁️ Sync to see who you can send to') };
+    const info = (await kvGet(await uk('share'))) || {}, cs = (await kvGet(await uk('contacts'))) || [];
     const fn = ((await kvGet('fnof')) || {})[String(k).slice(5)] || '';
     const can = (info.can || {})[fn];
-    return { users: info.users.map((u) => { const why = can ? can[u.name] : ''; return { name: u.name, icon: u.icon || '', ok: !why, why: why || '' }; }),
-      note: can ? '' : L('💻 PC の Biblio が確かめてから届けます', '💻 Biblio on the PC checks and delivers it') };
+    const users = (Array.isArray(info.users) ? info.users : []).map((u) => { const why = can ? can[u.name] : ''; return { name: u.name, icon: u.icon || '', ok: !why, why: why || '' }; });
+    for (const c of cs) users.push({ id: 'mail:' + c.email, name: c.name || c.email, sub: c.email, icon: '📧', ok: !!fn, why: fn ? '' : L('この本は送れません', 'This book cannot be sent'), rm: true });
+    return { users, addable: true,
+      note: users.length ? '' : L('📧 相手の Gmail（Biblio の ☁️ でログインしているアドレス）を下に入れてください', '📧 Add the other person’s Gmail (the address they use for ☁️ in Biblio) below') };
   }
   function shareSend(b) {
     const k = String(b.k || ''), ids = new Set((b.ids || []).map(String));
@@ -366,13 +388,88 @@
       if (!to.length) throw new Error('送る相手を選んでください');
       const fn = ((await kvGet('fnof')) || {})[k.slice(5)] || items.map((m) => m.fn).find(Boolean) || '';
       if (!fn) throw new Error('本が見つかりません（移動・削除された可能性があります）');
-      const used = new Set(items.map((m) => m.cat));
-      const key = await uk('outbox'), ob = (await kvGet(key)) || [];
-      ob.push({ id: 'ob' + hex(12), fn, title: items[items.length - 1].title || '', to, msg: String(b.msg || '').trim().slice(0, 500), t: Date.now(),
-        items: items.map((m) => Object.assign(bmClean(m), { id: m.id })), cats: d.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, icon: c.icon })) });
-      await kvPut(key, ob.slice(-50));
+      const used = new Set(items.map((m) => m.cat)), me = await user();
+      const title = items[items.length - 1].title || '', msg = String(b.msg || '').trim().slice(0, 500);
+      const its = items.map((m) => Object.assign(bmClean(m), { id: m.id })), cats = d.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, icon: c.icon }));
+      const cs = (await kvGet(await uk('contacts'))) || [];
+      const mails = to.filter((x) => x.startsWith('mail:')).map((x) => x.slice(5).toLowerCase()).filter((e) => cs.some((c) => c.email === e));
+      const pcTo = to.filter((x) => !x.startsWith('mail:'));
+      if (!mails.length && !pcTo.length) throw new Error('送る相手を選んでください');
+      if (mails.length) {
+        const key = await uk('mailq'), q = (await kvGet(key)) || [];
+        q.push({ id: 'ob' + hex(12), to: mails, data: { v: 1, app: 'biblio', kind: 'bookmarks', from: me, t: now(), title, msg, fn, items: its, cats } });
+        await kvPut(key, q.slice(-50));
+      }
+      if (pcTo.length) {
+        const key = await uk('outbox'), ob = (await kvGet(key)) || [];
+        ob.push({ id: 'ob' + hex(12), fn, title, to: pcTo, msg, t: Date.now(), items: its, cats });
+        await kvPut(key, ob.slice(-50));
+      }
       changed('share');
-      return { sent: to, count: items.length, queued: true };
+      return { sent: pcTo.concat(mails.map((e) => (cs.find((c) => c.email === e) || {}).name || e)), count: items.length, queued: 'drive' };
+    });
+  }
+  /* 📥 届いたしおり（mobile.js が「共有アイテム」から kv 'inbox:<名前>' に入れる） */
+  async function inboxLoad() { return (await kvGet(await uk('inbox'))) || []; }
+  async function shareDone(fid) {
+    const key = await uk('shDone'), dn = (await kvGet(key)) || [];
+    if (!dn.includes(fid)) { dn.push(fid); await kvPut(key, dn.slice(-1000)); }
+  }
+  async function shareInbox() {
+    const out = [];
+    for (const x of (await inboxLoad()).slice().sort((a, b) => (b.t || 0) - (a.t || 0))) {
+      const bid = await idOfFn(x.fn || ''), has = x.fn && (await MDB.get('books', bid));
+      out.push({ id: x.id, from: x.from || x.email || '', icon: '📧', t: x.t || 0, title: x.title || '', msg: x.msg || '', n: (x.items || []).length,
+        k: has ? 'book:' + bid : '', ok: !!has, why: has ? '' : L('本棚にこの本がありません', 'This book is not on your shelf') });
+    }
+    return { items: out };
+  }
+  function shareAccept(b) {   // server.py の api_rd_share_accept と同じ（送った人の分類 → 自分の分類、同じしおりは上書き）
+    const sid = String(b.id || '');
+    return lock(async () => {
+      const ib = await inboxLoad(), s = ib.find((x) => x.id === sid);
+      if (!s) throw new Error('届いたしおりが見つかりません（もう受け取った可能性があります）');
+      const bid = await idOfFn(s.fn || '');
+      if (!s.fn || !(await MDB.get('books', bid))) throw new Error(L('本棚にこの本がありません', 'This book is not on your shelf'));
+      const k = 'book:' + bid, sender = String(s.from || s.email || '').slice(0, 40), t = now();
+      const d = await bmLoad(), cmap = {};
+      let added = 0, updated = 0, kept = 0, newCat = false;
+      for (const c of s.cats || []) {
+        const name = clean(c && c.name).slice(0, 40); if (!name) continue;
+        let hit = d.cats.find((x) => x.name === name && (!x.k || x.k === k));
+        if (!hit) { hit = { id: 'c' + hex(8), name, icon: [...(String(c.icon || '').trim() || '🏷️')].slice(0, 8).join(''), k }; d.cats.push(hit); newCat = true; }
+        cmap[String(c.id || '')] = hit.id;
+      }
+      const touched = [];
+      for (const raw of s.items || []) {
+        if (!raw || typeof raw !== 'object') continue;
+        const it = Object.assign(bmClean(raw), { k, cat: cmap[String(raw.cat || '')] || '', from: sender, src: String(raw.id || '').slice(0, 40), got: t });
+        delete it.path;
+        const old = d.items.find((x) => x.k === k && x.from === sender && x.src === it.src);
+        if (old) {
+          if ((old.edited || 0) > (old.got || 0)) { kept++; continue; }
+          Object.assign(old, it); touched.push(old.id); updated++;
+        } else {
+          const n = Object.assign(it, { id: 'bm' + hex(10), t }); d.items.push(n); touched.push(n.id); added++;
+        }
+      }
+      d.items = d.items.slice(-2000);
+      await bmWrite(d);
+      await syncMark((st) => { for (const id of touched) st.dirty[id] = Date.now(); if (newCat) st.catsT = Date.now(); });
+      await kvPut(await uk('inbox'), ib.filter((x) => x.id !== sid));
+      await shareDone(s.fid);
+      changed('bm');
+      return { k, added, updated, kept, items: d.items, cats: d.cats };
+    });
+  }
+  function shareDecline(b) {
+    const sid = String(b.id || '');
+    return lock(async () => {
+      const ib = await inboxLoad(), s = ib.find((x) => x.id === sid);
+      if (!s) throw new Error('届いたしおりが見つかりません（もう受け取った可能性があります）');
+      await kvPut(await uk('inbox'), ib.filter((x) => x.id !== sid));
+      await shareDone(s.fid);
+      return shareInbox();
     });
   }
 
@@ -635,7 +732,10 @@
       case '/api/rd/shelf/trash': return shelfTrash(b);
       case '/api/rd/share/targets': return shareTargets(q.get('k') || '');
       case '/api/rd/share/send': return shareSend(b);
-      case '/api/rd/share/inbox': return { items: [] };
+      case '/api/rd/share/contact': return contactSave(b);
+      case '/api/rd/share/inbox': return shareInbox();
+      case '/api/rd/share/accept': return shareAccept(b);
+      case '/api/rd/share/decline': return shareDecline(b);
       case '/api/open': return { ok: true };
       default: return NA();
     }
@@ -669,5 +769,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, library, changed, hex, epubInfo, swDrop });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, library, changed, hex, epubInfo, swDrop, EMAIL });
 })();

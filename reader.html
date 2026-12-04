@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261204-101658';</script>
+<script>window.MB_VER = '20261204-103228';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261204-101658"></script>
-<script src="backend.js?v=20261204-101658"></script>
-<script src="i18n.js?v=20261204-101658"></script>
+<script src="shared.js?v=20261204-103228"></script>
+<script src="backend.js?v=20261204-103228"></script>
+<script src="i18n.js?v=20261204-103228"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -534,6 +534,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .xbk.off { opacity: .55; cursor: not-allowed; }
 .xbk .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 17px; flex: none; }
 .xbk small.why { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+.xbk small.sub { color: var(--muted); font-weight: 600; font-size: 11px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xbk .shrm { width: 26px; height: 26px; font-size: 12px; flex: none; }
+/* 📧 送る相手を Gmail で追加（iPhone 版） */
+.shadd { display: flex; gap: 6px; flex-wrap: wrap; }
+.shadd input { flex: 1 1 140px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
 .shmsg { width: 100%; box-sizing: border-box; min-height: 54px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); padding: 8px 10px; font: inherit; font-size: 13.5px; }
 .inbox { display: grid; gap: 8px; }
 .inb { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); }
@@ -551,8 +556,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261204-101658">
-<link rel="stylesheet" href="mobile.css?v=20261204-101658">
+<link rel="stylesheet" href="theme.css?v=20261204-103228">
+<link rel="stylesheet" href="mobile.css?v=20261204-103228">
 </head>
 <body>
 <header class="top">
@@ -672,8 +677,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       <div class="xprev" id="shBook"></div>
       <div class="xrow"><span class="lab">🔖 送るしおり</span><span class="grow"></span><button class="xb" id="shAllChk">✅ ぜんぶ</button></div>
       <div class="xl" id="shCats"></div>
-      <div class="xrow"><span class="lab">👤 送る相手</span><small class="muted">同じ本が本棚にある人だけ</small></div>
+      <div class="xrow"><span class="lab">👤 送る相手</span><small class="muted">相手の本棚にも同じ本が必要です</small></div>
       <div class="xl" id="shUsers"></div>
+      <div class="shadd hidden" id="shAdd"><input id="shAddMail" type="email" inputmode="email" autocomplete="off" placeholder="📧 相手の Gmail"><input id="shAddName" maxlength="40" placeholder="👤 名前"><button class="xb" id="shAddGo">＋ 追加</button></div>
       <textarea class="shmsg" id="shMsg" maxlength="500" placeholder="💬 ひとこと（なくても OK）"></textarea>
       <button class="xgo" id="shGo">📤 送る</button>
     </div>
@@ -1836,7 +1842,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (!bookMarks(k).length) return toast('🔖 この本のしおりがまだありません', 'err');
     // 分類の絞り込み: 読書中 = パネルの絞り込み / ホーム = その本の段の絞り込み
     const rf = S.book && k === bookKey() && !pickBook ? S.catF : S.rowCat[k];
-    S.sh = { k, one: typeof one === 'string' ? one : null, pick: pickBook ? shareBooks() : null, f: rf };
+    S.sh = { k, one: typeof one === 'string' ? one : null, pick: pickBook ? shareBooks() : null, f: rf, to: [] };
     $('shMsg').value = '';
     $('shModal').classList.remove('hidden');
     renderShareBook();
@@ -1858,10 +1864,12 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     try {
       const r = await api('/api/rd/share/targets?k=' + encodeURIComponent(k));
       if (!S.sh || S.sh.k !== k) return;   // 読み込み中に別の本を選んだ
-      const nOk = r.users.filter((u) => u.ok).length;
-      $('shUsers').innerHTML = (r.note ? `<div class="muted" style="font-size:12px">${esc(r.note)}</div>` : '') + (r.users.length ? r.users.map((u) => `<label class="xbk ${u.ok ? '' : 'off'}"><input type="checkbox" value="${esc(u.name)}" ${u.ok ? (nOk === 1 ? 'checked' : '') : 'disabled'}>
-          <span class="av">${esc(u.icon || '👤')}</span><span class="t" translate="no">${esc(u.name)}</span>${u.ok ? '' : `<small class="why">🚫 <span>${esc(u.why)}</span></small>`}</label>`).join('')
-        : '<div class="muted" style="font-size:12px">👥 ほかのユーザーがいません</div>');
+      const nOk = r.users.filter((u) => u.ok).length, was = new Set(S.sh.to || []);
+      // u.id = 送り先（なければ名前）、u.sub = Gmail など、u.rm = ✕ で一覧から外せる、r.addable = Gmail で相手を追加できる（iPhone 版）
+      $('shUsers').innerHTML = (r.note ? `<div class="muted" style="font-size:12px">${esc(r.note)}</div>` : '') + (r.users.length ? r.users.map((u) => `<label class="xbk ${u.ok ? '' : 'off'}"><input type="checkbox" value="${esc(u.id || u.name)}" ${u.ok ? (nOk === 1 || was.has(u.id || u.name) ? 'checked' : '') : 'disabled'}>
+          <span class="av">${esc(u.icon || '👤')}</span><span class="t" translate="no">${esc(u.name)}</span>${u.sub ? `<small class="sub" translate="no">${esc(u.sub)}</small>` : ''}${u.ok ? '' : `<small class="why">🚫 <span>${esc(u.why)}</span></small>`}${u.rm ? `<button class="ib shrm" data-shrm="${esc(u.sub || '')}" title="一覧から外す">✕</button>` : ''}</label>`).join('')
+        : r.addable ? '' : '<div class="muted" style="font-size:12px">👥 ほかのユーザーがいません</div>');
+      $('shAdd').classList.toggle('hidden', !r.addable);
     } catch (e) { $('shUsers').innerHTML = `<div class="muted" style="font-size:12px">⚠️ ${esc(e.message)}</div>`; }
     renderShareGo();
   }
@@ -1891,6 +1899,27 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('shGo').textContent = `📤 送る ・ 🔖 ${n} 件 → 👤 ${u} 人`;
   }
   $('shCats').onchange = renderShareGo; $('shUsers').onchange = renderShareGo;
+  /* 📧 送る相手（Gmail）を追加・外す。Google ドライブで共有して届ける（iPhone 版の backend.js） */
+  async function shareContact(body) {
+    S.sh.to = [...$('shUsers').querySelectorAll('input:checked')].map((x) => x.value);
+    await api('/api/rd/share/contact', body);
+    await loadShareTargets();
+  }
+  $('shAddGo').onclick = async () => {
+    const email = $('shAddMail').value.trim(); if (!email) return $('shAddMail').focus();
+    try {
+      await shareContact({ email, name: $('shAddName').value });
+      const v = 'mail:' + email.toLowerCase(), cb = [...$('shUsers').querySelectorAll('input')].find((x) => x.value === v);
+      if (cb && !cb.disabled) cb.checked = true;
+      $('shAddMail').value = ''; $('shAddName').value = ''; renderShareGo();
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('shAddMail').onkeydown = $('shAddName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('shAddGo').click(); } };
+  $('shUsers').addEventListener('click', async (e) => {
+    const x = e.target.closest('[data-shrm]'); if (!x) return;
+    e.preventDefault(); e.stopPropagation();
+    try { await shareContact({ email: x.dataset.shrm, del: true }); } catch (err) { toast(err.message, 'err'); }
+  });
   $('shAllChk').onclick = () => { const all = [...$('shCats').querySelectorAll('input')]; const on = all.some((x) => !x.checked); all.forEach((x) => { x.checked = on; }); renderShareGo(); };
   $('shClose').onclick = () => $('shModal').classList.add('hidden');
   $('shModal').onclick = (e) => { if (e.target === $('shModal')) $('shModal').classList.add('hidden'); };
@@ -1902,7 +1931,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     try {
       const r = await api('/api/rd/share/send', { k: S.sh.k, ids, to, msg: $('shMsg').value });
       $('shModal').classList.add('hidden');
-      if (r.queued) toast(`📤 ${r.sent.join('、')} への しおり ${r.count} 件を送信待ちにしました（同期のあと PC の Biblio が届けます）`);
+      if (r.queued === 'iphone') toast(`📤 ${r.sent.join('、')} への しおり ${r.count} 件を送信待ちにしました（iPhone の Biblio を開くと届きます）`);
+      else if (r.queued) toast(`📤 ${r.sent.join('、')} への しおり ${r.count} 件を送信待ちにしました（☁️ 同期で届きます）`);
       else toast(`📤 ${r.sent.join('、')} に しおり ${r.count} 件を送りました`);
     } catch (e) { toast(e.message, 'err'); }
     renderShareGo();
@@ -2298,12 +2328,13 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   }
   loadReading().then(() => loadLib(false)).then(loadMarks).then(openFromHash).then(loadInbox);
   window.MB_refresh = () => ($('rd').classList.contains('hidden') ? loadReading().then(() => loadLib(false)).then(loadMarks) : loadMarks());
+  window.MB_inbox = loadInbox;
   window.addEventListener('hashchange', openFromHash);
   pollJobs();
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261204-101658"></script>
+<script src="mobile.js?v=20261204-103228"></script>
 </body>
 </html>

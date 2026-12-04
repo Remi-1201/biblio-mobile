@@ -363,6 +363,102 @@
     });
     msgs.forEach(([m, e]) => toast(m, e));
   }
+  /* ---------- 📤📥 しおりを Gmail の相手と Google ドライブで送り合う（別の Google アカウントどうし） ----------
+     送る: Biblio-sync/<名前>/out/biblio-share-<id>.json を作って、相手の Gmail に「閲覧者」で共有（通知メールなし）。
+           iPhone で送ったもの（kv mailq）と、PC の Biblio から頼まれたもの（pc.json の mailq → 済んだら mobile.json の mail_done）。
+     受け取る: 「共有アイテム」の biblio-share-*.json（drive.readonly で読める）→ kv inbox → 📥（reader.html の 届いたしおり）。
+     受け取った / 捨てたファイルは kv shDone に覚える（相手のファイルなので消せない。送った人の iPhone が 60 日後に消す）。 */
+  const SHARE_RE = /^biblio-share-[0-9a-z]+\.json$/;
+  async function shareSync(D, P, manual) {
+    const user = await MB.user(); if (!user) return false;
+    const msgs = [];
+    G.contacts = (await MB.kvGet(await MB.uk('contacts'))) || [];
+    // ① 送る
+    const qKey = await MB.uk('mailq'), dKey = await MB.uk('pcMailDone');
+    const mine = (await MB.kvGet(qKey)) || [], pcDone = (await MB.kvGet(dKey)) || [];
+    const fromPc = (P && Array.isArray(P.mailq) ? P.mailq : []).filter((x) => x && /^ob[0-9a-z]{6,24}$/.test(x.id || '') && Array.isArray(x.to) && x.data && !pcDone.includes(x.id));
+    const todo = mine.map((x) => ({ x, pc: false })).concat(fromPc.map((x) => ({ x: Object.assign({}, x, pcState(x.id)), pc: true })));
+    if (todo.length) {
+      const out = await dFolder('out', D.dir);
+      for (const { x, pc } of todo) {
+        let err = '';
+        try {
+          if (!x.fid) x.fid = await dWrite(`biblio-share-${x.id}.json`, out, Object.assign({}, x.data, { from: x.data.from || user }));
+          for (const em of x.to) {
+            if ((x.okTo || []).includes(em)) continue;
+            try {
+              await gapi(`${DRV}/${x.fid}/permissions?sendNotificationEmail=false&fields=id`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'user', role: 'reader', emailAddress: em }) });
+              x.okTo = (x.okTo || []).concat(em);
+            } catch (e) {
+              if (netErr(e) && e.status !== 403) throw e;
+              err += (err ? ' / ' : '') + `${em}: ${e.status === 400 || e.status === 403 ? L('このアドレスには共有できません', 'cannot share with this address') : e.message}`;
+              x.bad = (x.bad || []).concat(em);
+            }
+          }
+        } catch (e) {               // 通信・期限切れ → 途中まで覚えて、次の同期で続き
+          if (pc) PCSTATE.set(x.id, { fid: x.fid, okTo: x.okTo, bad: x.bad });
+          else await MB.lock(async () => { const q = (await MB.kvGet(qKey)) || []; const o = q.find((y) => y.id === x.id); if (o) Object.assign(o, { fid: x.fid, okTo: x.okTo, bad: x.bad }); await MB.kvPut(qKey, q); });
+          throw e;
+        }
+        const names = (x.okTo || []).map((em) => (((G.contacts || []).find((c) => c.email === em) || {}).name || em));
+        if (names.length) msgs.push([L(`📤 ${names.join('、')} に しおり ${(x.data.items || []).length} 件を届けました`, `📤 Delivered ${(x.data.items || []).length} bookmarks to ${names.join(', ')}`), false]);
+        if (err) msgs.push(['📤 ⚠️ ' + err, true]);
+        if (pc) { PCSTATE.delete(x.id); pcDone.push(x.id); await MB.kvPut(dKey, pcDone.slice(-200)); }
+        else await MB.lock(async () => { const q = (await MB.kvGet(qKey)) || []; await MB.kvPut(qKey, q.filter((y) => y.id !== x.id)); });
+      }
+    }
+    // ② 受け取る（「共有アイテム」を見るには drive.readonly が要る）
+    let got = 0;
+    if (G.ro) {
+      const done = new Set((await MB.kvGet(await MB.uk('shDone'))) || []);
+      const have = new Set(((await MB.kvGet(await MB.uk('inbox'))) || []).map((x) => x.fid));
+      const q = "sharedWithMe and trashed=false and mimeType='application/json'";
+      const j = await gapi(`${DRV}?pageSize=300&fields=files(id,name,createdTime,owners(emailAddress,displayName))&q=${encodeURIComponent(q)}`);
+      const news = [];
+      for (const f of j.files || []) {
+        if (!SHARE_RE.test(f.name || '') || done.has(f.id) || have.has(f.id)) continue;
+        let d;
+        try { d = await dRead(f.id); if (typeof d === 'string') d = JSON.parse(d); } catch (e) { if (netErr(e)) throw e; continue; }
+        if (!d || d.app !== 'biblio' || !Array.isArray(d.items) || !d.fn) continue;
+        const own = (f.owners || [])[0] || {};
+        news.push({ id: 'sh' + String(f.id).replace(/[^0-9A-Za-z]/g, '').slice(0, 60), fid: f.id, from: String(d.from || own.displayName || '').slice(0, 40),
+          email: String(own.emailAddress || '').toLowerCase(), t: +d.t || Date.parse(f.createdTime) / 1000 || 0, title: String(d.title || '').slice(0, 300),
+          msg: String(d.msg || '').slice(0, 500), fn: String(d.fn), items: d.items.slice(0, 2000), cats: Array.isArray(d.cats) ? d.cats.slice(0, 100) : [] });
+      }
+      if (news.length) {
+        await MB.lock(async () => {
+          const k1 = await MB.uk('inbox'), ib = (await MB.kvGet(k1)) || [];
+          for (const n of news) if (!ib.some((x) => x.fid === n.fid)) { ib.push(n); got++; }
+          await MB.kvPut(k1, ib);
+          // 送ってくれた人を「送る相手」に入れておく（返事を送りやすく）
+          const k2 = await MB.uk('contacts'), cs = (await MB.kvGet(k2)) || [];
+          let add = false;
+          for (const n of news) if (n.email && !cs.some((c) => c.email === n.email)) { cs.push({ email: n.email, name: n.from || n.email.split('@')[0] }); add = true; }
+          if (add) await MB.kvPut(k2, cs);
+        });
+        for (const n of news) msgs.push([L(`📥 ${n.from} から しおり ${n.items.length} 件が届きました`, `📥 ${n.from} sent you ${n.items.length} bookmarks`), false]);
+      }
+    } else if (manual) msgs.push([L('📥 届いたしおりを見るには、☁️ でもう一度ログインして「Google ドライブのファイルの表示」に ✓ を入れてください', '📥 To receive bookmarks, sign in again with ☁️ and tick “See and download your Google Drive files”'), true]);
+    // ③ 送ったファイルの片づけ（1 日 1 回、60 日より古いもの）
+    const cKey = 'shClean:' + user;
+    if (Date.now() - (+lsGet(cKey) || 0) > 86400000) {
+      lsSet(cKey, String(Date.now()));
+      try {
+        const out = await dFind('out', D.dir, true);
+        if (out) {
+          const old = new Date(Date.now() - 60 * 86400000).toISOString();
+          const j = await gapi(`${DRV}?pageSize=200&fields=files(id)&q=${encodeURIComponent(`'${out.id}' in parents and trashed=false and createdTime < '${old}'`)}`);
+          for (const f of j.files || []) await gapi(`${DRV}/${f.id}`, { method: 'DELETE' }).catch(() => {});
+        }
+      } catch { /* 次の日に */ }
+    }
+    msgs.forEach(([m, e]) => toast(m, e));
+    if (got && self.MB_inbox) self.MB_inbox();
+    return got > 0;
+  }
+  const PCSTATE = new Map();   // PC から頼まれた分の途中経過（この起動中だけ）
+  function pcState(id) { return PCSTATE.get(id) || {}; }
+
   async function mobilePayload(user) {
     const s = await stLoad(), d = await MB.lock(MB.bmLoad), fnof = (await MB.kvGet('fnof')) || {};
     const fnOfK = (k) => fnof[String(k || '').slice(5)] || '';
@@ -381,6 +477,9 @@
     const outbox = (await MB.kvGet(await MB.uk('outbox'))) || [];
     const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading };
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
+    out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
+    const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];
+    if (md.length) out.mail_done = md.slice(-100);   // PC から頼まれて届けたもの
     if (s.catsT) { out.cats_t = s.catsT; out.cats = d.cats.map((c) => { const o = { id: c.id, name: c.name, icon: c.icon }; if (c.k) { const fn = fnOfK(c.k); if (fn) o.fn = fn; else o.k = c.pk || c.k; } return o; }); }
     return out;
   }
@@ -403,6 +502,8 @@
       }
       if (typeof P === 'string') { try { P = JSON.parse(P || '{}'); } catch { P = {}; } }
       let changed = await mergePc(P);
+      try { if (await shareSync(D, P, manual)) changed = true; }   // 📤📥 Gmail の相手としおりを送り合う
+      catch (e) { if (e.message === '401') throw e; if (manual) toast('📤 ' + e.message, true); }
       G.chg = false;
       try { await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob); } catch (e) { G.chg = true; throw e; }
       await MB.lock(async () => { const s = await stLoad(); s.lastSync = Date.now(); s.pcAt = (P && P.at) || s.pcAt || 0; await stSave(s); });
@@ -480,7 +581,7 @@
     if (!c) {
       try {
         const s = await stLoad();
-        const nob = ((await MB.kvGet(await MB.uk('outbox'))) || []).length;
+        const nob = ((await MB.kvGet(await MB.uk('outbox'))) || []).length + ((await MB.kvGet(await MB.uk('mailq'))) || []).length;
         c = G.err ? 'ng' : !tokenOk() ? (s.lastSync ? 'off' : '') : (Object.keys(s.dirty).length || s.dels.length || s.catsT || nob) ? 'wait' : s.lastSync ? 'ok' : '';
       } catch { c = ''; }
     }
@@ -490,7 +591,8 @@
   async function renderModal() {
     const user = await MB.user(); if (!user) return;
     const s = await stLoad(), d = await MB.lock(MB.bmLoad);
-    const nob = ((await MB.kvGet(await MB.uk('outbox'))) || []).length;
+    const nob = ((await MB.kvGet(await MB.uk('outbox'))) || []).length + ((await MB.kvGet(await MB.uk('mailq'))) || []).length;
+    const myMail = lsGet('ghint:' + user) || '';
     const pend = Object.keys(s.dirty).length + s.dels.length + (s.catsT ? 1 : 0);
     const when = s.lastSync ? new Date(s.lastSync).toLocaleString(L('ja', 'en')) : L('まだ', 'never');
     const pcWhen = s.pcAt ? new Date(s.pcAt).toLocaleString(L('ja', 'en')) : '—';
@@ -501,7 +603,8 @@
         <span>🕒 ${L('最後の同期', 'Last sync')}</span><b>${esc(when)}</b>
         <span>💻 ${L('PC のデータ', 'PC data')}</span><b>${esc(pcWhen)}</b>
         <span>⏳ ${L('未送信', 'Waiting')}</span><b>${pend}</b>
-        ${nob ? `<span>📤 ${L('届け待ち', 'To deliver')}</span><b title="${esc(L('PC の Biblio が起動していると届きます', 'Delivered when Biblio runs on the PC'))}">${nob}</b>` : ''}
+        ${nob ? `<span>📤 ${L('届け待ち', 'To deliver')}</span><b>${nob}</b>` : ''}
+        ${myMail ? `<span>📧 ${L('しおりの受け取り用', 'Receive bookmarks at')}</span><b style="overflow-wrap:anywhere">${esc(myMail)}</b>` : ''}
         <span>🔖 ${L('しおり', 'Bookmarks')}</span><b>${d.items.length}</b>
         <span>📦 ${L('バージョン', 'Version')}</span><b>${esc(String(self.MB_VER || '').replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d$/, '$1/$2/$3 $4:$5'))}</b>
       </div>
