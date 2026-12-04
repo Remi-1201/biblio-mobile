@@ -771,6 +771,7 @@
       if (focused) { const q = s.querySelector('input'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     }
     document.querySelectorAll(ROWS).forEach((r) => {
+      allBtn(r);
       if (r.scrollWidth <= r.clientWidth + 1) return;
       const k = rowKey(r);
       if (rowX.has(k) && Math.abs(r.scrollLeft - rowX.get(k)) > 1) r.scrollLeft = rowX.get(k);   // 描き直し前の位置に戻す
@@ -779,6 +780,50 @@
       if (a < r.scrollLeft + pad || z > r.scrollLeft + r.clientWidth - pad) r.scrollLeft = a - (r.clientWidth - on.offsetWidth) / 2;
       rowX.set(k, r.scrollLeft);
     });
+  }
+  /* ☰ 行の頭（左に固定）: タップ → 全部のタグを 2 列で出す小窓。選ぶと元のタグを押したのと同じ（横に何度も滑らせなくてよい） */
+  function allBtn(r) {
+    let b = r.querySelector(':scope > .mball');
+    const chips = r.querySelectorAll(':scope > button:not(.mball)');
+    const need = chips.length > 3 && r.scrollWidth - (b ? b.offsetWidth + 8 : 0) > r.clientWidth + 1;
+    if (!need) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.type = 'button'; b.className = (r.id === 'filters' ? 'fchip' : 'cf') + ' mball'; b.textContent = '☰';
+    b.title = L('全部を表示', 'Show all');
+    b.onclick = (e) => { e.stopPropagation(); e.preventDefault(); tagSheet(r); };
+    r.prepend(b);
+  }
+  function tagSheet(r) {
+    const shelf = r.id === 'filters';
+    const book = !shelf && r.closest('.bmg') && r.closest('.bmg').querySelector('.bmg-h b');
+    let m = $('mbTags');
+    if (!m) {
+      m = document.createElement('div'); m.className = 'xm hidden'; m.id = 'mbTags';
+      m.innerHTML = '<div class="xs"><div class="xs-h"><span style="font-size:22px" id="mbTagsE"></span><b id="mbTagsT"></b><button class="ib" id="mbTagsX">✕</button></div><div class="xs-b"><div class="mbtags" id="mbTagsL"></div></div></div>';
+      document.body.appendChild(m);
+      m.addEventListener('click', (e) => { if (e.target === m || e.target.id === 'mbTagsX') m.classList.add('hidden'); });
+    }
+    $('mbTagsE').textContent = shelf ? '📚' : '🗂️';
+    $('mbTagsT').textContent = shelf ? L('フォルダ', 'Folders') : (book ? book.textContent : L('分類', 'Categories'));
+    const src = [...r.querySelectorAll(':scope > button:not(.mball)')];
+    const list = $('mbTagsL');
+    list.innerHTML = src.map((c, i) => {
+      const n = c.querySelector('small'), lab = [...c.childNodes].filter((x) => x !== n).map((x) => x.textContent).join('').trim();
+      return `<button type="button" class="${c.classList.contains('on') ? 'on' : ''} ${c.classList.contains('mkc') ? 'mk' : ''}" data-i="${i}"><span>${esc(lab)}</span>${n ? `<small>${esc(n.textContent)}</small>` : ''}</button>`;
+    }).join('');
+    list.onclick = (e) => {
+      const t = e.target.closest('button[data-i]'); if (!t) return;
+      m.classList.add('hidden');
+      let c = src[+t.dataset.i];
+      if (c && !c.isConnected) {                      // その間に描き直された（同期など）→ 今のタグを探す
+        const row = shelf ? $('filters') : document.querySelector(`.bmg-cats[data-rowk="${CSS.escape(r.dataset.rowk || '')}"]`);
+        const a = ['data-f', 'data-cf', 'data-mk'].find((x) => c.hasAttribute(x));
+        c = row && a ? row.querySelector(`[${a}="${CSS.escape(c.getAttribute(a))}"]`) : null;
+      }
+      if (c) c.click();
+    };
+    m.classList.remove('hidden');
   }
   let tidyF = 0;
   const tidySoon = () => { if (!tidyF) tidyF = requestAnimationFrame(() => { tidyF = 0; tidyRows(); }); };

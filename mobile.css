@@ -91,6 +91,11 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .fchip.mkd input { width: 120px; }
   .cf { font-size: 13.5px !important; padding: 6px 12px !important; min-height: 34px; display: inline-flex; align-items: center; gap: 4px; }
   .fchip small, .cf small { font-size: 12px; }
+  /* ☰ = 全部のタグ（行の左に固定。横に滑らせても隠れない） */
+  .mball { position: sticky; left: 0; z-index: 2; font-size: 17px !important; padding: 0 14px !important; justify-content: center;
+    background: var(--bg) !important; border: 0 !important; border-radius: 0 !important; color: var(--text) !important;
+    box-shadow: calc(-1 * var(--mbx) - 2px) 0 0 var(--bg), 8px 0 10px -4px var(--bg); }   /* 四角い地 = 下を流れるタグを隠す */
+  .mball::before { content: ""; position: absolute; z-index: -1; inset: 0 3px 0 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
   #mbSearch { margin: 0 0 12px; }
   #mbSearch .search { width: 100%; box-sizing: border-box; margin: 0; min-height: 42px; }
   #mbSearch .search input { width: 100%; }
@@ -107,3 +112,13 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   /* しおり: 本の名前が長いときは「…」で切って 📤 を同じ行に */
   .bmg-top .bmg-h { flex: 1 1 0; width: auto; min-width: 0; }
 }
+
+/* ☰ の小窓: 全部のタグを 2 列で（長い名前は 2 行まで折り返す） */
+.mbtags { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mbtags button { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.mbtags button span { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mbtags button small { flex: none; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+.mbtags button.on { background: var(--text); border-color: var(--text); color: var(--surface); }
+.mbtags button.on small { color: inherit; opacity: .75; }
+.mbtags button.mk { border-style: dashed; color: var(--muted); }
