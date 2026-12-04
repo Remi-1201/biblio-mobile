@@ -419,8 +419,32 @@
   const onHide = () => { clearTimeout(autoT); clearTimeout(hideT); hideT = setTimeout(pushNow, 150); };   // 150ms = reader.html が読んだ位置を保存し終わるのを待つ
   addEventListener('online', () => auto(1000));
   addEventListener('mb-changed', () => { G.chg = true; auto(4000); paint(); markCloud(); });
-  document.addEventListener('visibilitychange', () => {
+  /* 🆕 新しいバージョン: アプリに戻ってきたとき version.json を見て、変わっていたら自動で読み直す
+     （iPhone はアプリを裏に置いたままにするので、読み直さないと古いまま）。読んでいた本はそのまま開き直す */
+  async function updateIfNew() {
+    if (!self.MB_VER || !navigator.onLine) return false;
+    if ((G.authing && Date.now() - G.authing < 120000) || G.pend || G.busy || $('mbDl') || (self.speechSynthesis && speechSynthesis.speaking)) return false;
+    let v = '';
+    try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v || ''; } catch { return false; }
+    if (!v || v === self.MB_VER) return false;
+    try {                                             // GitHub のキャッシュが遅れて古いページが返ってきた → 5 分はくり返さない
+      const tr = JSON.parse(sessionStorage.getItem('mbUpd') || '{}');
+      if (tr.v === v && Date.now() - tr.t < 300000) return false;
+      sessionStorage.setItem('mbUpd', JSON.stringify({ v, t: Date.now() }));
+    } catch { /* なし */ }
+    toast(L('🆕 新しいバージョンにしています…', '🆕 Updating to the new version…'));
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 2000))]); } catch { /* なし */ }
+    let hash = '';
+    const rd = $('rd');
+    if (rd && !rd.classList.contains('hidden')) {      // 読書中 → 同じ本を開き直す（位置は保存済み）
+      try { const R = await MB.lock(MB.readLoad); const top = [...R.recent].sort((a, b) => (b.t || 0) - (a.t || 0))[0]; if (top) hash = '#' + encodeURIComponent(top.k); } catch { /* なし */ }
+    }
+    setTimeout(() => location.replace(location.pathname + hash), 500);
+    return true;
+  }
+  document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') return onHide();
+    if (await updateIfNew()) return;
     if (tokenOk()) auto(800, 'open');                // アプリを開いた → 同期
     else askWelcome();                               // Google の期限切れ → 「ようこそ」画面
   });
@@ -455,6 +479,7 @@
         <span>💻 ${L('PC のデータ', 'PC data')}</span><b>${esc(pcWhen)}</b>
         <span>⏳ ${L('未送信', 'Waiting')}</span><b>${pend}</b>
         <span>🔖 ${L('しおり', 'Bookmarks')}</span><b>${d.items.length}</b>
+        <span>📦 ${L('バージョン', 'Version')}</span><b>${esc(String(self.MB_VER || '').replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d$/, '$1/$2/$3 $4:$5'))}</b>
       </div>
       ${G.err ? `<div class="xprev" style="border-left-color:#e0453a">⚠️ ${esc(G.err)}</div>` : ''}
       ${tokenOk() && G.shelf === 'noro' ? `<div class="xprev" style="border-left-color:#e0453a">📚 ${L('ドライブの本を出す許可がありません。下のボタンでもう一度ログインして「Google ドライブのファイルの表示」に ✓ を入れてください。', 'No permission to show your Drive books. Sign in again below and tick “See and download your Google Drive files”.')}</div><button class="xb" id="mbRo">🔑 ${L('もう一度ログイン', 'Sign in again')}</button>` : ''}
