@@ -19,9 +19,10 @@
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* なし */ }
 
   /* ---------- ☁️ Google ログイン ---------- */
-  const G = { tc: null, token: null, exp: 0, ro: false, busy: false, again: false, gsiP: null, gsiNg: false, pend: null, authing: 0, chg: false };   // ro = ドライブの本を読む許可がある
-  try { const tk = JSON.parse(localStorage.getItem('gtok') || 'null'); if (tk && tk.exp > Date.now() && 'ro' in tk) { G.token = tk.token; G.exp = tk.exp; G.ro = !!tk.ro; } } catch { /* なし */ }
-  const tokenOk = () => !!G.token && G.exp > Date.now() + 60000;
+  const G = { tc: null, token: null, exp: 0, ro: false, busy: false, again: false, gsiP: null, gsiNg: false, pend: null, authing: 0, chg: false, user: undefined, tokU: undefined };   // ro = ドライブの本を読む許可がある
+  /* gtok = { token, exp, ro, u } … u = その Google ログインをした Biblio の人。ほかの人の Google は使わない（u が無いのは古い形） */
+  try { const tk = JSON.parse(localStorage.getItem('gtok') || 'null'); if (tk && tk.exp > Date.now() && 'ro' in tk) { G.token = tk.token; G.exp = tk.exp; G.ro = !!tk.ro; G.tokU = 'u' in tk ? tk.u : undefined; } } catch { /* なし */ }
+  const tokenOk = () => !!G.token && G.exp > Date.now() + 60000 && G.user !== undefined && (G.tokU === undefined || G.tokU === G.user);
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* なし */ } };
   function loadGsi() {
@@ -41,13 +42,21 @@
       callback: async (r) => {
         G.authing = 0;
         if (r.error) { if (G.pend) return welcomeDone(false); toast('☁️ ' + r.error, true); return; }
-        G.token = r.access_token; G.exp = Date.now() + (r.expires_in || 3600) * 1000; G.ro = /drive\.readonly/.test(r.scope || '');
-        lsSet('gtok', JSON.stringify({ token: G.token, exp: G.exp, ro: G.ro }));
-        if (!G.ro) toast(L('📚 ドライブの本を出すには、ログイン画面で「Google ドライブのファイルの表示」に ✓ を入れてください', '📚 To show your Drive books, tick “See and download your Google Drive files” on the sign-in screen'), true);
         const name = G.pend || (await MB.user());
+        let mail = '';
+        if (G.pendNew) {                          // 新しい人: ほかの人と同じ Google アカウントはだめ
+          tblMsg('⏳ ' + L('Google アカウントを確かめています…', 'Checking the Google account…'));
+          mail = await gMail(r.access_token);
+          const who = mail && (await mailOwner(mail, name));
+          if (who) return welcomeDone(false, { who, mail });   // このトークンは使わない（取り消すと その人の許可まで消えるので しない）
+        }
+        G.token = r.access_token; G.exp = Date.now() + (r.expires_in || 3600) * 1000; G.ro = /drive\.readonly/.test(r.scope || ''); G.tokU = name || null;
+        lsSet('gtok', JSON.stringify({ token: G.token, exp: G.exp, ro: G.ro, u: G.tokU }));
+        if (!G.ro) toast(L('📚 ドライブの本を出すには、ログイン画面で「Google ドライブのファイルの表示」に ✓ を入れてください', '📚 To show your Drive books, tick “See and download your Google Drive files” on the sign-in screen'), true);
         if (name) {
           lsSet('gEver:' + name, '1');           // 次から、期限切れのときは「ようこそ」画面で聞く
-          const hint = gapi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')        // 次のログインでアカウント選びを省く
+          if (mail) lsSet('ghint:' + name, mail);
+          const hint = mail ? Promise.resolve() : gapi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')        // 次のログインでアカウント選びを省く
             .then((a) => { if (a && a.user && a.user.emailAddress) lsSet('ghint:' + name, a.user.emailAddress); }).catch(() => {});
           if (G.pend) await Promise.race([hint, new Promise((r) => setTimeout(r, 2500))]);   // 読み直す前に覚える
         }
@@ -66,6 +75,20 @@
     if (hint) o.login_hint = hint;
     G.authing = Date.now();
     G.tc.requestAccessToken(o);
+  }
+  async function gMail(token) {        // そのトークンの Google アカウント（メール）。わからなければ ''
+    try {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+      const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + token }, signal: ac.signal });
+      clearTimeout(tm);
+      const j = await r.json();
+      return ((j.user && j.user.emailAddress) || '').toLowerCase();
+    } catch { return ''; }
+  }
+  async function mailOwner(mail, name) {   // この iPhone で、その Google アカウントを使っているほかの人
+    let users = [];
+    try { users = ((await (await fetch('/api/auth')).json()).users || []).map((x) => x.name); } catch { /* なし */ }
+    return users.find((n) => n.toLowerCase() !== String(name).toLowerCase() && (lsGet('ghint:' + n) || '').toLowerCase() === mail) || '';
   }
   function login() {
     initTc();
@@ -96,16 +119,19 @@
       return;
     }
     e.stopPropagation(); e.preventDefault();
+    if (G.pend && Date.now() - G.authing < 3000) return;   // 2 度押し → 1 回だけ
     G.pend = name; G.pendNew = isNew;
     tbl().querySelectorAll('.tbuser').forEach((b) => b.classList.toggle('on', b === t));
-    tblMsg('🔑 ' + L('Google にログインしています…', 'Signing in with Google…'));
+    tblMsg('🔑 ' + (isNew ? L(`「${name}」の Google アカウントでログインしてください（ほかの人のアカウントは使えません → 「別のアカウントを使用」）`, `Sign in with ${name}’s own Google account (not someone else’s → “Use another account”)`)
+      : L('Google にログインしています…', 'Signing in with Google…')));
     askToken(isNew ? null : name, isNew ? 'select_account' : '');   // 新しい人 → アカウントを選んでもらう
   }, true);
-  async function welcomeDone(ok) {                  // Google ログインが終わった（やめた）→ Biblio に入る
+  async function welcomeDone(ok, dup) {             // Google ログインが終わった（やめた）→ Biblio に入る
     const name = G.pend, isNew = G.pendNew; G.pend = null; G.pendNew = false;
     if (!ok && isNew) {                             // 新しい人は Google ログインが必要（本も しおりも Drive から）→ 画面に残る
       const e = tbl() && tbl().querySelector('#tblErr');
-      if (e) { e.classList.add('bad'); e.textContent = '⚠️ ' + L('Google にログインしてください（本・しおりは Google ドライブから同期します）。もう一度「✓ はじめる」をタップ', 'Please sign in with Google (books and bookmarks sync through Google Drive). Tap “✓ Start” again'); }
+      if (e && dup) { e.classList.add('bad'); e.textContent = '⚠️ ' + L(`${dup.mail} は「${dup.who}」の Google アカウントです。「${name}」には別の Google アカウントでログインしてください（「✓ はじめる」→「別のアカウントを使用」）`, `${dup.mail} is ${dup.who}’s Google account. Sign in to “${name}” with a different Google account (“✓ Start” → “Use another account”)`); }
+      else if (e) { e.classList.add('bad'); e.textContent = '⚠️ ' + L('Google にログインしてください（本・しおりは Google ドライブから同期します）。もう一度「✓ はじめる」をタップ', 'Please sign in with Google (books and bookmarks sync through Google Drive). Tap “✓ Start” again'); }
       return;
     }
     if (!ok) { try { sessionStorage.setItem('mbGSkip', '1'); } catch { /* なし */ } }   // この起動中はもう聞かない
@@ -701,9 +727,14 @@
     const rl = $('reloadBtn'); if (rl) rl.title = L('🔄 本棚を読み込み直す', '🔄 Reload the shelf');
     paint();
     if (navigator.onLine) loadGsi().then(initTc).catch(() => {});   // 先に読んでおく（タップの中ですぐログイン画面を出すため）
-    if (tokenOk()) auto(1500, 'open');               // アプリを開いた → 同期
     MB.user().then(async (u) => {
       G.user = u;
+      if (G.token && G.tokU === undefined && u) { G.tokU = u; lsSet('gtok', JSON.stringify({ token: G.token, exp: G.exp, ro: G.ro, u })); }   // 古い形 → いまの人のもの
+      if (tokenOk()) {
+        auto(1500, 'open');                          // アプリを開いた → 同期
+        if (!lsGet('ghint:' + u)) gapi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)').then((a) => { if (a && a.user && a.user.emailAddress) lsSet('ghint:' + u, a.user.emailAddress); }).catch(() => {});
+      }
+      paint();
       if (u && !lsGet('gEver:' + u) && (await stLoad()).lastSync) lsSet('gEver:' + u, '1');   // 前から Google を使っている人
     }).catch(() => {});
   }

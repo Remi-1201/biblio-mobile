@@ -289,6 +289,9 @@
   .tbset .acct { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2, #f0f3f9); margin-top: 10px; }
   .tbset .acct b { font-size: 15px; } .tbset .acct .sp { flex: 1; }
   .tbset .acct button { border: 1px solid var(--line, #dce2ec); background: var(--surface, #fff); color: inherit; border-radius: 10px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+  .tbset .tbdel { margin-top: 10px; } .tbset .tbdel .row { justify-content: flex-end; margin-top: 8px; }
+  .tbset .tbdel button { border: 1px solid var(--line, #dce2ec); background: var(--surface, #fff); color: inherit; border-radius: 10px; padding: 7px 14px; cursor: pointer; font-weight: 700; }
+  .tbset .tbdel button.del { background: #e0453a; border-color: #e0453a; color: #fff; }
   .tbset-btn .nm { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }`;
 
   function h(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -305,7 +308,10 @@
       ${first ? `<p class="hello">👋 ${L('はじめに 3 つだけ決めてください（あとから ⚙️ で変更できます）', 'Welcome! Choose these 3 things (you can change them later with ⚙️)')}</p>` : ''}
       ${u.user ? `<div class="acct">${avatar(u.user, 38)}<b>${h(u.user)}</b><span class="sp"></span>
         <button data-pw>🔑 ${u.has_pw ? L('パスワード変更', 'Change password') : L('パスワード設定', 'Set password')}</button>
-        <button data-logout>🚪 ${L('ログアウト', 'Log out')}</button></div>
+        <button data-logout>🚪 ${L('ログアウト', 'Log out')}</button>
+        ${u.can_delete ? `<button data-deluser title="${L('この人を消す', 'Delete this user')}">🗑️</button>` : ''}</div>
+        ${u.can_delete ? `<div class="sec tbdel" id="tbsDel" hidden><div class="st bad">⚠️ ${L(`「${h(u.user)}」を この端末から消します（しおり・読んだ位置・設定・Google ログイン）。本は残ります。`, `Delete “${h(u.user)}” from this device (bookmarks, reading positions, settings, Google sign-in). Books stay.`)}</div>
+          <div class="row"><button data-delno>✕ ${L('やめる', 'Cancel')}</button><button class="del" data-delyes>🗑️ ${L('消す', 'Delete')}</button></div></div>` : ''}
         <div class="sec" id="tbsPwBox" hidden><div class="row">
           ${u.has_pw ? `<input id="tbsPwOld" type="password" placeholder="${L('いまのパスワード', 'Current password')}" autocomplete="current-password">` : ''}
           <input id="tbsPwNew" type="password" placeholder="${L('新しいパスワード（空欄 = なし）', 'New password (blank = none)')}" autocomplete="new-password">
@@ -351,6 +357,10 @@
       } else if (t.hasAttribute('data-logout')) {
         await post('/api/auth/logout').catch(() => {});
         location.reload();
+      } else if (t.hasAttribute('data-deluser') || t.hasAttribute('data-delno')) {
+        $('tbsDel').hidden = !$('tbsDel').hidden || t.hasAttribute('data-delno');
+      } else if (t.hasAttribute('data-delyes')) {
+        try { await post('/api/auth/delete'); location.reload(); } catch (e) { $('tbsDel').querySelector('.st').textContent = '⚠️ ' + e.message; }
       } else if (t.hasAttribute('data-pw')) {
         $('tbsPwBox').hidden = !$('tbsPwBox').hidden;
       } else if (t.hasAttribute('data-pwsave')) {

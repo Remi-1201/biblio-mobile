@@ -33,12 +33,29 @@
     try {
       if (!u || !navigator.onLine || !localStorage.getItem('gEver:' + u) || sessionStorage.getItem('mbGSkip')) return false;
       const t = JSON.parse(localStorage.getItem('gtok') || 'null');
-      return !(t && t.exp > Date.now() + 60000);
+      return !(t && t.exp > Date.now() + 60000 && (!('u' in t) || t.u === u));   // ほかの人の Google は使わない
     } catch { return false; }
   }
   async function authGet() {
     const u = await user();
     return { user: gNeed(u) ? null : u, users: ((await kvGet('users')) || []).map((n) => ({ name: n, has_pw: false, icon: '' })), root: 'iPhone', root_ok: true, users_dir: 'iPhone' };
+  }
+  /* 🗑️ いまの人を iPhone から消す（その人の しおり・読んだ位置・設定・Google の記憶）。
+     本（EPUB）はみんなで使うので残す。Google ドライブの Biblio-sync/<名前>/ も残す（同じ名前で作り直せば戻る） */
+  async function authDelete() {
+    const u = await user(); if (!u) throw new Error('ログインしてください');
+    await lock(async () => {
+      await kvPut('users', ((await kvGet('users')) || []).filter((n) => n !== u));
+      const keys = await MDB.req('kv', 'readonly', (o) => o.getAllKeys());
+      for (const k of keys) if (typeof k === 'string' && k.indexOf(':') > 0 && k.slice(k.indexOf(':') + 1) === u) await MDB.del('kv', k);
+      await kvPut('user', null); USER = null;
+    });
+    try {
+      for (const k of ['gEver:', 'ghint:', 'shClean:']) localStorage.removeItem(k + u);
+      const t = JSON.parse(localStorage.getItem('gtok') || 'null');
+      if (t && (!('u' in t) || t.u === u)) localStorage.removeItem('gtok');
+    } catch { /* なし */ }
+    return { ok: true, deleted: u };
   }
   async function authLogin(b) {
     const name = clean(b.name);
@@ -54,7 +71,7 @@
     const u = await user(), s = await settings();
     return { user: u, settings: { ui_lang: s.ui_lang || '', library_dir: '', bookmark_dir: '' }, first_run: false,
       effective: { library_dir: 'iPhone', library_ok: true, bookmark_dir: '📱 iPhone › MyBookmarks' },
-      defaults: { library_dir: 'iPhone', bookmark_dir: 'MyBookmarks' }, file: 'iPhone', has_pw: false };
+      defaults: { library_dir: 'iPhone', bookmark_dir: 'MyBookmarks' }, file: 'iPhone', has_pw: false, can_delete: !!u };
   }
   async function userSave(b) {
     const key = await uk('settings'), s = (await kvGet(key)) || {};
@@ -711,6 +728,7 @@
       case '/api/pick': return pick(b);
       case '/api/auth': return authGet();
       case '/api/auth/login': return authLogin(b);
+      case '/api/auth/delete': return authDelete();
       case '/api/auth/logout': return kvPut('user', null).then(() => { USER = null; return { ok: true }; });
       case '/api/auth/password': return NA();
       case '/api/user': return post ? userSave(b) : userGet();
