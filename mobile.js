@@ -1,6 +1,6 @@
 /* Biblio iPhone 版 — PC の読書室（reader.html）に足す iPhone だけの部分
    ① ☁️ Google Drive 同期（Biblio-sync/<名前>/mobile.json ← iPhone / pc.json ← PC）
-   ② 指で文字を選んだとき、PC と同じ 🔊 読み上げバーを出す
+   ② 指で文字を選んだとき、PC と同じ 🔖 しおりバーを出す（🔊 読み上げは iPhone では出さない → mobile.css）
    ③ ⬇️ ダウンロード → iPhone の「共有 / ファイルに保存」 */
 (() => {
   'use strict';
@@ -521,7 +521,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 
-  /* ---------- 👆 指で選んだ文字 → PC と同じ 🔊 バー（PC は mouseup で出す） ---------- */
+  /* ---------- 👆 指で選んだ文字 → PC と同じ 🔖 バー（PC は mouseup で出す。iPhone では画面の下に固定） ---------- */
   function hookSel(doc) {
     if (!doc || doc.__mbSel) return; doc.__mbSel = true;
     let t = null;

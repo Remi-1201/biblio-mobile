@@ -16,6 +16,14 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 #appTabs, .top .ttl .sub, #liveSec, #inSec, #jobs, #bmShare, [data-share], [data-folder], .xdir, .bmp-f, #bmGrip,
 .tbset .sec:has(#tbsLib), .tbset .sec:has(#tbsBm), .tbset .sec:has(#tblPw), .tbset [data-pw], #tbsPwBox { display: none !important; }
 
+/* 🔖 文字を選んだときのバー: iPhone の「コピー / 調べる…」メニューは選んだ文字の上に出る → かぶらないよう画面の下に固定。
+   🔊 読み上げは iPhone ではうまく動かない（消音モード・ホーム画面アプリの制限）ので出さない。しおりだけ */
+.ttsbar { left: 50% !important; top: auto !important; bottom: calc(66px + env(safe-area-inset-bottom)) !important; transform: translateX(-50%);
+  padding: 6px !important; border-radius: 16px !important; max-width: calc(100vw - 24px); }
+.ttsbar [data-t="read"], .ttsbar [data-t="stop"], .ttsbar [data-t="pause"], .ttsbar [data-t="rate"], .ttsbar [data-t="voice"], .ttsbar .vn { display: none !important; }
+.ttsbar:not(:has(.bm)) { display: none !important; }
+.ttsbar button.bm { font-size: 17px !important; padding: 11px 26px !important; border-radius: 12px !important; }
+
 /* ☁️ 同期ボタン */
 .mbsync { position: relative; }
 .mbsync i { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #b9bccb; box-shadow: 0 0 0 2px var(--surface, #fff); }
@@ -56,6 +64,5 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmp { width: 100vw !important; }
   .xm { padding: 10px; align-items: end; }
   .xs { width: 100% !important; border-radius: 18px 18px 14px 14px !important; }
-  .ttsbar { max-width: calc(100vw - 16px); }
   .hero { gap: 12px !important; }
 }
