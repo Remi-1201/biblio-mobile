@@ -392,6 +392,8 @@
     const fn = ((await kvGet('fnof')) || {})[String(k).slice(5)] || '';
     const can = (info.can || {})[fn];
     const users = (Array.isArray(info.users) ? info.users : []).map((u) => { const why = can ? can[u.name] : ''; return { name: u.name, icon: u.icon || '', ok: !why, why: why || '' }; });
+    const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+    if (fn) for (const u of users) { const em = cs.filter((c) => same(c.name, u.name)).map((c) => c.email); if (em.length) u.sub = '📱 + ' + em.join(', '); }   // 同じ名前の 📧 相手 → その人の iPhone にも
     for (const c of cs) users.push({ id: 'mail:' + c.email, name: c.name || c.email, sub: c.email, icon: '📧', ok: !!fn, why: fn ? '' : L('この本は送れません', 'This book cannot be sent'), rm: true });
     return { users, addable: true,
       note: users.length ? '' : L('📧 相手の Gmail（Biblio の ☁️ でログインしているアドレス）を下に入れてください', '📧 Add the other person’s Gmail (the address they use for ☁️ in Biblio) below') };
@@ -411,6 +413,7 @@
       const cs = (await kvGet(await uk('contacts'))) || [];
       const mails = to.filter((x) => x.startsWith('mail:')).map((x) => x.slice(5).toLowerCase()).filter((e) => cs.some((c) => c.email === e));
       const pcTo = to.filter((x) => !x.startsWith('mail:'));
+      for (const n of pcTo) for (const c of cs) if (clean(c.name).toLowerCase() === n.toLowerCase() && !mails.includes(c.email)) mails.push(c.email);   // PC のユーザーと同じ名前の 📧 相手 → その人の iPhone にも
       if (!mails.length && !pcTo.length) throw new Error('送る相手を選んでください');
       if (mails.length) {
         const key = await uk('mailq'), q = (await kvGet(key)) || [];
@@ -423,7 +426,8 @@
         await kvPut(key, ob.slice(-50));
       }
       changed('share');
-      return { sent: pcTo.concat(mails.map((e) => (cs.find((c) => c.email === e) || {}).name || e)), count: items.length, queued: 'drive' };
+      const lc = new Set(pcTo.map((n) => n.toLowerCase()));
+      return { sent: pcTo.concat(mails.map((e) => (cs.find((c) => c.email === e) || {}).name || e).filter((n) => !lc.has(n.toLowerCase()))), count: items.length, queued: 'drive' };
     });
   }
   /* 📥 届いたしおり（mobile.js が「共有アイテム」から kv 'inbox:<名前>' に入れる） */
