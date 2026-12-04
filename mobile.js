@@ -76,9 +76,17 @@
   /* ---------- 👤「ようこそ」画面: 名前をタップ → そのまま Google ログイン ---------- */
   const tbl = () => document.querySelector('.tblogin');
   function tblMsg(txt) { const e = tbl() && tbl().querySelector('#tblErr'); if (e) { e.classList.remove('bad'); e.textContent = txt; } }
+  const nameOk = (s) => s && s.length <= 32 && !/[\\/:*?"<>|\x00-\x1f]/.test(s) && !/^[._]/.test(s) && !s.endsWith('.');   // backend.js authLogin と同じ
   document.addEventListener('click', (e) => {      // i18n.js のログイン処理より先に受け取る（capture）
-    const t = e.target.closest && e.target.closest('.tblogin [data-user]');
+    const t = e.target.closest && e.target.closest('.tblogin [data-user], .tblogin [data-create]');
     if (!t || !navigator.onLine) return;            // オフライン → いつもどおり（本は読める）
+    let name = t.dataset.user, isNew = false;
+    if (t.hasAttribute('data-create')) {           // ＋ 新しい人 → 「はじめる」で、すぐ Google ログイン → 同期
+      const inp = tbl().querySelector('#tblName');
+      name = String(inp ? inp.value : '').split(/\s+/).filter(Boolean).join(' ');
+      if (!nameOk(name)) return;                    // 名前がだめ → i18n.js がいつものエラーを出す
+      isNew = true;
+    }
     initTc();
     if (!G.tc) {
       if (G.gsiNg) { try { sessionStorage.setItem('mbGSkip', '1'); } catch { /* なし */ } return; }   // Google に届かない → いつもどおり入る
@@ -88,13 +96,18 @@
       return;
     }
     e.stopPropagation(); e.preventDefault();
-    G.pend = t.dataset.user;
+    G.pend = name; G.pendNew = isNew;
     tbl().querySelectorAll('.tbuser').forEach((b) => b.classList.toggle('on', b === t));
     tblMsg('🔑 ' + L('Google にログインしています…', 'Signing in with Google…'));
-    askToken(G.pend);
+    askToken(isNew ? null : name, isNew ? 'select_account' : '');   // 新しい人 → アカウントを選んでもらう
   }, true);
   async function welcomeDone(ok) {                  // Google ログインが終わった（やめた）→ Biblio に入る
-    const name = G.pend; G.pend = null;
+    const name = G.pend, isNew = G.pendNew; G.pend = null; G.pendNew = false;
+    if (!ok && isNew) {                             // 新しい人は Google ログインが必要（本も しおりも Drive から）→ 画面に残る
+      const e = tbl() && tbl().querySelector('#tblErr');
+      if (e) { e.classList.add('bad'); e.textContent = '⚠️ ' + L('Google にログインしてください（本・しおりは Google ドライブから同期します）。もう一度「✓ はじめる」をタップ', 'Please sign in with Google (books and bookmarks sync through Google Drive). Tap “✓ Start” again'); }
+      return;
+    }
     if (!ok) { try { sessionStorage.setItem('mbGSkip', '1'); } catch { /* なし */ } }   // この起動中はもう聞かない
     const same = self.TB_I18N && TB_I18N.user === name;   // アプリに戻ってきただけ（同じ人）→ 画面はそのまま
     try { await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); } catch { /* なし */ }
