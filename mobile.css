@@ -71,3 +71,39 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 .inb { flex-wrap: wrap; }
 .inb .t { flex: 1 1 calc(100% - 60px); }
 .inb .b { width: 100%; justify-content: flex-end; }
+
+/* 🏷️ タグ（本棚のフォルダ・しおりの分類）: 何段にも折り返すと散らかる → 1 行で横にスクロール（iPhone の普通の形）。
+   行は画面の端まで伸ばす（端で切れて見える = 横に続きがある合図）。選んでいるタグは見える所へ（mobile.js）。
+   🔎 書名で探す は mobile.js がタグの行の上に出す */
+@media (max-width: 760px) {
+  main { --mbx: 20px; padding-left: calc(var(--mbx) + env(safe-area-inset-left)) !important; padding-right: calc(var(--mbx) + env(safe-area-inset-right)) !important; }
+  .filters, #bmShelfCats, .bmg-cats, .bmrow {
+    flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    position: relative; margin-left: calc(-1 * var(--mbx)) !important; margin-right: calc(-1 * var(--mbx)) !important;
+    padding-left: var(--mbx) !important; padding-right: var(--mbx) !important; scroll-padding-inline: var(--mbx); }
+  .filters::-webkit-scrollbar, #bmShelfCats::-webkit-scrollbar, .bmg-cats::-webkit-scrollbar, .bmrow::-webkit-scrollbar { display: none; }
+  .filters > *, #bmShelfCats > *, .bmg-cats > *, .bmrow > * { flex: none; }
+  .filters::after, #bmShelfCats::after, .bmg-cats::after { content: ""; flex: 0 0 1px; }   /* 右端の余白が消えないように */
+  .filters { gap: 8px !important; padding-top: 2px !important; padding-bottom: 4px !important; margin-bottom: 18px !important; }
+  .bmg-cats, #bmShelfCats { gap: 6px !important; padding-top: 2px !important; padding-bottom: 4px !important; }
+  .bmg-top .bmg-cats { flex: 0 0 calc(100% + 2 * var(--mbx)); margin-top: 2px; }
+  .fchip { font-size: 14px !important; padding: 6px 14px !important; min-height: 36px !important; display: inline-flex; align-items: center; gap: 5px; }
+  .fchip.mkd input { width: 120px; }
+  .cf { font-size: 13.5px !important; padding: 6px 12px !important; min-height: 34px; display: inline-flex; align-items: center; gap: 4px; }
+  .fchip small, .cf small { font-size: 12px; }
+  #mbSearch { margin: 0 0 12px; }
+  #mbSearch .search { width: 100%; box-sizing: border-box; margin: 0; min-height: 42px; }
+  #mbSearch .search input { width: 100%; }
+
+  /* 見出し: 少し小さく。しおりの 🗂️ 分類 / 📤 送る / 📗 EPUB は 2 行目に 1 列で並べる */
+  .sec-h h2 { font-size: 22px !important; } .sec-h .e { font-size: 24px !important; }
+  .sec-h { row-gap: 10px !important; }
+  #bmCount { flex: 1 1 auto; }
+  #bmSec .sec-h::before { content: "" !important; order: 1; flex: 0 0 100%; height: 0; margin: -5px 0; }   /* ここで改行 → ボタンは 2 行目 */
+  #bmSec .sec-h { column-gap: 8px !important; }
+  #bmSec .sec-h .xb { order: 2; flex: 3 1 0; min-width: 0; margin-left: 0 !important; min-height: 38px; padding: 6px 6px; font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bmShareAll { flex-grow: 2 !important; } #bmExpAll { flex-grow: 4 !important; }   /* 文字の長さに合わせた幅（1 行に 3 つ） */
+  /* しおり: 本の名前が長いときは「…」で切って 📤 を同じ行に */
+  .bmg-top .bmg-h { flex: 1 1 0; width: auto; min-width: 0; }
+}

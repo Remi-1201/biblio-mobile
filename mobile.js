@@ -755,6 +755,36 @@
     if (f && f.tagName === 'IFRAME') { try { hookSel(f.contentDocument); } catch { /* なし */ } }
   }, true);
 
+  /* ---------- 🏷️ タグの行（1 行で横にスクロール → mobile.css）: 描き直されても横の位置を保ち、選んでいるタグが見えるように ----------
+     🔎 書名で探す は本棚のタグの行の中にある → 行の上に出す（横スクロールの奥に隠れないように） */
+  const ROWS = '#filters, #bmShelfCats, .bmg-cats';
+  const rowKey = (r) => r.id || 'k:' + (r.dataset.rowk || '');
+  const rowX = new Map();
+  document.addEventListener('scroll', (e) => { const r = e.target; if (r.matches && r.matches(ROWS)) rowX.set(rowKey(r), r.scrollLeft); }, true);
+  function tidyRows() {
+    const f = $('filters'), s = f && f.querySelector(':scope > .search');
+    if (s) {
+      let box = $('mbSearch');
+      if (!box) { box = document.createElement('div'); box.id = 'mbSearch'; f.before(box); }
+      const old = box.querySelector('.search'), focused = old && old.contains(document.activeElement);
+      box.replaceChildren(s);
+      if (focused) { const q = s.querySelector('input'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+    }
+    document.querySelectorAll(ROWS).forEach((r) => {
+      if (r.scrollWidth <= r.clientWidth + 1) return;
+      const k = rowKey(r);
+      if (rowX.has(k) && Math.abs(r.scrollLeft - rowX.get(k)) > 1) r.scrollLeft = rowX.get(k);   // 描き直し前の位置に戻す
+      const on = r.querySelector(':scope > .on'); if (!on) return;
+      const pad = 20, a = on.offsetLeft, z = a + on.offsetWidth;                                   // 選んでいるタグが隠れていたら真ん中へ
+      if (a < r.scrollLeft + pad || z > r.scrollLeft + r.clientWidth - pad) r.scrollLeft = a - (r.clientWidth - on.offsetWidth) / 2;
+      rowX.set(k, r.scrollLeft);
+    });
+  }
+  let tidyF = 0;
+  const tidySoon = () => { if (!tidyF) tidyF = requestAnimationFrame(() => { tidyF = 0; tidyRows(); }); };
+  const hookRows = () => { const m = $('lib'); if (!m || m.__mbRows) return; m.__mbRows = true; new MutationObserver(tidySoon).observe(m, { childList: true, subtree: true }); tidySoon(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookRows); else hookRows();
+
   /* ---------- ⬇️ ダウンロード → 共有シート / ファイルに保存 ---------- */
   function saveFile(blob, name) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';
