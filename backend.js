@@ -27,8 +27,18 @@
   const user = async () => (USER === undefined ? (USER = (await kvGet('user')) || null) : USER);
   const uk = async (name) => { const u = await user(); if (!u) throw new Error('ログインしてください'); return name + ':' + u; };
   const NAME_BAD = /[\\/:*?"<>|\x00-\x1f]/;
+  /* Google の期限が切れていたら「ようこそ」画面を先に出す（名前をタップ → mobile.js が Google ログイン）。
+     オフライン・Google を使ったことのない人・この起動中に Google をやめた人（mbGSkip）は出さない */
+  function gNeed(u) {
+    try {
+      if (!u || !navigator.onLine || !localStorage.getItem('gEver:' + u) || sessionStorage.getItem('mbGSkip')) return false;
+      const t = JSON.parse(localStorage.getItem('gtok') || 'null');
+      return !(t && t.exp > Date.now() + 60000);
+    } catch { return false; }
+  }
   async function authGet() {
-    return { user: await user(), users: ((await kvGet('users')) || []).map((n) => ({ name: n, has_pw: false, icon: '' })), root: 'iPhone', root_ok: true, users_dir: 'iPhone' };
+    const u = await user();
+    return { user: gNeed(u) ? null : u, users: ((await kvGet('users')) || []).map((n) => ({ name: n, has_pw: false, icon: '' })), root: 'iPhone', root_ok: true, users_dir: 'iPhone' };
   }
   async function authLogin(b) {
     const name = clean(b.name);

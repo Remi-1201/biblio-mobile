@@ -19,15 +19,17 @@
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* なし */ }
 
   /* ---------- ☁️ Google ログイン ---------- */
-  const G = { tc: null, token: null, exp: 0, ro: false, busy: false, again: false, gsiP: null };   // ro = ドライブの本を読む許可がある
+  const G = { tc: null, token: null, exp: 0, ro: false, busy: false, again: false, gsiP: null, gsiNg: false, pend: null, authing: 0, chg: false };   // ro = ドライブの本を読む許可がある
   try { const tk = JSON.parse(localStorage.getItem('gtok') || 'null'); if (tk && tk.exp > Date.now() && 'ro' in tk) { G.token = tk.token; G.exp = tk.exp; G.ro = !!tk.ro; } } catch { /* なし */ }
   const tokenOk = () => !!G.token && G.exp > Date.now() + 60000;
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* なし */ } };
   function loadGsi() {
     if (self.google && google.accounts) return Promise.resolve();
     if (G.gsiP) return G.gsiP;
     G.gsiP = new Promise((res, rej) => {
       const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = res; s.onerror = () => { G.gsiP = null; rej(new Error('offline')); };
+      s.onload = () => { G.gsiNg = false; res(); }; s.onerror = () => { G.gsiP = null; G.gsiNg = true; rej(new Error('offline')); };
       document.head.appendChild(s);
     });
     return G.gsiP;
@@ -36,20 +38,82 @@
     if (G.tc || !(self.google && google.accounts)) return;
     G.tc = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID, scope: SCOPE,
-      callback: (r) => {
-        if (r.error) { toast('☁️ ' + r.error, true); return; }
+      callback: async (r) => {
+        G.authing = 0;
+        if (r.error) { if (G.pend) return welcomeDone(false); toast('☁️ ' + r.error, true); return; }
         G.token = r.access_token; G.exp = Date.now() + (r.expires_in || 3600) * 1000; G.ro = /drive\.readonly/.test(r.scope || '');
-        try { localStorage.setItem('gtok', JSON.stringify({ token: G.token, exp: G.exp, ro: G.ro })); } catch { /* なし */ }
+        lsSet('gtok', JSON.stringify({ token: G.token, exp: G.exp, ro: G.ro }));
         if (!G.ro) toast(L('📚 ドライブの本を出すには、ログイン画面で「Google ドライブのファイルの表示」に ✓ を入れてください', '📚 To show your Drive books, tick “See and download your Google Drive files” on the sign-in screen'), true);
+        const name = G.pend || (await MB.user());
+        if (name) {
+          lsSet('gEver:' + name, '1');           // 次から、期限切れのときは「ようこそ」画面で聞く
+          const hint = gapi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')        // 次のログインでアカウント選びを省く
+            .then((a) => { if (a && a.user && a.user.emailAddress) lsSet('ghint:' + name, a.user.emailAddress); }).catch(() => {});
+          if (G.pend) await Promise.race([hint, new Promise((r) => setTimeout(r, 2500))]);   // 読み直す前に覚える
+        }
+        if (G.pend) return welcomeDone(true);
         syncNow(true);
       },
-      error_callback: (e) => toast('☁️ ' + L('ログインできませんでした', 'Sign-in failed') + (e && e.type ? ': ' + e.type : ''), true),
+      error_callback: (e) => {
+        G.authing = 0;
+        if (G.pend) return welcomeDone(false);
+        toast('☁️ ' + L('ログインできませんでした', 'Sign-in failed') + (e && e.type ? ': ' + e.type : ''), true);
+      },
     });
   }
-  function login() {   // ⚠️ タップの中で呼ぶ（Safari のポップアップ制限）
+  function askToken(name, prompt) {   // ⚠️ タップの中で呼ぶ（Safari のポップアップ制限）
+    const o = { prompt: prompt || '' }, hint = name && lsGet('ghint:' + name);
+    if (hint) o.login_hint = hint;
+    G.authing = Date.now();
+    G.tc.requestAccessToken(o);
+  }
+  function login() {
     initTc();
     if (!G.tc) { toast(L('📴 オフラインです', '📴 Offline'), true); loadGsi().then(initTc).catch(() => {}); return; }
-    G.tc.requestAccessToken({ prompt: '' });
+    askToken(G.user || null);
+  }
+
+  /* ---------- 👤「ようこそ」画面: 名前をタップ → そのまま Google ログイン ---------- */
+  const tbl = () => document.querySelector('.tblogin');
+  function tblMsg(txt) { const e = tbl() && tbl().querySelector('#tblErr'); if (e) { e.classList.remove('bad'); e.textContent = txt; } }
+  document.addEventListener('click', (e) => {      // i18n.js のログイン処理より先に受け取る（capture）
+    const t = e.target.closest && e.target.closest('.tblogin [data-user]');
+    if (!t || !navigator.onLine) return;            // オフライン → いつもどおり（本は読める）
+    initTc();
+    if (!G.tc) {
+      if (G.gsiNg) { try { sessionStorage.setItem('mbGSkip', '1'); } catch { /* なし */ } return; }   // Google に届かない → いつもどおり入る
+      e.stopPropagation(); e.preventDefault();
+      tblMsg('⏳ ' + L('Google を準備しています… もう一度タップしてください', 'Getting Google ready… please tap again'));
+      loadGsi().then(initTc).catch(() => {});
+      return;
+    }
+    e.stopPropagation(); e.preventDefault();
+    G.pend = t.dataset.user;
+    tbl().querySelectorAll('.tbuser').forEach((b) => b.classList.toggle('on', b === t));
+    tblMsg('🔑 ' + L('Google にログインしています…', 'Signing in with Google…'));
+    askToken(G.pend);
+  }, true);
+  async function welcomeDone(ok) {                  // Google ログインが終わった（やめた）→ Biblio に入る
+    const name = G.pend; G.pend = null;
+    if (!ok) { try { sessionStorage.setItem('mbGSkip', '1'); } catch { /* なし */ } }   // この起動中はもう聞かない
+    const same = self.TB_I18N && TB_I18N.user === name;   // アプリに戻ってきただけ（同じ人）→ 画面はそのまま
+    try { await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); } catch { /* なし */ }
+    if (!same) { location.reload(); return; }
+    if (tbl()) tbl().remove();
+    paint();
+    if (ok) syncNow('open');
+    else toast(L('☁️ Google にログインしていません（同期はあとで ☁️ から）', '☁️ Not signed in with Google (sync later with ☁️)'));
+  }
+  async function askWelcome() {                     // アプリに戻ってきたとき Google の期限が切れていた → 「ようこそ」画面
+    if (tbl() || tokenOk() || !navigator.onLine || (G.authing && Date.now() - G.authing < 120000)) return;
+    if (!(self.TB_I18N && TB_I18N.openLogin)) return;
+    const u = await MB.user();
+    if (!u || !lsGet('gEver:' + u)) return;
+    try { sessionStorage.removeItem('mbGSkip'); } catch { /* なし */ }
+    const a = await (await fetch('/api/auth')).json().catch(() => ({}));
+    if (a.user !== null || !Array.isArray(a.users) || tbl()) return;
+    TB_I18N.openLogin(a);
+    loadGsi().then(initTc).catch(() => {});
   }
 
   /* ---------- Drive API ---------- */
@@ -75,11 +139,11 @@
     const body = { name, mimeType: 'application/vnd.google-apps.folder' }; if (parent) body.parents = [parent];
     return (await gapi(`${DRV}?fields=id`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).id;
   }
-  async function dWrite(name, parent, obj, id) {
+  async function dWrite(name, parent, obj, id, keep) {   // keep = アプリを閉じる途中でも送り切る（keepalive は 64KB まで）
     const b = 'bibliob' + MB.hex(8), meta = id ? {} : { name, parents: [parent], mimeType: 'application/json' };
     const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(obj)}\r\n--${b}--`;
     const url = id ? `https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=multipart&fields=id` : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
-    return (await gapi(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).id;
+    return (await gapi(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body, keepalive: !!keep && body.length < 60000 })).id;
   }
   const dRead = (id) => gapi(`${DRV}/${id}?alt=media`);
 
@@ -300,7 +364,8 @@
     return out;
   }
 
-  async function syncNow(manual) {
+  async function syncNow(mode) {     // true = ☁️ のボタン / 'open' = アプリを開いたとき / false = 裏で
+    const manual = mode === true;
     if (G.busy) { G.again = true; return; }
     const user = await MB.user();
     if (!user) return;
@@ -317,10 +382,11 @@
       }
       if (typeof P === 'string') { try { P = JSON.parse(P || '{}'); } catch { P = {}; } }
       let changed = await mergePc(P);
-      await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob);
+      G.chg = false;
+      try { await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob); } catch (e) { G.chg = true; throw e; }
       await MB.lock(async () => { const s = await stLoad(); s.lastSync = Date.now(); s.pcAt = (P && P.at) || s.pcAt || 0; await stSave(s); });
       try { if (await syncShelf(P, manual)) changed = true; } catch (e) { if (manual) toast('📚 ' + e.message, true); }
-      if (manual) toast(L('☁️ 同期しました', '☁️ Synced'));
+      if (manual || mode === 'open') toast(L('☁️ 同期しました', '☁️ Synced'));
       if (changed && self.MB_refresh) self.MB_refresh();
       G.err = '';
     } catch (e) {
@@ -332,11 +398,33 @@
       if (G.again) { G.again = false; auto(1500); }
     }
   }
-  let autoT = null;
-  function auto(ms) { clearTimeout(autoT); autoT = setTimeout(() => { if (tokenOk() && navigator.onLine && document.visibilityState === 'visible') syncNow(false); }, ms); }
+  let autoT = null, autoMode = false;
+  function auto(ms, mode) {
+    if (mode) autoMode = mode;
+    clearTimeout(autoT);
+    autoT = setTimeout(() => { const m = autoMode; autoMode = false; if (tokenOk() && navigator.onLine && document.visibilityState === 'visible') syncNow(m); }, ms);
+  }
+  /* アプリを閉じる（ホームに戻る・別のアプリへ）→ まだ送っていない しおり・読んだ位置をすぐ Drive へ */
+  async function pushNow() {
+    if (!G.chg || G.busy || !tokenOk() || !navigator.onLine) return;
+    const user = await MB.user(); if (!user) return;
+    const D = (await stLoad()).drive; if (!D.mob || !D.dir) return;
+    G.chg = false;
+    try {
+      await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob, true);
+      await MB.lock(async () => { const s = await stLoad(); s.lastSync = Date.now(); await stSave(s); });
+    } catch { G.chg = true; }
+  }
+  let hideT = null;
+  const onHide = () => { clearTimeout(autoT); clearTimeout(hideT); hideT = setTimeout(pushNow, 150); };   // 150ms = reader.html が読んだ位置を保存し終わるのを待つ
   addEventListener('online', () => auto(1000));
-  addEventListener('mb-changed', () => { auto(4000); paint(); markCloud(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') auto(800); });
+  addEventListener('mb-changed', () => { G.chg = true; auto(4000); paint(); markCloud(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') return onHide();
+    if (tokenOk()) auto(800, 'open');                // アプリを開いた → 同期
+    else askWelcome();                               // Google の期限切れ → 「ようこそ」画面
+  });
+  addEventListener('pagehide', onHide);
   setInterval(() => auto(0), 60000);
 
   /* ---------- ☁️ ボタンと画面（PC の設定画面と同じ部品 .xm / .xs） ---------- */
@@ -375,7 +463,7 @@
     'Bookmarks, categories and reading positions sync with the PC through Google Drive (they reach Drive even when the PC is off).<br>📚 The shelf shows the same books as the PC. Tap a ☁️ book to download it to the iPhone; after that it reads offline.')}</div>
       <button class="xb" id="mbExp">${L('💾 しおりをファイルに保存', '💾 Save bookmarks to a file')}</button>`;
     $('mbGo').onclick = () => { if (tokenOk()) syncNow(true); else login(); };
-    if ($('mbRo')) $('mbRo').onclick = () => { initTc(); if (G.tc) G.tc.requestAccessToken({ prompt: 'consent' }); };
+    if ($('mbRo')) $('mbRo').onclick = () => { initTc(); if (G.tc) askToken(G.user, 'consent'); };
     $('mbExp').onclick = async () => {
       const rd = await MB.lock(MB.readLoad);
       saveFile(new Blob([JSON.stringify({ items: d.items, cats: d.cats, reading: rd }, null, 1)], { type: 'application/json' }), `biblio-bookmarks-${new Date().toISOString().slice(0, 10)}.json`);
@@ -399,7 +487,12 @@
     };
     const rl = $('reloadBtn'); if (rl) rl.title = L('🔄 本棚を読み込み直す', '🔄 Reload the shelf');
     paint();
-    if (tokenOk()) { loadGsi().then(initTc).catch(() => {}); auto(1500); }
+    if (navigator.onLine) loadGsi().then(initTc).catch(() => {});   // 先に読んでおく（タップの中ですぐログイン画面を出すため）
+    if (tokenOk()) auto(1500, 'open');               // アプリを開いた → 同期
+    MB.user().then(async (u) => {
+      G.user = u;
+      if (u && !lsGet('gEver:' + u) && (await stLoad()).lastSync) lsSet('gEver:' + u, '1');   // 前から Google を使っている人
+    }).catch(() => {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 

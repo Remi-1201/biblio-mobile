@@ -14,7 +14,7 @@
   const qLang = new URLSearchParams(location.search).get('lang');      // ?lang=en / ?lang=ja = このページだけ一時的に切り替え
   if (qLang === 'en' || qLang === 'ja') lang = qLang;
 
-  const I = window.TB_I18N = { lang, dict: null, t: (s) => s, setLang, openSettings };
+  const I = window.TB_I18N = { lang, dict: null, t: (s) => s, setLang, openSettings, openLogin };   // openLogin: iPhone 版が Google の期限切れで使う
   document.documentElement.lang = lang;
 
   // ---------------- 翻訳 ----------------
