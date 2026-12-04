@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261204-095553';</script>
+<script>window.MB_VER = '20261204-101658';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261204-095553"></script>
-<script src="backend.js?v=20261204-095553"></script>
-<script src="i18n.js?v=20261204-095553"></script>
+<script src="shared.js?v=20261204-101658"></script>
+<script src="backend.js?v=20261204-101658"></script>
+<script src="i18n.js?v=20261204-101658"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -268,6 +268,20 @@ body.bmdrag iframe { pointer-events: none; }
 .bmc:hover .del, .bmc:focus-within .del { opacity: 1; }
 .bmc .del:hover { background: var(--err); border-color: var(--err); }
 @media (hover: none) { .bmc .del { opacity: .85; } }
+.bmc .shr { position: absolute; top: 6px; right: 38px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
+.bmc:hover .shr, .bmc:focus-within .shr { opacity: 1; }
+.bmc .shr:hover { background: var(--accent); border-color: var(--accent); }
+@media (hover: none) { .bmc .shr { opacity: .85; } }
+.bmc .t small:first-of-type { padding-right: 60px !important; }
+.bmc .t > .cc:first-child { max-width: calc(100% - 64px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.xb.bmg-sh { padding: 3px 10px; font-size: 13px; border-radius: 8px; }
+/* 📤 送る: 本を選ぶ（ホームの「📤 送る」で本が 2 冊以上のとき） */
+.shbks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.shbk { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 3px 10px 3px 4px; cursor: pointer; font: inherit; font-size: 12px; color: var(--text); }
+.shbk .mc { width: 16px; height: 22px; flex: none; border-radius: 2px 4px 4px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.shbk .mc img { width: 100%; height: 100%; object-fit: cover; }
+.shbk span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shbk.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-weight: 700; }
 .toast.undo { display: flex; align-items: center; gap: 12px; }
 .toast.undo span { flex: 1; }
 .toast.undo button { border: 0; border-radius: 8px; padding: 5px 11px; font: inherit; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; }
@@ -537,8 +551,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261204-095553">
-<link rel="stylesheet" href="mobile.css?v=20261204-095553">
+<link rel="stylesheet" href="theme.css?v=20261204-101658">
+<link rel="stylesheet" href="mobile.css?v=20261204-101658">
 </head>
 <body>
 <header class="top">
@@ -569,7 +583,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     <div id="heroBox"></div>
   </section>
   <section id="bmSec" class="hidden">
-    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
+    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -1607,11 +1621,12 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       return `<div class="bmg">
         <div class="bmg-top"><div class="bmg-h" data-bmbook="${esc(g.k)}" title="${esc(g.title)}"><span class="mc" style="${grad(g.title)}"><img src="${bmCover(g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
           <b translate="no">${esc(g.title)}</b><span class="n">🔖 ${g.items.length}</span></div>
+          <button class="xb bmg-sh" data-bmshare="${esc(g.k)}" title="この本のしおりをほかの人に送る">📤</button>
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
           <span class="t">${ccHtml(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
             ${m.snip && !m.page ? `<q translate="no">${esc(m.snip)}</q>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
-          <button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}</div></div>`;
+          <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}</div></div>`;
     }).join('');
     limitRows('bm');
   }
@@ -1638,6 +1653,10 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('bmRow').onclick = (e) => {
     const d = e.target.closest('[data-bmdel]');
     if (d) { e.stopPropagation(); delShelfMark(d.dataset.bmdel); return; }
+    const s1 = e.target.closest('[data-bmshr]');   // 📤 このしおりだけ送る
+    if (s1) { e.stopPropagation(); const m = S.bms.find((x) => x.id === s1.dataset.bmshr); if (m) openShare(m.id, m.k); return; }
+    const sb = e.target.closest('[data-bmshare]');   // 📤 この本のしおりを送る
+    if (sb) { e.stopPropagation(); openShare(null, sb.dataset.bmshare); return; }
     const b = e.target.closest('[data-bmgo]');
     if (b) { const m = S.bms.find((x) => x.id === b.dataset.bmgo); if (m) goMark(m); return; }
     const h = e.target.closest('[data-bmbook]');
@@ -1804,25 +1823,50 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 
   /* ---------- 📤 しおりを送る（同じ本が本棚にある人へ） ---------- */
   const inBook = (m, cats) => (cats.some((c) => c.id === m.cat) ? m.cat : '');
-  async function openShare(one) {
-    if (!S.book) return;
-    if (!bookMarks().length) return toast('🔖 この本のしおりがまだありません', 'err');
-    S.sh = { k: bookKey(), one: typeof one === 'string' ? one : null };
-    $('shBook').innerHTML = `📖 <b translate="no">${esc($('rdTitle').textContent)}</b>`;
-    renderShareMarks(); $('shMsg').value = '';
+  /* one = しおり 1 件だけ / k = 本（なければ読んでいる本）/ pickBook = ホームの「📤 送る」→ 本を選べる */
+  const shTitle = (k) => (S.book && k === bookKey() ? $('rdTitle').textContent : bookTitleOf(k));
+  function shareBooks() {   // しおりのある本（ホームの しおり と同じ並び: 最近しおりを挟んだ本が先）
+    const ks = [];
+    for (const m of S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t))) if (!ks.includes(m.k)) ks.push(m.k);
+    return ks;
+  }
+  async function openShare(one, k, pickBook) {
+    k = k || bookKey();
+    if (!k) return;
+    if (!bookMarks(k).length) return toast('🔖 この本のしおりがまだありません', 'err');
+    // 分類の絞り込み: 読書中 = パネルの絞り込み / ホーム = その本の段の絞り込み
+    const rf = S.book && k === bookKey() && !pickBook ? S.catF : S.rowCat[k];
+    S.sh = { k, one: typeof one === 'string' ? one : null, pick: pickBook ? shareBooks() : null, f: rf };
+    $('shMsg').value = '';
+    $('shModal').classList.remove('hidden');
+    renderShareBook();
+  }
+  function renderShareBook() {
+    const k = S.sh.k, P = S.sh.pick;
+    $('shBook').innerHTML = `📖 <b translate="no">${esc(shTitle(k))}</b>` + (P && P.length > 1
+      ? `<div class="shbks">${P.map((x) => `<button class="shbk ${x === k ? 'on' : ''}" data-shk="${esc(x)}"><span class="mc" style="${grad(shTitle(x))}"><img src="${bmCover(x)}" alt="" loading="lazy" onerror="this.remove()"></span><span translate="no">${esc(shTitle(x))}</span></button>`).join('')}</div>` : '');
+    renderShareMarks(); renderShareGo();
+    loadShareTargets();
+  }
+  $('shBook').onclick = (e) => {
+    const b = e.target.closest('[data-shk]'); if (!b || b.dataset.shk === S.sh.k) return;
+    S.sh.k = b.dataset.shk; S.sh.f = S.rowCat[S.sh.k]; renderShareBook();
+  };
+  async function loadShareTargets() {
+    const k = S.sh.k;
     $('shUsers').innerHTML = '<div class="muted" style="font-size:12px">⏳ 読み込み中…</div>';
-    $('shModal').classList.remove('hidden'); renderShareGo();
     try {
-      const r = await api('/api/rd/share/targets?k=' + encodeURIComponent(S.sh.k));
+      const r = await api('/api/rd/share/targets?k=' + encodeURIComponent(k));
+      if (!S.sh || S.sh.k !== k) return;   // 読み込み中に別の本を選んだ
       const nOk = r.users.filter((u) => u.ok).length;
-      $('shUsers').innerHTML = r.users.length ? r.users.map((u) => `<label class="xbk ${u.ok ? '' : 'off'}"><input type="checkbox" value="${esc(u.name)}" ${u.ok ? (nOk === 1 ? 'checked' : '') : 'disabled'}>
+      $('shUsers').innerHTML = (r.note ? `<div class="muted" style="font-size:12px">${esc(r.note)}</div>` : '') + (r.users.length ? r.users.map((u) => `<label class="xbk ${u.ok ? '' : 'off'}"><input type="checkbox" value="${esc(u.name)}" ${u.ok ? (nOk === 1 ? 'checked' : '') : 'disabled'}>
           <span class="av">${esc(u.icon || '👤')}</span><span class="t" translate="no">${esc(u.name)}</span>${u.ok ? '' : `<small class="why">🚫 <span>${esc(u.why)}</span></small>`}</label>`).join('')
-        : '<div class="muted" style="font-size:12px">👥 ほかのユーザーがいません</div>';
+        : '<div class="muted" style="font-size:12px">👥 ほかのユーザーがいません</div>');
     } catch (e) { $('shUsers').innerHTML = `<div class="muted" style="font-size:12px">⚠️ ${esc(e.message)}</div>`; }
     renderShareGo();
   }
   function renderShareMarks() {
-    const ms = bookMarks(), one = S.sh.one;
+    const k = S.sh.k, ms = bookMarks(k), one = S.sh.one;
     $('shAllChk').classList.toggle('hidden', !!one);
     if (one) {
       const m = ms.find((x) => x.id === one) || {};
@@ -1830,7 +1874,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
         <span class="t" translate="no">${esc(m.page ? `📄 ${m.page}` : (m.snip || '').slice(0, 90))}</span></label>`;
       return;
     }
-    const cats = bookCats(), pick = cats.some((c) => c.id === S.catF) ? S.catF : null;
+    const cats = bookCats(k), pick = cats.some((c) => c.id === S.sh.f) ? S.sh.f : S.sh.f === 'none' ? '' : null;
     const groups = [...cats.map((c) => ({ v: c.id, icon: c.icon, name: c.name })), { v: '', icon: '📂', name: '未分類' }]
       .map((g) => Object.assign(g, { n: ms.filter((m) => inBook(m, cats) === g.v).length })).filter((g) => g.n);
     $('shCats').innerHTML = groups.map((g) => `<label class="xbk"><input type="checkbox" value="${esc(g.v)}" ${pick == null || pick === g.v ? 'checked' : ''}>
@@ -1838,8 +1882,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   }
   function shareIds() {
     if (S.sh.one) return $('shCats').querySelector('input:checked') ? [S.sh.one] : [];
-    const cats = bookCats(), sel = [...$('shCats').querySelectorAll('input:checked')].map((x) => x.value);
-    return bookMarks().filter((m) => sel.includes(inBook(m, cats))).map((m) => m.id);
+    const cats = bookCats(S.sh.k), sel = [...$('shCats').querySelectorAll('input:checked')].map((x) => x.value);
+    return bookMarks(S.sh.k).filter((m) => sel.includes(inBook(m, cats))).map((m) => m.id);
   }
   function renderShareGo() {
     const n = shareIds().length, u = $('shUsers').querySelectorAll('input:checked').length;
@@ -1851,13 +1895,15 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('shClose').onclick = () => $('shModal').classList.add('hidden');
   $('shModal').onclick = (e) => { if (e.target === $('shModal')) $('shModal').classList.add('hidden'); };
   $('bmShare').onclick = () => openShare();
+  $('bmShareAll').onclick = () => { const ks = shareBooks(); if (ks.length) openShare(null, ks[0], true); };
   $('shGo').onclick = async () => {
     const ids = shareIds(), to = [...$('shUsers').querySelectorAll('input:checked')].map((x) => x.value);
     const b = $('shGo'); b.disabled = true; b.textContent = '⏳ 送信中…';
     try {
       const r = await api('/api/rd/share/send', { k: S.sh.k, ids, to, msg: $('shMsg').value });
       $('shModal').classList.add('hidden');
-      toast(`📤 ${r.sent.join('、')} に しおり ${r.count} 件を送りました`);
+      if (r.queued) toast(`📤 ${r.sent.join('、')} への しおり ${r.count} 件を送信待ちにしました（同期のあと PC の Biblio が届けます）`);
+      else toast(`📤 ${r.sent.join('、')} に しおり ${r.count} 件を送りました`);
     } catch (e) { toast(e.message, 'err'); }
     renderShareGo();
   };
@@ -2258,6 +2304,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261204-095553"></script>
+<script src="mobile.js?v=20261204-101658"></script>
 </body>
 </html>

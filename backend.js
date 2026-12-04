@@ -347,6 +347,35 @@
     });
   }
 
+  /* ---------- 📤 しおりを送る（iPhone → Drive の mobile.json の outbox → PC の Biblio が相手の inbox へ届ける） ----------
+     送る相手と「その人もこの本を持っているか」は pc.json の share（同期のたびに kv 'share:<名前>' に入る） */
+  async function shareTargets(k) {
+    const info = (await kvGet(await uk('share'))) || null;
+    if (!info || !Array.isArray(info.users)) return { users: [], note: L('☁️ 同期すると送る相手が出ます', '☁️ Sync to see who you can send to') };
+    const fn = ((await kvGet('fnof')) || {})[String(k).slice(5)] || '';
+    const can = (info.can || {})[fn];
+    return { users: info.users.map((u) => { const why = can ? can[u.name] : ''; return { name: u.name, icon: u.icon || '', ok: !why, why: why || '' }; }),
+      note: can ? '' : L('💻 PC の Biblio が確かめてから届けます', '💻 Biblio on the PC checks and delivers it') };
+  }
+  function shareSend(b) {
+    const k = String(b.k || ''), ids = new Set((b.ids || []).map(String));
+    const to = [...new Set((b.to || []).map((x) => clean(x)).filter(Boolean))].slice(0, 50);
+    return lock(async () => {
+      const d = await bmLoad(), items = d.items.filter((m) => m.k === k && ids.has(m.id));
+      if (!items.length) throw new Error('送るしおりを選んでください');
+      if (!to.length) throw new Error('送る相手を選んでください');
+      const fn = ((await kvGet('fnof')) || {})[k.slice(5)] || items.map((m) => m.fn).find(Boolean) || '';
+      if (!fn) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+      const used = new Set(items.map((m) => m.cat));
+      const key = await uk('outbox'), ob = (await kvGet(key)) || [];
+      ob.push({ id: 'ob' + hex(12), fn, title: items[items.length - 1].title || '', to, msg: String(b.msg || '').trim().slice(0, 500), t: Date.now(),
+        items: items.map((m) => Object.assign(bmClean(m), { id: m.id })), cats: d.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, icon: c.icon })) });
+      await kvPut(key, ob.slice(-50));
+      changed('share');
+      return { sent: to, count: items.length, queued: true };
+    });
+  }
+
   /* ---------- 📗 しおり → EPUB（server.py の api_rd_bookmark_export と同じ） ---------- */
   const BLOCK_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img';
   async function epubBlocks(zip, spine, i) {
@@ -604,7 +633,8 @@
       case '/api/rd/shelf/mkdir': return shelfMkdir(b);
       case '/api/rd/shelf/hide': return shelfHide(b);
       case '/api/rd/shelf/trash': return shelfTrash(b);
-      case '/api/rd/share/targets': return { users: [] };
+      case '/api/rd/share/targets': return shareTargets(q.get('k') || '');
+      case '/api/rd/share/send': return shareSend(b);
       case '/api/rd/share/inbox': return { items: [] };
       case '/api/open': return { ok: true };
       default: return NA();

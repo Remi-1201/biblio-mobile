@@ -342,7 +342,26 @@
       items.push({ k, title: r.title || fn.replace(/\.epub$/i, ''), pct: r.pct || 0, t: r.t || 0, pos });
     }
     if (items.length) { await MB.readingSave({ items }, true); changed = true; }
+    await mergeShare(P);
     return changed;
+  }
+  /* 📤 送る相手の一覧（pc.json の share）を覚える。PC が届け終わった outbox（pc.json の sent）は消して結果を知らせる */
+  async function mergeShare(P) {
+    if (P.share && Array.isArray(P.share.users)) await MB.kvPut(await MB.uk('share'), P.share);
+    if (!Array.isArray(P.sent) || !P.sent.length) return;
+    const res = new Map(P.sent.filter((x) => x && x.id).map((x) => [x.id, x]));
+    const msgs = [];
+    await MB.lock(async () => {
+      const key = await MB.uk('outbox'), ob = (await MB.kvGet(key)) || [];
+      const rest = ob.filter((o) => {
+        const r = res.get(o.id); if (!r) return true;
+        if (r.to && r.to.length) msgs.push([L(`📤 ${r.to.join('、')} に しおり ${r.n} 件を届けました`, `📤 Delivered ${r.n} bookmarks to ${r.to.join(', ')}`), false]);
+        if (r.err) msgs.push(['📤 ⚠️ ' + String(r.err).split(' / ').map((x) => (self.TB_I18N ? TB_I18N.t(x) : x)).join(' / '), true]);   // PC の理由（日本語）→ 英語画面なら訳す
+        return false;
+      });
+      if (rest.length !== ob.length) await MB.kvPut(key, rest);
+    });
+    msgs.forEach(([m, e]) => toast(m, e));
   }
   async function mobilePayload(user) {
     const s = await stLoad(), d = await MB.lock(MB.bmLoad), fnof = (await MB.kvGet('fnof')) || {};
@@ -359,7 +378,9 @@
       const p = rd.pos[r.k] || {};
       reading[fn] = { title: r.title || '', pct: r.pct || 0, t: r.t || 0, i: p.i, y: p.y };
     }
+    const outbox = (await MB.kvGet(await MB.uk('outbox'))) || [];
     const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading };
+    if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     if (s.catsT) { out.cats_t = s.catsT; out.cats = d.cats.map((c) => { const o = { id: c.id, name: c.name, icon: c.icon }; if (c.k) { const fn = fnOfK(c.k); if (fn) o.fn = fn; else o.k = c.pk || c.k; } return o; }); }
     return out;
   }
@@ -459,7 +480,8 @@
     if (!c) {
       try {
         const s = await stLoad();
-        c = G.err ? 'ng' : !tokenOk() ? (s.lastSync ? 'off' : '') : (Object.keys(s.dirty).length || s.dels.length || s.catsT) ? 'wait' : s.lastSync ? 'ok' : '';
+        const nob = ((await MB.kvGet(await MB.uk('outbox'))) || []).length;
+        c = G.err ? 'ng' : !tokenOk() ? (s.lastSync ? 'off' : '') : (Object.keys(s.dirty).length || s.dels.length || s.catsT || nob) ? 'wait' : s.lastSync ? 'ok' : '';
       } catch { c = ''; }
     }
     btn.dataset.s = c;
@@ -468,6 +490,7 @@
   async function renderModal() {
     const user = await MB.user(); if (!user) return;
     const s = await stLoad(), d = await MB.lock(MB.bmLoad);
+    const nob = ((await MB.kvGet(await MB.uk('outbox'))) || []).length;
     const pend = Object.keys(s.dirty).length + s.dels.length + (s.catsT ? 1 : 0);
     const when = s.lastSync ? new Date(s.lastSync).toLocaleString(L('ja', 'en')) : L('まだ', 'never');
     const pcWhen = s.pcAt ? new Date(s.pcAt).toLocaleString(L('ja', 'en')) : '—';
@@ -478,6 +501,7 @@
         <span>🕒 ${L('最後の同期', 'Last sync')}</span><b>${esc(when)}</b>
         <span>💻 ${L('PC のデータ', 'PC data')}</span><b>${esc(pcWhen)}</b>
         <span>⏳ ${L('未送信', 'Waiting')}</span><b>${pend}</b>
+        ${nob ? `<span>📤 ${L('届け待ち', 'To deliver')}</span><b title="${esc(L('PC の Biblio が起動していると届きます', 'Delivered when Biblio runs on the PC'))}">${nob}</b>` : ''}
         <span>🔖 ${L('しおり', 'Bookmarks')}</span><b>${d.items.length}</b>
         <span>📦 ${L('バージョン', 'Version')}</span><b>${esc(String(self.MB_VER || '').replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d$/, '$1/$2/$3 $4:$5'))}</b>
       </div>

@@ -12,8 +12,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 .xm, .tbset-bg, .abk-bg { padding-bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
 .xs, .tbset { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; }
 
-/* iPhone に無いもの（工房・ほかの人へ送る・PC のフォルダ） */
-#appTabs, .top .ttl .sub, #liveSec, #inSec, #jobs, #bmShare, [data-share], [data-folder], .xdir, .bmp-f, #bmGrip,
+/* iPhone に無いもの（工房・届いたしおり・PC のフォルダ）。📤 送るは iPhone でも使える（PC の Biblio が届ける） */
+#appTabs, .top .ttl .sub, #liveSec, #inSec, #jobs, [data-folder], .xdir, .bmp-f, #bmGrip,
 .tbset .sec:has(#tbsLib), .tbset .sec:has(#tbsBm), .tbset .sec:has(#tblPw), .tbset [data-pw], #tbsPwBox { display: none !important; }
 
 /* 🔖 文字を選んだときのバー: iPhone の「コピー / 調べる…」メニューは選んだ文字の上に出る → かぶらないよう画面の下に固定。
