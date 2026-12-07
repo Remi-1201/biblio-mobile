@@ -1563,5 +1563,6 @@ TB_I18N.load({
 "＋ 作る": "+ Add",
 "この分類を削除": "Delete this category",
 "🗑️ 分類「{0}」を削除しました（しおり {1} 件は 未分類 へ）": "🗑️ Deleted category “{0}” ({1} bookmarks moved to Uncategorized)",
-"🗑️ 分類「{0}」を削除しました": "🗑️ Deleted category “{0}”"
+"🗑️ 分類「{0}」を削除しました": "🗑️ Deleted category “{0}”",
+"🗑️ 削除する？": "🗑️ Delete?"
 });

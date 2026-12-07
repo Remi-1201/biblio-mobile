@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261207-114251';</script>
+<script>window.MB_VER = '20261207-114542';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261207-114251"></script>
-<script src="backend.js?v=20261207-114251"></script>
-<script src="i18n.js?v=20261207-114251"></script>
+<script src="shared.js?v=20261207-114542"></script>
+<script src="backend.js?v=20261207-114542"></script>
+<script src="i18n.js?v=20261207-114542"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -442,9 +442,13 @@ body.bmdrag iframe { pointer-events: none; }
 .cfil.pan .cf { border-color: var(--rline); background: transparent; color: var(--rfg); }
 .cf.on, .cfil.pan .cf.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cf small { font-weight: 400; opacity: .75; }
-.cf .cfdel { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -3px -7px -3px 5px; border-radius: 50%; background: rgba(255, 255, 255, .25); font-size: 11px; line-height: 1; vertical-align: middle; cursor: pointer; }
-.cf .cfdel:hover { background: rgba(255, 255, 255, .45); }
-@media (pointer: coarse) { .cf .cfdel { width: 26px; height: 26px; font-size: 13px; } }
+/* 🗑️ 分類を削除: チップの右に離して置く別のボタン（1 回目 = 「削除する？」、2 回目 = 削除） */
+.cfdelb { flex: none; margin-left: 4px; border: 1px dashed color-mix(in srgb, var(--err, #C94A33) 55%, transparent); background: transparent; color: var(--err, #C94A33);
+  border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.cfdelb:hover { background: color-mix(in srgb, var(--err, #C94A33) 10%, transparent); }
+.cfdelb.sure { border-style: solid; border-color: var(--err, #C94A33); background: var(--err, #C94A33); color: #fff; }
+.catpop .cfdelb { font-size: 14px; padding: 7px 12px; }
+.bmg-cats .cfdelb { font-size: 12.5px; padding: 4px 11px; }
 .cf.mgr { border-style: dashed; }
 .cc { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-right: 4px; }
 .bmc .cc { margin: 0 0 2px; }
@@ -579,8 +583,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261207-114251">
-<link rel="stylesheet" href="mobile.css?v=20261207-114251">
+<link rel="stylesheet" href="theme.css?v=20261207-114542">
+<link rel="stylesheet" href="mobile.css?v=20261207-114542">
 </head>
 <body>
 <header class="top">
@@ -1162,16 +1166,23 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const n = (x) => list.filter((m) => catMatch(m, x)).length;
     const none = n('none');
     return `<button class="cf ${f === 'all' ? 'on' : ''}" data-cf="all">すべて <small>${list.length}</small></button>`
-      + cats.map((c) => `<button class="cf ${f === c.id ? 'on' : ''}" data-cf="${c.id}">${esc(c.icon)} ${esc(c.name)} <small>${n(c.id)}</small>${f === c.id ? cfDel(c.id) : ''}</button>`).join('')
+      + cats.map((c) => `<button class="cf ${f === c.id ? 'on' : ''}" data-cf="${c.id}">${esc(c.icon)} ${esc(c.name)} <small>${n(c.id)}</small></button>${f === c.id ? cfDel(c.id) : ''}`).join('')
       + (none && cats.length ? `<button class="cf ${f === 'none' ? 'on' : ''}" data-cf="none">📂 未分類 <small>${none}</small></button>` : '')
       + (extra || '');
   }
   function setData(r) { if (r.items) S.bms = r.items; if (r.cats) S.cats = r.cats; }
-  // 選んでいる分類チップの 🗑️（押すと すぐ削除 → トーストの「↺ 元に戻す」で復活。しおりは消えず 未分類 へ）
-  const cfDel = (id) => `<span class="cfdel" data-cfdel="${esc(id)}" role="button" title="この分類を削除">🗑️</span>`;
+  // 選んでいる分類チップの右に 別の 🗑️ ボタン（チップと重ねない = 押しまちがえない）。
+  // 1 回目で「削除する？」に変わり、3 秒以内にもう 1 回で削除 → トーストの「↺ 元に戻す」で復活。しおりは消えず 未分類 へ
+  const cfDel = (id) => `<button type="button" class="cfdelb" data-cfdel="${esc(id)}" title="この分類を削除">🗑️</button>`;
   document.addEventListener('click', (e) => {
     const x = e.target.closest && e.target.closest('[data-cfdel]'); if (!x) return;
-    e.preventDefault(); e.stopImmediatePropagation(); delCat(x.dataset.cfdel);
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!x.classList.contains('sure')) {
+      x.classList.add('sure'); x.textContent = '🗑️ 削除する？';
+      clearTimeout(x._t); x._t = setTimeout(() => { x.classList.remove('sure'); x.textContent = '🗑️'; }, 3000);
+      return;
+    }
+    clearTimeout(x._t); delCat(x.dataset.cfdel);
   }, true);
   function catsChanged() {
     renderBmShelf(); if (S.book) { renderMarks(); markRibbons(); }
@@ -1306,7 +1317,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const bc = bookCats(), lc = (LS('lastCatBy') || {})[bookKey()], last = bc.some((c) => c.id === lc) ? lc : curCat();
     const p = document.createElement('div'); p.className = 'catpop'; p.id = 'catPop';
     p.innerHTML = `<div class="cph"><b>🔖 しおりの分類</b><button class="x" data-cp="x" title="やめる">✕</button></div>
-      <div class="cpl">${bc.map((c) => `<button class="cf ${c.id === last ? 'on' : ''}" data-cp="${c.id}">${esc(c.icon)} ${esc(c.name)}${c.id === last ? cfDel(c.id) : ''}</button>`).join('')}
+      <div class="cpl">${bc.map((c) => `<button class="cf ${c.id === last ? 'on' : ''}" data-cp="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>${c.id === last ? cfDel(c.id) : ''}`).join('')}
         <button class="cf ${!last ? 'on' : ''}" data-cp="">📂 なし</button></div>
       <form class="cpf"><input class="cpn" maxlength="40" placeholder="＋ 新しい分類の名前" autocomplete="off" enterkeyhint="done"><button type="submit" class="cpadd" disabled>＋ 作る</button></form>
       <small class="cphint">⏎ Enter だけ押すと「📂 なし」に保存</small>`;
@@ -2608,6 +2619,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261207-114251"></script>
+<script src="mobile.js?v=20261207-114542"></script>
 </body>
 </html>
