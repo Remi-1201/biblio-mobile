@@ -1560,5 +1560,8 @@ TB_I18N.load({
 "元の場所へ": "Back to where you were",
 "最初の章です": "This is the first chapter",
 "最後の章です": "This is the last chapter",
-"＋ 作る": "+ Add"
+"＋ 作る": "+ Add",
+"この分類を削除": "Delete this category",
+"🗑️ 分類「{0}」を削除しました（しおり {1} 件は 未分類 へ）": "🗑️ Deleted category “{0}” ({1} bookmarks moved to Uncategorized)",
+"🗑️ 分類「{0}」を削除しました": "🗑️ Deleted category “{0}”"
 });

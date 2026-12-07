@@ -809,7 +809,7 @@
     const src = [...r.querySelectorAll(':scope > button:not(.mball)')];
     const list = $('mbTagsL');
     list.innerHTML = src.map((c, i) => {
-      const n = c.querySelector('small'), lab = [...c.childNodes].filter((x) => x !== n).map((x) => x.textContent).join('').trim();
+      const n = c.querySelector('small'), lab = [...c.childNodes].filter((x) => x !== n && !(x.classList && x.classList.contains('cfdel'))).map((x) => x.textContent).join('').trim();   // 🗑️（分類の削除）は名前に入れない
       return `<button type="button" class="${c.classList.contains('on') ? 'on' : ''} ${c.classList.contains('mkc') ? 'mk' : ''}" data-i="${i}"><span>${esc(lab)}</span>${n ? `<small>${esc(n.textContent)}</small>` : ''}</button>`;
     }).join('');
     list.onclick = (e) => {
