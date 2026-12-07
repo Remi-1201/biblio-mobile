@@ -1552,5 +1552,12 @@ TB_I18N.load({
 "🧹 本文から除く行": "🧹 Lines to remove from the text",
 "🧹 本文から除く行: {0}": "🧹 Lines to remove from the text: {0}",
 "🧹 除く文字列": "🧹 Strings to remove",
-"🧹「{0}」を{1}除きます — 再チェック中": "🧹 Removing “{0}” {1} — re-checking"
+"🧹「{0}」を{1}除きます — 再チェック中": "🧹 Removing “{0}” {1} — re-checking",
+"おわり": "The end",
+"次の章へ": "Next chapter",
+"次の章": "Next chapter",
+"前の章": "Previous chapter",
+"元の場所へ": "Back to where you were",
+"最初の章です": "This is the first chapter",
+"最後の章です": "This is the last chapter"
 });
