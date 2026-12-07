@@ -24,8 +24,19 @@
   const st = document.getElementById('st');
   const go = () => location.replace('reader.html' + location.hash);
   if (!('serviceWorker' in navigator)) { st.textContent = '⚠️ このブラウザでは動きません（Safari で開いてください）'; return; }
+  const sw = navigator.serviceWorker;
+  // 📴 一度入っていれば、ネットを待たずにすぐ開く（オフラインの iPhone は register() が返ってこないことがある）
+  if (sw.controller) { sw.register('sw.js').catch(() => {}); return go(); }
+  const reg = await Promise.race([sw.getRegistration().catch(() => null), new Promise((r) => setTimeout(r, 2000))]);
+  if (!navigator.onLine && !(reg && reg.active)) {
+    st.textContent = '📴 最初の 1 回はインターネットが必要です（つながったら開き直してください）';
+    addEventListener('online', () => location.reload());
+    return;
+  }
+  setTimeout(() => { st.innerHTML = '⚠️ 準備に時間がかかっています（ネットを確認してください）<br><button onclick="location.reload()" style="margin-top:10px;font:inherit;padding:6px 14px;border-radius:10px;border:1px solid #c8c8dc;background:#fff">🔄 もう一度</button>'; }, 10000);
   try {
-    await navigator.serviceWorker.register('sw.js');
+    if (reg && reg.active) sw.register('sw.js').catch(() => {});   // もう入っている → 待たない
+    else await sw.register('sw.js');
     if (navigator.serviceWorker.controller) return go();
     navigator.serviceWorker.addEventListener('controllerchange', go);
     await navigator.serviceWorker.ready;

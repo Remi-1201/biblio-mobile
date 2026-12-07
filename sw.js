@@ -5,7 +5,7 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261207-101432';
+const VER = 'biblio-m2-20261207-102622';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
 const SHELL = ['index.html', 'reader.html', 'shared.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png'];
@@ -88,33 +88,45 @@ async function apiRes(rel, url) {
   return json(404, { error: 'iPhone 版にはありません: /' + rel });
 }
 
-/* ---------- 🐚 アプリの外側（ネット優先 → だめならキャッシュ） ---------- */
+/* ---------- 🐚 アプリの外側（ネット優先 → だめならキャッシュ） ----------
+   📴 オフライン（または少し前にネットが返ってこなかった）ときは、待たずにキャッシュから出す */
+let OFF_UNTIL = 0;
+const offline = () => !self.navigator.onLine || Date.now() < OFF_UNTIL;
 function withTimeout(p, ms) { return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('timeout')), ms); p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); }); }
 async function shell(rel) {
   const key = BASE + (rel || 'index.html');
   const cache = await caches.open(VER);
+  if (offline()) { const hit = await cache.match(key); if (hit) return hit; }
+  let r;
   try {
-    const r = await withTimeout(fetch(key, { cache: 'no-cache' }), 4000);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    cache.put(key, r.clone());
-    return r;
+    r = await withTimeout(fetch(key, { cache: 'no-cache' }), 3000);
+    OFF_UNTIL = 0;
   } catch (e) {
+    OFF_UNTIL = Date.now() + 30000;                   // ネットが返ってこない → しばらくはキャッシュを先に
     return (await cache.match(key)) || new Response('offline', { status: 503 });
   }
+  if (!r.ok) return (await cache.match(key)) || r;
+  cache.put(key, r.clone());
+  return r;
 }
-async function fonts(req) {   // Google Fonts: 一度読んだものはオフラインでも使う
+async function fonts(req) {   // Google Fonts: 一度読んだものはオフラインでも使う。読めなければ iPhone の字で（画面を止めない）
   const cache = await caches.open('biblio-fonts');
   const hit = await cache.match(req);
   if (hit) return hit;
-  const r = await fetch(req);
-  if (r.ok || r.type === 'opaque') cache.put(req, r.clone());
-  return r;
+  try {
+    if (offline()) throw new Error('offline');
+    const r = await withTimeout(fetch(req), 3000);
+    if (r.ok || r.type === 'opaque') cache.put(req, r.clone());
+    return r;
+  } catch (e) {
+    return new URL(req.url).hostname === 'fonts.googleapis.com' ? new Response('', { headers: { 'Content-Type': 'text/css' } }) : new Response('', { status: 504 });
+  }
 }
 
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
   if (url.origin !== self.location.origin) {
-    if (req.method === 'GET' && /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) e.respondWith(fonts(req).catch(() => fetch(req)));
+    if (req.method === 'GET' && /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) e.respondWith(fonts(req).catch(() => new Response('', { status: 504 })));
     return;   // Google ログイン・Drive などは素通し
   }
   // PC のページは /api/… /theme.css のように「サイトの先頭から」のパスで書かれている → BASE の下のものとして扱う
