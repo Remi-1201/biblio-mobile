@@ -1559,5 +1559,6 @@ TB_I18N.load({
 "前の章": "Previous chapter",
 "元の場所へ": "Back to where you were",
 "最初の章です": "This is the first chapter",
-"最後の章です": "This is the last chapter"
+"最後の章です": "This is the last chapter",
+"＋ 作る": "+ Add"
 });
