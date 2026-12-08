@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-163833';</script>
+<script>window.MB_VER = '20261208-171104';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-163833"></script>
-<script src="backend.js?v=20261208-163833"></script>
-<script src="i18n.js?v=20261208-163833"></script>
+<script src="shared.js?v=20261208-171104"></script>
+<script src="backend.js?v=20261208-171104"></script>
+<script src="i18n.js?v=20261208-171104"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -271,9 +271,9 @@ body.bmdrag iframe { pointer-events: none; }
 .bmlay { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
 .bmlay[hidden] { display: none; }
 /* 見せ方の行: しおりの欄を下へ読んでいる間も 上に残る（欄を過ぎると一緒に消える） */
-.bmbar { position: sticky; top: var(--toph, 0px); z-index: 25; display: flex; align-items: center; gap: 8px; padding: 6px 0; margin: -4px 0 8px; background: var(--bg); }
+.bmbar { position: sticky; top: var(--toph, 0px); z-index: 25; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 0; margin: -4px 0 8px; background: var(--bg); }   /* ボタンは右寄せ */
 .bmbar.stuck { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
-.bmtop { margin-left: auto; visibility: hidden; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 15px; padding: 4px 12px; cursor: pointer; }
+.bmtop { visibility: hidden; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 15px; padding: 4px 12px; cursor: pointer; }
 .bmbar.stuck .bmtop { visibility: visible; }
 /* 🔍 しおりのある本を探す → 選んだ本を いちばん上に（📌） */
 .bmfind { position: relative; flex: 0 1 300px; min-width: 120px; display: flex; align-items: center; }
@@ -654,8 +654,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-163833">
-<link rel="stylesheet" href="mobile.css?v=20261208-163833">
+<link rel="stylesheet" href="theme.css?v=20261208-171104">
+<link rel="stylesheet" href="mobile.css?v=20261208-171104">
 </head>
 <body>
 <header class="top">
@@ -3118,6 +3118,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-163833"></script>
+<script src="mobile.js?v=20261208-171104"></script>
 </body>
 </html>
