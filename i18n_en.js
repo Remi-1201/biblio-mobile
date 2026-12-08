@@ -1453,6 +1453,8 @@ TB_I18N.load({
 "🔄 変更": "🔄 Change",
 "🔊 英語音声を作成中": "🔊 Creating English audio",
 "🔊 読む": "🔊 Read aloud",
+"しおりの文を読み上げる": "Read this bookmark aloud",
+"🔊 このブラウザは読み上げができません": "🔊 This browser cannot read aloud",
 "🔊 もう一度 🔊 読む をタップしてください": "🔊 Tap 🔊 Read aloud again",
 "🔊 音声": "🔊 Audio",
 "🔊 音声 {0} / {1}": "🔊 Audio {0} / {1}",

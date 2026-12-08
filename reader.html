@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-135748';</script>
+<script>window.MB_VER = '20261208-141515';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-135748"></script>
-<script src="backend.js?v=20261208-135748"></script>
-<script src="i18n.js?v=20261208-135748"></script>
+<script src="shared.js?v=20261208-141515"></script>
+<script src="backend.js?v=20261208-141515"></script>
+<script src="i18n.js?v=20261208-141515"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -456,6 +456,10 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmsort span { color: var(--rmuted); margin-right: 2px; font-weight: 700; flex: none; }
 .bmsort button { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 999px; padding: 5px 8px; cursor: pointer; font: inherit; font-weight: 700; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
 .bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bmi .bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
+  font-size: 12px; font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
+.bmi .bmsay:hover { border-color: var(--accent); color: var(--accent); }
+.bmi .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .bmsort .bmsfull { flex: none; margin-left: 6px; position: relative; }
 .bmsort .bmsfull::before { content: ""; position: absolute; left: -6px; top: 4px; bottom: 4px; border-left: 1px solid var(--rline); }   /* 並べ替え と 見せ方 の区切り */
 .cf { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; font-family: inherit; }
@@ -622,8 +626,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-135748">
-<link rel="stylesheet" href="mobile.css?v=20261208-135748">
+<link rel="stylesheet" href="theme.css?v=20261208-141515">
+<link rel="stylesheet" href="mobile.css?v=20261208-141515">
 </head>
 <body>
 <header class="top">
@@ -1759,10 +1763,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     list = list.filter((m) => catMatch(m, S.catF) || m.id === S.editing);
     if (so === 'new') list.sort((a, b) => (b.t || 0) - (a.t || 0));
     else if (so === 'old') list.sort((a, b) => (a.t || 0) - (b.t || 0));
+    setTimeout(() => { try { ttsMarkBtns(); } catch { /* 読み上げの準備前 */ } }, 0);
     $('bmList').innerHTML = list.length ? list.map((m) => `<div class="bmi ${m.id === S.editing ? 'hl' : ''}" data-id="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
         <button class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
           <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
-          ${m.snip ? `<q>${esc(srcSnip(m))}</q>` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
+          ${m.snip ? `<q>${esc(srcSnip(m))}</q>${m.page ? '' : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
           ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></button>
         ${m.id === S.editing ? `<div class="ed"><div class="cpick">🗂️ <button class="cf ${!S.editCat ? 'on' : ''}" data-pcat="">📂 なし</button>${bookCats().map((c) => `<button class="cf ${S.editCat === c.id ? 'on' : ''}" data-pcat="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}<input class="newcat" placeholder="＋ 新しい分類" maxlength="40"></div>
           <textarea id="bmNote" placeholder="📝 メモ（思ったこと・調べたい言葉など）">${esc(S.noteDraft ?? m.note ?? '')}</textarea>
@@ -1869,6 +1874,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('tickPop')) { e.stopImmediatePropagation(); closeTickPop(); S.tickPopFor = null; } }, true);
   new ResizeObserver(() => renderTicks()).observe($('rdTicks').parentElement);
   $('bmList').onclick = async (e) => {
+    const sy = e.target.closest('[data-say]');   // 🔊 読む / ⏹ 停止（移動はしない）
+    if (sy) { e.preventDefault(); e.stopPropagation(); ttsMark(sy.dataset.say); return; }
     const g = e.target.closest('.go'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), col = e.target.closest('[data-col]');
     if (g && !S.editing) { const m = S.bms.find((x) => x.id === g.dataset.bm); if (m) { goMark(m); if (innerWidth < 760) openPanel(false); } }
     else if (e.target.closest('[data-share]')) openShare(e.target.closest('[data-share]').dataset.share);
@@ -2525,7 +2532,23 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     addEventListener('pagehide', away);
   }
+  // 🔊 しおりの文を読む（しおり一覧の「🔊 読む」）。読んでいる間は ⏹ 停止 になる。下の黒いバーで ⏸・速さ・声
+  function ttsMark(id) {
+    if (!synth) return toast('🔊 このブラウザは読み上げができません', 'err');
+    if (TTS.speaking && TTS.src === id) { ttsStop(); ttsHide(); return; }
+    const m = S.bms.find((x) => x.id === id); if (!m) return;
+    const t = srcSnip(m); if (!t.trim()) return;
+    TTS.text = t; TTS.lang = ttsLang(t); TTS.src = id;
+    const b = ttsBar(); ttsSpeak(); b.hidden = false; ttsRender();
+  }
+  function ttsMarkBtns() {
+    document.querySelectorAll('[data-say]').forEach((x) => {
+      const on = TTS.speaking && TTS.src === x.dataset.say;
+      x.classList.toggle('on', on); x.textContent = on ? '⏹ 停止' : '🔊 読む';
+    });
+  }
   function ttsRender() {
+    ttsMarkBtns();
     const b = TTS.bar; if (!b) return;
     const L = voicesFor(TTS.lang), cur = pickVoice(TTS.lang);
     const short = (v) => v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*$/, '').replace(/\s+Online.*$/, '').replace(/ - .*$/, '');
@@ -2548,7 +2571,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     b.addEventListener('click', (e) => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.t === 'bm') Promise.resolve(markBtn(t)).then(() => { if (!$('catPop')) ttsRender(); });
-      else if (t.dataset.t === 'read') ttsSpeak();
+      else if (t.dataset.t === 'read') { TTS.src = null; ttsSpeak(); }
       else if (t.dataset.t === 'stop') { ttsStop(); ttsHide(); }
       else if (t.dataset.t === 'pause') { if (TTS.paused) ttsGo(); else ttsPause(); }
       else if (t.dataset.t === 'rate') {
@@ -2915,6 +2938,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-135748"></script>
+<script src="mobile.js?v=20261208-141515"></script>
 </body>
 </html>
