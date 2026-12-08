@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-113841';</script>
+<script>window.MB_VER = '20261208-120256';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-113841"></script>
-<script src="backend.js?v=20261208-113841"></script>
-<script src="i18n.js?v=20261208-113841"></script>
+<script src="shared.js?v=20261208-120256"></script>
+<script src="backend.js?v=20261208-120256"></script>
+<script src="i18n.js?v=20261208-120256"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -264,7 +264,12 @@ body.bmdrag iframe { pointer-events: none; }
 .live .b[data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 6px; }
 @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }
 /* thư viện: しおり gần đây */
-.bmrow { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 12px; }
+.bmrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; padding: 4px 0 8px; }   /* 縦に並べる（横に滑らせない） */
+.bmmore { grid-column: 1 / -1; justify-self: center; border: 1px dashed var(--line); background: transparent; color: var(--muted); border-radius: 999px;
+  padding: 6px 18px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bmmore:hover { color: var(--accent); border-color: var(--accent); }
+.bmc .vi { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: var(--muted);
+  border-left: 2px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: 6px; margin-top: 4px; }
 .bmgroups { display: flex; flex-direction: column; gap: 6px; }
 .bmg { border-radius: 16px; }
 .bmg-h { display: flex; align-items: center; gap: 9px; padding: 2px 4px; cursor: pointer; width: fit-content; max-width: 100%; }
@@ -277,7 +282,7 @@ body.bmdrag iframe { pointer-events: none; }
 .bmg-h b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmg-h .n { font-size: 11.5px; color: var(--muted); flex: none; }
 .bmg-h:hover b { color: var(--accent); }
-.bmc { position: relative; flex: none; width: 290px; display: flex; gap: 10px; text-align: left; border: 1px solid var(--line); border-left: 4px solid var(--bmc); background: var(--surface); border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--text); box-shadow: var(--shadow); font: inherit; }
+.bmc { position: relative; flex: none; min-width: 0; display: flex; gap: 10px; text-align: left; border: 1px solid var(--line); border-left: 4px solid var(--bmc); background: var(--surface); border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--text); box-shadow: var(--shadow); font: inherit; }
 .bmc .t small:first-of-type { padding-right: 26px; }
 .bmc .del { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
 .bmc:hover .del, .bmc:focus-within .del { opacity: 1; }
@@ -307,7 +312,7 @@ body.bmdrag iframe { pointer-events: none; }
 .bmc .t { min-width: 0; flex: 1; }
 .bmc b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmc small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bmc q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 3px; quotes: "“" "”"; }
+.bmc q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 3px; quotes: "“" "”"; }
 .bmc .note { font-size: 11.5px; color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 .bkx { position: absolute; right: 6px; bottom: 8px; z-index: 4; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px;
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; opacity: 0; transition: opacity .15s; cursor: pointer; }
@@ -567,7 +572,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .more-h { margin: 4px 0 10px; font-size: 15px; font-weight: 700; color: var(--muted); }
 /* しおり */
 .bmg-h b { font-size: 16px; } .bmg-h .n { font-size: 13px; }
-.bmc { width: 320px; } .bmc b { font-size: 14px; } .bmc small { font-size: 12.5px; } .bmc q { font-size: 14px; } .bmc .note { font-size: 13px; }
+.bmc b { font-size: 14px; } .bmc small { font-size: 12.5px; } .bmc q { font-size: 14px; } .bmc .vi { font-size: 13.5px; } .bmc .note { font-size: 13px; }
 .bmc .del { opacity: 1; width: 32px; height: 32px; }
 /* 本を読む画面のバー */
 .rbar { padding: 9px 16px; gap: 9px; }
@@ -602,8 +607,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-113841">
-<link rel="stylesheet" href="mobile.css?v=20261208-113841">
+<link rel="stylesheet" href="theme.css?v=20261208-120256">
+<link rel="stylesheet" href="mobile.css?v=20261208-120256">
 </head>
 <body>
 <header class="top">
@@ -893,7 +898,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (!S.showAll[k]) b.closest('section').scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
   let limT = null;
-  addEventListener('resize', () => { clearTimeout(limT); limT = setTimeout(() => limitRows('shelf'), 150); });
+  addEventListener('resize', () => { clearTimeout(limT); limT = setTimeout(() => { limitRows('shelf'); if (typeof bmFold === 'function') bmFold(); }, 150); });
   document.addEventListener('click', (e) => {
     const act = e.target.closest('[data-bkact]');
     if (act) { e.preventDefault(); e.stopPropagation(); bookAction(act); return; }
@@ -1369,6 +1374,37 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   async function loadMarks() {
     try { const r = await api('/api/rd/bookmarks'); S.bms = r.items || []; S.cats = r.cats || []; } catch { S.bms = []; }
     renderBmShelf(); renderGrid(); renderLive(); if (S.book) renderMarks();
+    setTimeout(fillVi, 2500);
+  }
+  // 以前のしおり（対訳 EPUB なのに ベトナム語 が無い）→ 章のファイルを読んで ベトナム語 を足す。
+  // 1 しおり 1 回だけ（viChk に覚える）。「編集した時刻」は変えない（しおりの並び順が変わらないように）
+  let viBusy = false;
+  async function fillVi() {
+    if (viBusy) return; viBusy = true;
+    const chk = new Set(LS('viChk') || []);
+    let n = 0;
+    try {
+      const need = S.bms.filter((m) => m.k.startsWith('book:') && !m.vi && !m.page && !m.from && m.i != null && !chk.has(m.id) && S.lib.some((b) => 'book:' + b.id === m.k));
+      const books = new Map(); for (const m of need) { if (!books.has(m.k)) books.set(m.k, []); books.get(m.k).push(m); }
+      for (const [k, ms] of books) {
+        let b; try { b = await api('/api/rd/book?id=' + encodeURIComponent(k.slice(5))); } catch { continue; }
+        if (b.kind !== 'epub' || !b.spine) { ms.forEach((m) => chk.add(m.id)); continue; }
+        const chs = new Map(); for (const m of ms) { if (!chs.has(m.i)) chs.set(m.i, []); chs.get(m.i).push(m); }
+        for (const [i, cms] of chs) {
+          const h = b.spine[i]; if (!h) { cms.forEach((m) => chk.add(m.id)); continue; }
+          let doc;
+          try { doc = new DOMParser().parseFromString(await (await fetch(`${MB_BASE}rd/${b.id}/${h.split('/').map(encodeURIComponent).join('/')}`)).text(), 'text/html'); } catch { continue; }   // 次の機会にもう一度
+          const els = doc.body ? [...doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img')] : [];
+          for (const m of cms) {
+            chk.add(m.id);
+            const grp = markSpan(m, els); if (!grp.length || !grp.some((e) => e.closest('.pair'))) continue;
+            const vi = pairText(grp).vi; if (!vi || vi === m.snip) continue;
+            try { setData(await api('/api/rd/bookmark/save', { item: { id: m.id, vi: vi.slice(0, m.span ? SNIP_MAX : 220) }, keep: true })); n++; } catch { }
+          }
+        }
+      }
+    } finally { LS('viChk', [...chk].slice(-5000)); viBusy = false; }
+    if (n) { renderBmShelf(); if (S.book) renderMarks(); }
   }
   // các khối văn bản của chương đang mở (thứ tự cố định → dùng chỉ số làm mốc)
   function blocks() {
@@ -1441,7 +1477,22 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   }
   // 選んだ段落の文（段落ごとに改行）。何段落選んでも最後の段落まで全部残す（以前は 1200 字で切れていた）
   const SNIP_MAX = 20000;
+  // 対訳 EPUB（<div class="pair"><p class="lang-line en">…<p class="lang-line vi">…）: 段落の組ごとに 原文 と ベトナム語 を分ける
+  function pairText(grp) {
+    const seen = new Set(), src = [], vi = [];
+    for (const el of grp) {
+      const pr = el.closest && el.closest('.pair');
+      if (!pr) { const t = el.tagName === 'IMG' ? '' : clean(el.textContent); if (t) src.push(t); continue; }
+      if (seen.has(pr)) continue; seen.add(pr);
+      for (const l of pr.querySelectorAll('.lang-line')) {
+        const t = clean(l.textContent); if (!t) continue;
+        (l.classList.contains('vi') || l.getAttribute('lang') === 'vi' ? vi : src).push(t);
+      }
+    }
+    return { snip: src.join('\n'), vi: vi.join('\n') };
+  }
   function spanText(grp) {
+    if (S.mode !== 'live' && grp.some((e) => e.closest && e.closest('.pair'))) return pairText(grp);
     const snip = grp.map(btext).filter(Boolean).join('\n');
     const vi = S.mode === 'live' ? grp.map((e) => clean((e.querySelector('.vi:not(.none)') || {}).textContent)).filter(Boolean).join('\n') : '';
     return { snip, vi };
@@ -1870,10 +1921,22 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
           <span class="t">${ccHtml(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
-            ${m.snip && !m.page ? `<q translate="no">${esc(m.snip)}</q>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
-          <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}</div></div>`;
+            ${m.snip && !m.page ? `<q translate="no">${esc(m.snip)}</q>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
+          <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
-    limitRows('bm');
+    limitRows('bm'); bmFold();
+  }
+  // 本ごとに 最初の 1 行（少なくとも 3 枚）だけ見せる → 「▼ あと N 件」で全部
+  function bmFold() {
+    S.bmOpen = S.bmOpen || {};
+    const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = Math.max(3, cols);   // 310 = 300px（最小の幅）+ すき間
+    document.querySelectorAll('#bmRow .bmrow').forEach((r) => {
+      const b = r.querySelector(':scope > .bmmore'); if (!b) return;
+      const cards = [...r.querySelectorAll(':scope > .bmc')], open = !!S.bmOpen[b.dataset.bmmore], extra = cards.length - lim;
+      cards.forEach((c, i) => c.classList.toggle('over', !open && i >= lim));
+      b.hidden = extra <= 0;
+      b.textContent = open ? '▲ 閉じる' : `▼ あと ${extra} 件`;
+    });
   }
   // 🗑️ 1 枚ずつ削除（確認なし → トーストの「↺ 元に戻す」で復活）
   async function delShelfMark(id) {
@@ -1896,6 +1959,12 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
   }
   $('bmRow').onclick = (e) => {
+    const mo = e.target.closest('[data-bmmore]');
+    if (mo) {
+      const k = mo.dataset.bmmore; S.bmOpen[k] = !S.bmOpen[k]; bmFold();
+      if (!S.bmOpen[k]) mo.closest('.bmg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
     const d = e.target.closest('[data-bmdel]');
     if (d) { e.stopPropagation(); delShelfMark(d.dataset.bmdel); return; }
     const s1 = e.target.closest('[data-bmshr]');   // 📤 このしおりだけ送る
@@ -2774,6 +2843,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-113841"></script>
+<script src="mobile.js?v=20261208-120256"></script>
 </body>
 </html>

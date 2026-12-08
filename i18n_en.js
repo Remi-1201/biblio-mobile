@@ -1571,6 +1571,7 @@ TB_I18N.load({
 "分類の名前": "Category name",
 "⌨️ ほかの絵文字": "⌨️ Other emoji",
 "💾 保存中…": "💾 Saving…",
+"▼ あと {0} 件": "▼ {0} more",
 "➕ 分類にする": "➕ Make a category",
 "未分類のしおりを 新しい分類にまとめる": "Put the uncategorized bookmarks into a new category",
 "➕ 未分類を 新しい分類に": "➕ Uncategorized → new category",

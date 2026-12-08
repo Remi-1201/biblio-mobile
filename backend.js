@@ -323,7 +323,7 @@
       if (bid) {
         it = d.items.find((x) => x.id === bid);
         if (!it) throw new Error('しおりが見つかりません');
-        Object.assign(it, cl); it.edited = now();
+        Object.assign(it, cl); if (!b.keep) it.edited = now();   // keep = 自動で足しただけ（並び順を変えない）
       } else {
         if (!cl.k) throw new Error('本が指定されていません');
         it = Object.assign(cl, { id: 'bm' + hex(10), t: now() });

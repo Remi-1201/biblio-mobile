@@ -77,12 +77,13 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
    🔎 書名で探す は mobile.js がタグの行の上に出す */
 @media (max-width: 760px) {
   main { --mbx: 20px; padding-left: calc(var(--mbx) + env(safe-area-inset-left)) !important; padding-right: calc(var(--mbx) + env(safe-area-inset-right)) !important; }
-  .filters, #bmShelfCats, .bmg-cats, .bmrow {
+  .filters, #bmShelfCats, .bmg-cats {
     flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     position: relative; margin-left: calc(-1 * var(--mbx)) !important; margin-right: calc(-1 * var(--mbx)) !important;
     padding-left: var(--mbx) !important; padding-right: var(--mbx) !important; scroll-padding-inline: var(--mbx); }
-  .filters::-webkit-scrollbar, #bmShelfCats::-webkit-scrollbar, .bmg-cats::-webkit-scrollbar, .bmrow::-webkit-scrollbar { display: none; }
-  .filters > *, #bmShelfCats > *, .bmg-cats > *, .bmrow > * { flex: none; }
+  .filters::-webkit-scrollbar, #bmShelfCats::-webkit-scrollbar, .bmg-cats::-webkit-scrollbar { display: none; }
+  .filters > *, #bmShelfCats > *, .bmg-cats > * { flex: none; }
+  .bmrow { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; }   /* しおり: 1 列に縦に並べる */
   .filters::after, #bmShelfCats::after, .bmg-cats::after { content: ""; flex: 0 0 1px; }   /* 右端の余白が消えないように */
   .filters { gap: 8px !important; padding-top: 2px !important; padding-bottom: 4px !important; margin-bottom: 18px !important; }
   .bmg-cats, #bmShelfCats { gap: 6px !important; padding-top: 2px !important; padding-bottom: 4px !important; }
