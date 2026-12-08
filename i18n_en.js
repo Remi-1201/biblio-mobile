@@ -1564,5 +1564,13 @@ TB_I18N.load({
 "この分類を削除": "Delete this category",
 "🗑️ 分類「{0}」を削除しました（しおり {1} 件は 未分類 へ）": "🗑️ Deleted category “{0}” ({1} bookmarks moved to Uncategorized)",
 "🗑️ 分類「{0}」を削除しました": "🗑️ Deleted category “{0}”",
-"🗑️ 削除する？": "🗑️ Delete?"
+"🗑️ 削除する？": "🗑️ Delete?",
+"名前・アイコンを変える": "Rename / change icon",
+"✏️ 分類を編集": "✏️ Edit category",
+"🎨 アイコンを選ぶ": "🎨 Choose an icon",
+"分類の名前": "Category name",
+"⌨️ ほかの絵文字": "⌨️ Other emoji",
+"💾 保存中…": "💾 Saving…",
+"⚠️ 名前が空のあいだは保存しません": "⚠️ Not saved while the name is empty",
+"✏️ 分類を変えました「{0}」→「{1}」": "✏️ Category changed “{0}” → “{1}”"
 });

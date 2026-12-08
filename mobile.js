@@ -784,7 +784,7 @@
   /* ☰ 行の頭（左に固定）: タップ → 全部のタグを 2 列で出す小窓。選ぶと元のタグを押したのと同じ（横に何度も滑らせなくてよい） */
   function allBtn(r) {
     let b = r.querySelector(':scope > .mball');
-    const chips = r.querySelectorAll(':scope > button:not(.mball):not(.cfdelb)');
+    const chips = r.querySelectorAll(':scope > button:not(.mball):not(.cfdelb):not(.cfedb)');
     const need = chips.length > 3 && r.scrollWidth - (b ? b.offsetWidth + 8 : 0) > r.clientWidth + 1;
     if (!need) { if (b) b.remove(); return; }
     if (b) return;
@@ -806,7 +806,7 @@
     }
     $('mbTagsE').textContent = shelf ? '📚' : '🗂️';
     $('mbTagsT').textContent = shelf ? L('フォルダ', 'Folders') : (book ? book.textContent : L('分類', 'Categories'));
-    const src = [...r.querySelectorAll(':scope > button:not(.mball):not(.cfdelb)')];   // 🗑️（分類の削除）は一覧に出さない
+    const src = [...r.querySelectorAll(':scope > button:not(.mball):not(.cfdelb):not(.cfedb)')];   // 🗑️（分類の削除）は一覧に出さない
     const list = $('mbTagsL');
     list.innerHTML = src.map((c, i) => {
       const n = c.querySelector('small'), lab = [...c.childNodes].filter((x) => x !== n && !(x.classList && x.classList.contains('cfdel'))).map((x) => x.textContent).join('').trim();   // 🗑️（分類の削除）は名前に入れない
