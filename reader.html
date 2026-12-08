@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-142339';</script>
+<script>window.MB_VER = '20261208-143426';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-142339"></script>
-<script src="backend.js?v=20261208-142339"></script>
-<script src="i18n.js?v=20261208-142339"></script>
+<script src="shared.js?v=20261208-143426"></script>
+<script src="backend.js?v=20261208-143426"></script>
+<script src="i18n.js?v=20261208-143426"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -237,13 +237,13 @@ body.bmdrag iframe { pointer-events: none; }
 .bmi .go:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .rib { flex: none; width: 12px; height: 20px; margin-top: 2px; background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .bmi .t { min-width: 0; flex: 1; }
-.bmi small { display: block; color: var(--rmuted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bmi q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 2px; quotes: "“" "”"; }
+.bmi small { display: block; color: var(--rmuted); font-size: calc(11.5px * var(--bmz, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmi q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(13px * var(--bmz, 1)); font-family: "Noto Serif", "Times New Roman", serif; margin-top: 2px; quotes: "“" "”"; }
 .bmi.hl q, .bmi.hl .vi { display: block; -webkit-line-clamp: unset; white-space: pre-line; max-height: 40vh; overflow: auto; }   /* ✏️ 編集中 → しおりの文を全部見せる */
-.bmi .vi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: var(--rmuted); border-left: 2px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: 6px; margin-top: 3px; }
-.bmi .note { margin-top: 5px; font-size: 12.5px; background: color-mix(in srgb, #f0a73a 14%, transparent); border-radius: 8px; padding: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bmi .vi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(12px * var(--bmz, 1)); color: var(--rmuted); border-left: 2px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: 6px; margin-top: 3px; }
+.bmi .note { margin-top: 5px; font-size: calc(12.5px * var(--bmz, 1)); background: color-mix(in srgb, #f0a73a 14%, transparent); border-radius: 8px; padding: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bmi .acts { display: flex; gap: 2px; justify-content: flex-end; align-items: center; padding: 0 8px 6px; }
-.bmi .acts .when { margin-right: auto; padding-left: 34px; font-size: 11px; color: var(--rmuted); }
+.bmi .acts .when { margin-right: auto; padding-left: 34px; font-size: calc(11px * var(--bmz, 1)); color: var(--rmuted); }
 .ib { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 3px 6px; border-radius: 8px; color: inherit; }
 .ib:hover { background: var(--rline); }
 .bmi .ed { padding: 0 12px 10px 34px; display: grid; gap: 6px; }
@@ -457,7 +457,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmsort button { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 999px; padding: 5px 8px; cursor: pointer; font: inherit; font-weight: 700; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
 .bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .bmi .bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
-  font-size: 12px; font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
+  font-size: calc(12px * var(--bmz, 1)); font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
 .bmi .bmsay:hover { border-color: var(--accent); color: var(--accent); }
 .bmi .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .bmsort .bmsfull { flex: none; margin-left: 6px; position: relative; }
@@ -626,8 +626,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-142339">
-<link rel="stylesheet" href="mobile.css?v=20261208-142339">
+<link rel="stylesheet" href="theme.css?v=20261208-143426">
+<link rel="stylesheet" href="mobile.css?v=20261208-143426">
 </head>
 <body>
 <header class="top">
@@ -1079,6 +1079,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('rdTheme').textContent = { light: '☀️', sepia: '📜', dark: '🌙' }[S.rt];
     if (S.mode === 'epub') styleFrame();
     if (S.mode === 'live') $('rdBody').style.setProperty('--fs', (18 * S.fs / 100) + 'px');
+    document.documentElement.style.setProperty('--bmz', S.fs / 100);   // しおり一覧の文字も A− / A+ に合わせる
     applyLay();
     $('layWrap').classList.toggle('hidden', S.mode === 'pdf');
   }
@@ -1140,6 +1141,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('rdTheme').onclick = () => { S.rt = { light: 'sepia', sepia: 'dark', dark: 'light' }[S.rt]; LS('rt', S.rt); setRT(); };
   $('rdSmaller').onclick = () => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); };
   $('rdBigger').onclick = () => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); };
+  document.documentElement.style.setProperty('--bmz', S.fs / 100);
   function openReader() { $('rd').classList.remove('hidden'); document.body.style.overflow = 'hidden'; setRT(); }
   function closeReader() {
     if (S.editing) finishEdit();
@@ -2938,6 +2940,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-142339"></script>
+<script src="mobile.js?v=20261208-143426"></script>
 </body>
 </html>

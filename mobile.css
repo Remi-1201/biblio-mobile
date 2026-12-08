@@ -135,16 +135,16 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 .mbtags button.on small { color: inherit; opacity: .75; }
 .mbtags button.mk { border-style: dashed; color: var(--muted); }
 
-/* 🔖 本の中の しおり一覧: 文字を大きく（メニューと同じくらい。目にやさしく） */
+/* 🔖 本の中の しおり一覧: 文字を大きく（メニューと同じくらい。目にやさしく）。A− / A+ で本文と一緒に大きさが変わる（--bmz） */
 @media (max-width: 760px) {
   #bmList .bmi .go { gap: 12px; padding: 12px 14px 8px; }
-  #bmList .bmi small { font-size: 14px; line-height: 1.5; }
-  #bmList .bmi q { font-size: 18px; line-height: 1.6; margin-top: 4px; }
-  #bmList .bmi .vi { font-size: 17px; line-height: 1.6; padding-left: 10px; margin-top: 6px; border-left-width: 3px; }
-  #bmList .bmi .note { font-size: 16px; line-height: 1.55; padding: 6px 10px; }
-  #bmList .bmi .bmsay { font-size: 15px; padding: 6px 14px; margin: 8px 0 4px; min-height: 36px; }
-  #bmList .bmi .acts .when { font-size: 14px; padding-left: 36px; }
-  #bmList .bmi .acts .ib { font-size: 20px; min-width: 44px; min-height: 44px; }
+  #bmList .bmi small { font-size: calc(14px * var(--bmz, 1)); line-height: 1.5; }
+  #bmList .bmi q { font-size: calc(18px * var(--bmz, 1)); line-height: 1.6; margin-top: 4px; }
+  #bmList .bmi .vi { font-size: calc(17px * var(--bmz, 1)); line-height: 1.6; padding-left: 10px; margin-top: 6px; border-left-width: 3px; }
+  #bmList .bmi .note { font-size: calc(16px * var(--bmz, 1)); line-height: 1.55; padding: 6px 10px; }
+  #bmList .bmi .bmsay { font-size: calc(15px * var(--bmz, 1)); padding: 6px 14px; margin: 8px 0 4px; min-height: 36px; }
+  #bmList .bmi .acts .when { font-size: min(calc(14px * var(--bmz, 1)), 16px); padding-left: 36px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #bmList .bmi .acts .ib { font-size: 20px; min-width: 44px; min-height: 44px; flex: none; }
   #bmList .bmi textarea { font-size: 16px; }   /* 16px 未満だと iPhone が勝手に拡大する */
-  #bmList .bmi .saved { font-size: 13px; }
+  #bmList .bmi .saved { font-size: calc(13px * var(--bmz, 1)); }
 }
