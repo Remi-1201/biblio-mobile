@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-143426';</script>
+<script>window.MB_VER = '20261208-144549';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-143426"></script>
-<script src="backend.js?v=20261208-143426"></script>
-<script src="i18n.js?v=20261208-143426"></script>
+<script src="shared.js?v=20261208-144549"></script>
+<script src="backend.js?v=20261208-144549"></script>
+<script src="i18n.js?v=20261208-144549"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -238,7 +238,7 @@ body.bmdrag iframe { pointer-events: none; }
 .rib { flex: none; width: 12px; height: 20px; margin-top: 2px; background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .bmi .t { min-width: 0; flex: 1; }
 .bmi small { display: block; color: var(--rmuted); font-size: calc(11.5px * var(--bmz, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bmi q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(13px * var(--bmz, 1)); font-family: "Noto Serif", "Times New Roman", serif; margin-top: 2px; quotes: "“" "”"; }
+.bmi q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(13px * var(--bmz, 1)); font-family: var(--bmf, "Noto Serif", "Times New Roman", serif); margin-top: 2px; quotes: "“" "”"; }
 .bmi.hl q, .bmi.hl .vi { display: block; -webkit-line-clamp: unset; white-space: pre-line; max-height: 40vh; overflow: auto; }   /* ✏️ 編集中 → しおりの文を全部見せる */
 .bmi .vi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(12px * var(--bmz, 1)); color: var(--rmuted); border-left: 2px solid color-mix(in srgb, var(--vi) 55%, transparent); padding-left: 6px; margin-top: 3px; }
 .bmi .note { margin-top: 5px; font-size: calc(12.5px * var(--bmz, 1)); background: color-mix(in srgb, #f0a73a 14%, transparent); border-radius: 8px; padding: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -325,7 +325,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmc .t { min-width: 0; flex: 1; }
 .bmc b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmc small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bmc q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-family: "Noto Serif", "Times New Roman", serif; margin-top: 3px; quotes: "“" "”"; }
+.bmc q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-family: var(--bmf, "Noto Serif", "Times New Roman", serif); margin-top: 3px; quotes: "“" "”"; }
 .bmc .note { font-size: 11.5px; color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 .bkx { position: absolute; right: 6px; bottom: 8px; z-index: 4; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px;
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; opacity: 0; transition: opacity .15s; cursor: pointer; }
@@ -456,6 +456,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmsort span { color: var(--rmuted); margin-right: 2px; font-weight: 700; flex: none; }
 .bmsort button { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 999px; padding: 5px 8px; cursor: pointer; font: inherit; font-weight: 700; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
 .bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bmf .bmi .vi, .bmf .bmc .vi { font-family: var(--bmfv, var(--bmf)); }   /* しおりの文も 本文と同じ字体で（Aa で選んだ字体 / 「本のまま」なら その本の英語・ベトナム語の字体） */
 .bmi .bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
   font-size: calc(12px * var(--bmz, 1)); font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
 .bmi .bmsay:hover { border-color: var(--accent); color: var(--accent); }
@@ -626,8 +627,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-143426">
-<link rel="stylesheet" href="mobile.css?v=20261208-143426">
+<link rel="stylesheet" href="theme.css?v=20261208-144549">
+<link rel="stylesheet" href="mobile.css?v=20261208-144549">
 </head>
 <body>
 <header class="top">
@@ -1076,6 +1077,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('rd').dataset.rt = S.rt;
     const f = fontOf(S.font);
     if (f.stack) { fontLink(document); $('rdBody').style.setProperty('--rdfont', f.stack); } else $('rdBody').style.removeProperty('--rdfont');
+    bmFont();
     $('rdTheme').textContent = { light: '☀️', sepia: '📜', dark: '🌙' }[S.rt];
     if (S.mode === 'epub') styleFrame();
     if (S.mode === 'live') $('rdBody').style.setProperty('--fs', (18 * S.fs / 100) + 'px');
@@ -1142,6 +1144,24 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('rdSmaller').onclick = () => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); };
   $('rdBigger').onclick = () => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); };
   document.documentElement.style.setProperty('--bmz', S.fs / 100);
+  // しおり（ホームのカード・本の中の一覧）の字体 = Aa で選んだ本文の字体（「本のまま」なら今までどおり）
+  function bmFont() {
+    const f = fontOf(S.font), h = document.documentElement, L = $('bmList');
+    if (f.stack) { fontLink(document); h.style.setProperty('--bmf', f.stack); } else h.style.removeProperty('--bmf');
+    h.classList.toggle('bmf', !!f.stack);
+    L.style.removeProperty('--bmf'); L.style.removeProperty('--bmfv'); L.classList.remove('bmf');   // 「本のまま」→ 本を開いたとき bmBookFont が入れる
+  }
+  // 「本のまま」: 開いている本の 英語・ベトナム語 の字体を調べて しおりにも使う（本ごとに覚える → ホームのカードも同じ字体）
+  function bmBookFont(d) {
+    if (fontOf(S.font).stack || !d || !d.body || !d.defaultView) return;
+    const k = bookKey(); if (!k) return;
+    const fam = (sel) => { const e = d.querySelector(sel); return e ? d.defaultView.getComputedStyle(e).fontFamily : ''; };
+    const en = fam('.lang-line.en') || fam('p'), vi = fam('.lang-line.vi') || en; if (!en) return;
+    const map = LS('bkFont') || {};
+    if (!map[k] || map[k][0] !== en || map[k][1] !== vi) { map[k] = [en, vi]; LS('bkFont', map); }
+    const L = $('bmList'); L.style.setProperty('--bmf', en); L.style.setProperty('--bmfv', vi); L.classList.add('bmf');
+  }
+  bmFont();
   function openReader() { $('rd').classList.remove('hidden'); document.body.style.overflow = 'hidden'; setRT(); }
   function closeReader() {
     if (S.editing) finishEdit();
@@ -1985,8 +2005,12 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const full = !!LS('bmFull'); document.documentElement.classList.toggle('bmfull', full); $('bmFull').classList.toggle('on', full); $('bmSort').querySelector('[data-full]').classList.toggle('on', full);
     $('bmLay').querySelectorAll('[data-lay]').forEach((x) => x.classList.toggle('on', x.dataset.lay === (hz ? 'h' : 'v')));
     const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = hz ? Infinity : mb ? 1 : Math.max(3, cols);   // 310 = 300px（最小の幅）+ すき間
+    const bkf = fontOf(S.font).stack ? {} : (LS('bkFont') || {});   // 「本のまま」: 本ごとの字体
     document.querySelectorAll('#bmRow .bmrow').forEach((r) => {
       const b = r.querySelector(':scope > .bmmore'); if (!b) return;
+      const ff = bkf[b.dataset.bmmore];
+      if (ff) { r.style.setProperty('--bmf', ff[0]); r.style.setProperty('--bmfv', ff[1]); } else { r.style.removeProperty('--bmf'); r.style.removeProperty('--bmfv'); }
+      r.classList.toggle('bmf', !!ff);
       const cards = [...r.querySelectorAll(':scope > .bmc')], open = !!S.bmOpen[b.dataset.bmmore], extra = cards.length - lim;
       cards.forEach((c, i) => c.classList.toggle('over', !open && i >= lim));
       b.hidden = extra <= 0;
@@ -2640,6 +2664,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       [data-rdbmx]::before { top: -.2em; bottom: -.8em; }
       [data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 4px; }
       @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }`;
+    bmBookFont(d);
   }
   function onFrame() {
     const d = frameDoc(); if (!d) return;
@@ -2940,6 +2965,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-143426"></script>
+<script src="mobile.js?v=20261208-144549"></script>
 </body>
 </html>
