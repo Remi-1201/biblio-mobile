@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-151314';</script>
+<script>window.MB_VER = '20261208-152004';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-151314"></script>
-<script src="backend.js?v=20261208-151314"></script>
-<script src="i18n.js?v=20261208-151314"></script>
+<script src="shared.js?v=20261208-152004"></script>
+<script src="backend.js?v=20261208-152004"></script>
+<script src="i18n.js?v=20261208-152004"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -497,6 +497,10 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .cf.mgr { border-style: dashed; }
 .cc { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-right: 4px; }
 .bmc .cc { margin: 0 0 2px; }
+.ccb { border: 0; font: inherit; font-size: 11px; font-weight: 700; line-height: 1.6; cursor: pointer; }
+.ccb:hover { filter: brightness(.95); box-shadow: 0 0 0 1px var(--accent); }
+.ccb.none { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+@media (pointer: coarse) { .ccb { padding: 3px 10px; } }
 .cpick { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 .cpick .cf { font-size: 11.5px; padding: 2px 9px; border-color: var(--rline); background: transparent; color: var(--rfg); }
 .cpick .cf.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -628,8 +632,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-151314">
-<link rel="stylesheet" href="mobile.css?v=20261208-151314">
+<link rel="stylesheet" href="theme.css?v=20261208-152004">
+<link rel="stylesheet" href="mobile.css?v=20261208-152004">
 </head>
 <body>
 <header class="top">
@@ -1227,6 +1231,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   const bookCats = (k) => { k = k || bookKey(); return S.cats.filter((c) => !c.k || c.k === k); };   // この本の分類（＋共通）
   const curCat = () => (bookCats().some((c) => c.id === S.catF) ? S.catF : '');
   const ccHtml = (m) => { const c = catOf(m); return c ? `<span class="cc">${esc(c.icon)} ${esc(c.name)}</span>` : ''; };
+  // ホームのカード: 分類のチップを押す → このしおりの分類を変える（分類なしでも「📂 分類なし ▾」を出す）
+  const cardCat = (m) => { const c = catOf(m);
+    return `<button type="button" class="cc ccb${c ? '' : ' none'}" data-bmcat="${m.id}" title="このしおりの分類を変える">${c ? `${esc(c.icon)} ${esc(c.name)}` : '📂 分類なし'} ▾</button>`; };
   const frHtml = (m) => (m.from ? `<span class="cc fr" translate="no">👤 ${esc(m.from)}</span>` : '');   // 共有で受け取ったしおり
   function catChips(list, f, extra, cats) {   // [すべて] [分類…] [未分類] (+ ⚙️)
     cats = cats || S.cats;
@@ -1575,26 +1582,30 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   }
   /* ---- 🔖 を押したら分類を選んで挟む（B キーは今までどおりすぐ挟む） ---- */
   function closeCatPick() { const p = $('catPop'); if (p) p.remove(); }
-  function catPicker(anchor, tb) {
+  // mv = すでにあるしおり → 分類を変えるだけ（ホームのカードの分類チップから）
+  function catPicker(anchor, tb, mv) {
     closeCatPick();
-    const bc = bookCats(), lc = (LS('lastCatBy') || {})[bookKey()], last = bc.some((c) => c.id === lc) ? lc : curCat();
+    const k = mv ? mv.k : bookKey(), bc = bookCats(k), lc = (LS('lastCatBy') || {})[k];
+    const last = mv ? (bc.some((c) => c.id === mv.cat) ? mv.cat : '') : bc.some((c) => c.id === lc) ? lc : curCat();
     const p = document.createElement('div'); p.className = 'catpop'; p.id = 'catPop';
-    p.innerHTML = `<div class="cph"><b>🔖 しおりの分類</b><button class="x" data-cp="x" title="やめる">✕</button></div>
+    p.innerHTML = `<div class="cph"><b>${mv ? '🗂️ 分類を変える' : '🔖 しおりの分類'}</b><button class="x" data-cp="x" title="やめる">✕</button></div>
       <div class="cpl">${bc.map((c) => `<button class="cf ${c.id === last ? 'on' : ''}" data-cp="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>${c.id === last ? cfAct(c.id) : ''}`).join('')}
         <button class="cf ${!last ? 'on' : ''}" data-cp="">📂 なし</button></div>
       <form class="cpf"><input class="cpn" maxlength="40" placeholder="＋ 新しい分類の名前" autocomplete="off" enterkeyhint="done"><button type="submit" class="cpadd" disabled>＋ 作る</button></form>
-      <small class="cphint">⏎ Enter だけ押すと「📂 なし」に保存</small>`;
+      ${mv ? '' : '<small class="cphint">⏎ Enter だけ押すと「📂 なし」に保存</small>'}`;
     document.body.appendChild(p);
     const r = anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
     p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
     p.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
     const pick = async (cat) => {
       closeCatPick();
+      if (mv) return moveCat(mv, cat);
       const lm = LS('lastCatBy') || {}; lm[bookKey()] = cat; LS('lastCatBy', lm);
       await addMark({ cat, tb }); if (TTS.bar && !TTS.bar.hidden) ttsRender();
     };
     p._pick = pick;
-    p._re = () => catPicker(anchor, tb);   // 分類を削除したら描き直す
+    p._re = () => catPicker(anchor, tb, mv);   // 分類を削除したら描き直す
+    p._mv = !!mv;
     p.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) e.preventDefault(); });   // 本文の選択を消さない
     p.onclick = (e) => { const x = e.target.closest('[data-cp]'); if (!x) return; if (x.dataset.cp === 'x') closeCatPick(); else pick(x.dataset.cp); };
     // 新しい分類: Enter でも ＋ 作る でも作れる（iPhone は キーボードの Enter が効かないことがある → ボタン）
@@ -1604,7 +1615,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       e.preventDefault();
       const name = inp.value.trim(); if (!name || add.dataset.busy) return;
       add.dataset.busy = '1'; inp.blur();
-      const c = await createCat(name); delete add.dataset.busy;
+      const c = await createCat(name, null, k); delete add.dataset.busy;
       if (c) pick(c.id);
     };
     // スマホのキーボードが出たら、小窓をキーボードの上へ（入力欄が隠れないように）
@@ -1619,10 +1630,20 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       vv.addEventListener('resize', fit); inp.addEventListener('focus', () => setTimeout(fit, 350));
     }
   }
-  document.addEventListener('mousedown', (e) => { if ($('catPop') && !e.target.closest('#catPop, #catEd, [data-t="bm"], #rdMark')) closeCatPick(); }, true);
+  document.addEventListener('mousedown', (e) => { if ($('catPop') && !e.target.closest('#catPop, #catEd, [data-t="bm"], #rdMark, [data-bmcat]')) closeCatPick(); }, true);
+  // 🗂️ しおり 1 つの分類を変える（↺ 元に戻す つき）
+  async function moveCat(m, cat) {
+    const old = m.cat || ''; if ((cat || '') === old) return;
+    const redraw = () => { renderBmShelf(); if (S.book) { renderMarks(); markRibbons(); } };
+    try { await moveMarks([m.id], cat); } catch (err) { return toast(err.message, 'err'); }
+    redraw();
+    const c = S.cats.find((x) => x.id === cat);
+    undoToast(`🗂️ 分類を「${c ? c.icon + ' ' + c.name : '📂 なし'}」にしました`, async () => { await moveMarks([m.id], old); redraw(); });
+  }
   function catPopKey(e) {   // Esc = やめる、Enter = 「なし」で保存（新しい分類の名前を入れているときは その分類を作る）
     const p = $('catPop'); if (!p || $('catEd')) return;   // ✏️ 編集中は 編集の小窓が受ける
-    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeCatPick(); }
+    if (e.key === 'Escape' || (p._mv && e.key === 'Enter' && !(e.target && e.target.classList && e.target.classList.contains('cpn') && e.target.value.trim()))) {
+      e.preventDefault(); e.stopImmediatePropagation(); closeCatPick(); }   // 分類を変えるとき: Enter だけ = 変えずに閉じる
     else if (e.key === 'Enter' && !e.isComposing && !(e.target && e.target.classList && e.target.classList.contains('cpn') && e.target.value.trim())) {
       e.preventDefault(); e.stopImmediatePropagation(); p._pick('');
     }
@@ -1830,10 +1851,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const r = await api('/api/rd/bookmark/cats', { cats });
     setData(r); return r.cats;
   }
-  async function createCat(name, icon) {
+  async function createCat(name, icon, k) {
     const old = new Set(S.cats.map((c) => c.id));
+    k = k !== undefined ? k : (S.book ? bookKey() : '');   // k = どの本の分類にするか
     try {
-      const cats = await saveCats([...S.cats, Object.assign({ name, icon: icon || ICONS[(S.cats.length + 1) % ICONS.length] }, S.book ? { k: bookKey() } : {})]);
+      const cats = await saveCats([...S.cats, Object.assign({ name, icon: icon || ICONS[(S.cats.length + 1) % ICONS.length] }, k ? { k } : {})]);
       const c = cats.find((x) => !old.has(x.id));
       toast(`🗂️ 分類「${c ? c.icon + ' ' + c.name : name}」を作りました`);
       return c;
@@ -1999,7 +2021,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
           <button class="xb bmg-sh" data-bmshare="${esc(g.k)}" title="この本のしおりをほかの人に送る">📤</button>
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
-          <span class="t">${ccHtml(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
+          <span class="t">${cardCat(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
             ${m.snip && !m.page ? `<q translate="no">${esc(srcSnip(m))}</q>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
@@ -2047,6 +2069,13 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
   }
   $('bmRow').onclick = (e) => {
+    const bc = e.target.closest('[data-bmcat]');   // 🗂️ 分類のチップ → 分類を変える（本は開かない）
+    if (bc) {
+      e.stopPropagation();
+      if ($('catPop')) return closeCatPick();
+      const m = S.bms.find((x) => x.id === bc.dataset.bmcat); if (m) catPicker(bc, null, m);
+      return;
+    }
     const mo = e.target.closest('[data-bmmore]');
     if (mo) {
       const k = mo.dataset.bmmore; S.bmOpen[k] = !S.bmOpen[k]; bmFold();
@@ -2985,6 +3014,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-151314"></script>
+<script src="mobile.js?v=20261208-152004"></script>
 </body>
 </html>
