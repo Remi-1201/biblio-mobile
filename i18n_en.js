@@ -1571,6 +1571,13 @@ TB_I18N.load({
 "分類の名前": "Category name",
 "⌨️ ほかの絵文字": "⌨️ Other emoji",
 "💾 保存中…": "💾 Saving…",
+"➕ 分類にする": "➕ Make a category",
+"未分類のしおりを 新しい分類にまとめる": "Put the uncategorized bookmarks into a new category",
+"➕ 未分類を 新しい分類に": "➕ Uncategorized → new category",
+"➕ 作る（しおり {0} 件）": "➕ Create ({0} bookmarks)",
+"📂 未分類のしおり {0} 件が この分類に入ります": "📂 {0} uncategorized bookmarks will go into this category",
+"🗂️ 分類を作れませんでした": "🗂️ Could not create the category",
+"➕ 分類「{0}」を作り、しおり {1} 件を移しました": "➕ Created category “{0}” and moved {1} bookmarks into it",
 "⚠️ 名前が空のあいだは保存しません": "⚠️ Not saved while the name is empty",
 "✏️ 分類を変えました「{0}」→「{1}」": "✏️ Category changed “{0}” → “{1}”"
 });

@@ -311,6 +311,14 @@
       const d = await bmLoad();
       if (cl.cat && !d.cats.some((c) => c.id === cl.cat)) cl.cat = '';
       const bid = String(src.id || '');
+      if (!bid && Array.isArray(b.ids)) {   // まとめて同じ値に（例: 未分類 → 新しい分類へ移す）
+        const want = new Set(b.ids.slice(0, 2000).map(String)), hit = [];
+        for (const x of d.items) if (want.has(x.id)) { Object.assign(x, cl); x.edited = now(); hit.push(x.id); }
+        await bmWrite(d);
+        await syncMark((s) => { for (const id of hit) s.dirty[id] = Date.now(); });
+        changed('bm');
+        return { n: hit.length, items: d.items, cats: d.cats };
+      }
       let it;
       if (bid) {
         it = d.items.find((x) => x.id === bid);

@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-105637';</script>
+<script>window.MB_VER = '20261208-113841';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-105637"></script>
-<script src="backend.js?v=20261208-105637"></script>
-<script src="i18n.js?v=20261208-105637"></script>
+<script src="shared.js?v=20261208-113841"></script>
+<script src="backend.js?v=20261208-113841"></script>
+<script src="i18n.js?v=20261208-113841"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -602,8 +602,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-105637">
-<link rel="stylesheet" href="mobile.css?v=20261208-105637">
+<link rel="stylesheet" href="theme.css?v=20261208-113841">
+<link rel="stylesheet" href="mobile.css?v=20261208-113841">
 </head>
 <body>
 <header class="top">
@@ -1186,13 +1186,14 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const none = n('none');
     return `<button class="cf ${f === 'all' ? 'on' : ''}" data-cf="all">すべて <small>${list.length}</small></button>`
       + cats.map((c) => `<button class="cf ${f === c.id ? 'on' : ''}" data-cf="${c.id}">${esc(c.icon)} ${esc(c.name)} <small>${n(c.id)}</small></button>${f === c.id ? cfAct(c.id) : ''}`).join('')
-      + (none && cats.length ? `<button class="cf ${f === 'none' ? 'on' : ''}" data-cf="none">📂 未分類 <small>${none}</small></button>` : '')
+      + (none && cats.length ? `<button class="cf ${f === 'none' ? 'on' : ''}" data-cf="none">📂 未分類 <small>${none}</small></button>${f === 'none' ? cfMk() : ''}` : '')
       + (extra || '');
   }
   function setData(r) { if (r.items) S.bms = r.items; if (r.cats) S.cats = r.cats; }
   // 選んでいる分類チップの右に 別の 🗑️ ボタン（チップと重ねない = 押しまちがえない）。
   // 1 回目で「削除する？」に変わり、3 秒以内にもう 1 回で削除 → トーストの「↺ 元に戻す」で復活。しおりは消えず 未分類 へ
   const cfDel = (id) => `<button type="button" class="cfdelb" data-cfdel="${esc(id)}" title="この分類を削除">🗑️</button>`;
+  const cfMk = () => `<button type="button" class="cfedb cfmkb" data-cfmk title="未分類のしおりを 新しい分類にまとめる">➕ 分類にする</button>`;
   const cfAct = (id) => `<button type="button" class="cfedb" data-cfed="${esc(id)}" title="名前・アイコンを変える">✏️</button>` + cfDel(id);
   document.addEventListener('click', (e) => {
     const x = e.target.closest && e.target.closest('[data-cfdel]'); if (!x) return;
@@ -1223,21 +1224,55 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     catEditor(x, { id, icon: c.icon, name: c.name, save: put,
       done: (o, n) => undoToast(`✏️ 分類を変えました「${o.icon} ${o.name}」→「${n.icon} ${n.name}」`, () => (S.cats.some((y) => y.id === id) ? put(o.icon, o.name) : null)) });
   }, true);
+  // ➕ 分類にする: 📂 未分類 のしおり（この本）→ 名前とアイコンを決めて 新しい分類を作り、まとめて移す
+  document.addEventListener('click', (e) => {
+    const x = e.target.closest && e.target.closest('[data-cfmk]'); if (!x) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const row = x.closest('.bmg-cats'), k = row ? row.dataset.rowk : bookKey(); if (!k) return;
+    const ed = $('catEd'); if (ed && ed._id === 'mk:' + k) return closeCatEd();   // もう一度押す = 閉じる
+    const ids = S.bms.filter((m) => m.k === k && !catOf(m)).map((m) => m.id); if (!ids.length) return;
+    catEditor(x, { id: 'mk:' + k, icon: ICONS[(S.cats.length + 1) % ICONS.length], name: '',
+      create: { n: ids.length, run: (ic, nm) => mkCat(k, ids, ic, nm, !row) } });
+  }, true);
+  async function moveMarks(ids, cat) {
+    try { setData(await api('/api/rd/bookmark/save', { ids, item: { cat } })); }
+    catch { for (const id of ids) setData(await api('/api/rd/bookmark/save', { item: { id, cat } })); }   // まとめて移せない古い server → 1 件ずつ
+  }
+  async function mkCat(k, ids, icon, name, inPanel) {
+    const old = new Set(S.cats.map((c) => c.id));
+    let nc = null;
+    try {
+      nc = (await saveCats([...S.cats, { name, icon, k }])).find((c) => !old.has(c.id));
+      if (!nc) throw new Error('🗂️ 分類を作れませんでした');
+      await moveMarks(ids, nc.id);
+    } catch (err) { toast(err.message, 'err'); catsChanged(); return; }
+    if (inPanel) { S.catF = nc.id; LS('catF', nc.id); } else S.rowCat[k] = nc.id;   // 作った分類を選んだ状態に
+    catsChanged();
+    undoToast(`➕ 分類「${nc.icon} ${nc.name}」を作り、しおり ${ids.length} 件を移しました`, async () => {
+      if (S.cats.some((c) => c.id === nc.id)) await saveCats(S.cats.filter((c) => c.id !== nc.id));   // 分類を消す → しおりは 未分類 へ戻る
+      if (S.catF === nc.id) { S.catF = 'none'; LS('catF', 'none'); }
+      if (S.rowCat[k] === nc.id) S.rowCat[k] = 'none';
+      catsChanged();
+    });
+  }
   function closeCatEd() { const p = $('catEd'); if (p) { p.remove(); if (p._close) p._close(); } }
-  // o: { icon, name, save(icon, name) → Promise, done(元, 新), iconOnly（アイコンだけ選ぶ）, id }
+  // o: { icon, name, save(icon, name) → Promise, done(元, 新), iconOnly（アイコンだけ選ぶ）, id,
+  //      create: { n, run(icon, name) → Promise }（新しく作る: 自動では保存せず「➕ 作る」で作る） }
   function catEditor(anchor, o) {
     closeCatEd();
     const orig = { icon: o.icon, name: o.name };
     let cur = Object.assign({}, orig), saved = Object.assign({}, orig), tm = 0, q = Promise.resolve();
     const p = document.createElement('div'); p.className = 'catpop cated'; p.id = 'catEd'; p._id = o.id || '';
-    p.innerHTML = `<div class="cph"><b>${o.iconOnly ? '🎨 アイコンを選ぶ' : '✏️ 分類を編集'}</b><button type="button" class="x" data-x title="閉じる">✕</button></div>
+    p.innerHTML = `<div class="cph"><b>${o.iconOnly ? '🎨 アイコンを選ぶ' : o.create ? '➕ 未分類を 新しい分類に' : '✏️ 分類を編集'}</b><button type="button" class="x" data-x title="閉じる">✕</button></div>
       ${o.iconOnly ? '' : '<div class="cef"><span class="ceic"></span><input class="cpn cenm" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="分類の名前"></div>'}
       <div class="cegrid">${ICONS_ALL.map((ic) => `<button type="button" data-ic="${ic}">${ic}</button>`).join('')}</div>
       <div class="ceown"><span>⌨️ ほかの絵文字</span><input class="cpn ceem" maxlength="16" placeholder="😀" autocomplete="off" enterkeyhint="done"></div>
-      ${o.iconOnly ? '' : '<button type="button" class="cpadd ceok">✓ 完了</button><small class="cesv"></small>'}`;
+      ${o.iconOnly ? '' : o.create ? `<button type="button" class="cpadd ceok" disabled>➕ 作る（しおり ${o.create.n} 件）</button><small class="cesv">📂 未分類のしおり ${o.create.n} 件が この分類に入ります</small>`
+        : '<button type="button" class="cpadd ceok">✓ 完了</button><small class="cesv"></small>'}`;
     document.body.appendChild(p);
     const nm = p.querySelector('.cenm'), em = p.querySelector('.ceem'), sv = p.querySelector('.cesv');
     if (anchor.classList.contains('cfedb')) anchor.classList.add('on');
+    const ok = p.querySelector('.ceok');
     const paint = () => {
       const ic = p.querySelector('.ceic'); if (ic) ic.textContent = cur.icon;
       p.querySelectorAll('.cegrid [data-ic]').forEach((b) => b.classList.toggle('on', b.dataset.ic === cur.icon));
@@ -1246,6 +1281,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     paint();
     const flush = () => {   // 名前が空のあいだは保存しない（閉じたら元の名前のまま）
       clearTimeout(tm); tm = 0;
+      if (o.create) return q;
       const want = { icon: cur.icon, name: clean(cur.name).slice(0, 40) };
       if (!want.name || (want.icon === saved.icon && want.name === saved.name)) return q;
       saved = want;
@@ -1259,18 +1295,25 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       flush().then(() => { if (o.done && (saved.icon !== orig.icon || saved.name !== orig.name)) o.done(orig, saved); });
     };
     const setIcon = (ic) => { if (!ic) return; cur.icon = ic; paint(); flush(); if (o.iconOnly) closeCatEd(); };
+    const make = () => {   // create: 名前があれば作って閉じる
+      const name = clean(cur.name).slice(0, 40); if (!name || ok.dataset.busy) return;
+      ok.dataset.busy = '1'; ok.disabled = true;
+      Promise.resolve(o.create.run(cur.icon, name)).finally(() => closeCatEd());
+    };
     p.addEventListener('mousedown', (e) => { if (!e.target.closest('input')) e.preventDefault(); });   // 入力欄・本文の選択を消さない
     p.onclick = (e) => {
       const b = e.target.closest('[data-ic]'); if (b) return setIcon(b.dataset.ic);
+      if (o.create && e.target.closest('.ceok')) return make();
       if (e.target.closest('[data-x], .ceok')) closeCatEd();
     };
-    if (nm) nm.oninput = () => { cur.name = nm.value; if (sv) sv.textContent = clean(nm.value) ? '' : '⚠️ 名前が空のあいだは保存しません'; soon(); };
+    if (nm) nm.oninput = o.create ? () => { cur.name = nm.value; ok.disabled = !clean(nm.value); }
+      : () => { cur.name = nm.value; if (sv) sv.textContent = clean(nm.value) ? '' : '⚠️ 名前が空のあいだは保存しません'; soon(); };
     em.oninput = () => { const ic = firstEmoji(em.value); if (ic && !/^[\w\s]$/.test(ic)) { em.value = ''; em.blur(); setIcon(ic); } };
     p.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCatEd(); }
       else if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault(); e.stopPropagation();
-        if (e.target === em) { const ic = firstEmoji(em.value); em.value = ''; setIcon(ic); } else closeCatEd();
+        if (e.target === em) { const ic = firstEmoji(em.value); em.value = ''; setIcon(ic); } else if (o.create) { if (e.target === nm) make(); } else closeCatEd();
       }
     });
     // 置き場所: ボタンの下（入らなければ上）。スマホのキーボードが出たら その上へ
@@ -1290,7 +1333,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     }
     if (nm && !matchMedia('(pointer: coarse)').matches) { nm.focus(); nm.select(); }   // PC はすぐ打てる（スマホは急にキーボードを出さない）
   }
-  document.addEventListener('mousedown', (e) => { if ($('catEd') && !e.target.closest('#catEd, [data-cfed], .crow [data-ic], #catNewIc')) closeCatEd(); }, true);
+  document.addEventListener('mousedown', (e) => { if ($('catEd') && !e.target.closest('#catEd, [data-cfed], [data-cfmk], .crow [data-ic], #catNewIc')) closeCatEd(); }, true);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('catEd') && !(e.target.closest && e.target.closest('#catEd'))) { e.preventDefault(); e.stopImmediatePropagation(); closeCatEd(); } }, true);
   function catsChanged() {
     renderBmShelf(); if (S.book) { renderMarks(); markRibbons(); }
@@ -2731,6 +2774,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-105637"></script>
+<script src="mobile.js?v=20261208-113841"></script>
 </body>
 </html>
