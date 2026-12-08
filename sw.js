@@ -5,7 +5,7 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261208-150504';
+const VER = 'biblio-m2-20261208-151314';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
 const SHELL = ['index.html', 'reader.html', 'shared.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png'];
@@ -93,13 +93,14 @@ async function apiRes(rel, url) {
 let OFF_UNTIL = 0;
 const offline = () => !self.navigator.onLine || Date.now() < OFF_UNTIL;
 function withTimeout(p, ms) { return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('timeout')), ms); p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); }); }); }
-async function shell(rel) {
+// search = ?v=<版>: GitHub の配信キャッシュ（最大 10 分古い）を通らず 新しいものを取る。キャッシュには ? なしで入れる（オフライン用）
+async function shell(rel, search) {
   const key = BASE + (rel || 'index.html');
   const cache = await caches.open(VER);
   if (offline()) { const hit = await cache.match(key); if (hit) return hit; }
   let r;
   try {
-    r = await withTimeout(fetch(key, { cache: 'no-cache' }), 3000);
+    r = await withTimeout(fetch(key + (search || ''), { cache: 'no-cache' }), 3000);
     OFF_UNTIL = 0;
   } catch (e) {
     OFF_UNTIL = Date.now() + 30000;                   // ネットが返ってこない → しばらくはキャッシュを先に
@@ -134,5 +135,5 @@ self.addEventListener('fetch', (e) => {
   if (rel.startsWith('rd/')) { e.respondWith(rdFile(rel.slice(3), req).catch((err) => json(500, { error: String(err && err.message || err) }))); return; }
   if (rel.startsWith('api/')) { e.respondWith(apiRes(rel, url).catch((err) => json(500, { error: String(err && err.message || err) }))); return; }
   if (req.method !== 'GET') return;
-  e.respondWith(shell(rel));
+  e.respondWith(shell(rel, url.search));
 });

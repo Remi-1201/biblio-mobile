@@ -636,21 +636,31 @@
     let v = '';
     try { v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v || ''; } catch { return false; }
     if (!v || v === self.MB_VER) return false;
-    try {                                             // GitHub のキャッシュが遅れて古いページが返ってきた → 5 分はくり返さない
-      const tr = JSON.parse(sessionStorage.getItem('mbUpd') || '{}');
-      if (tr.v === v && Date.now() - tr.t < 300000) return false;
-      sessionStorage.setItem('mbUpd', JSON.stringify({ v, t: Date.now() }));
+    try {                                             // 3 回読み直しても古いまま → 5 分あける（くり返さない）
+      const tr = JSON.parse(sessionStorage.getItem('mbUpd') || '{}'), n = tr.v === v ? (tr.n || 0) : 0;
+      if (n >= 3 && Date.now() - tr.t < 300000) return false;
+      sessionStorage.setItem('mbUpd', JSON.stringify({ v, t: Date.now(), n: n + 1 }));
     } catch { /* なし */ }
     toast(L('🆕 新しいバージョンにしています…', '🆕 Updating to the new version…'));
-    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 2000))]); } catch { /* なし */ }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {                                             // 新しい Service Worker が動き出すまで待つ（最大 5 秒）
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await Promise.race([reg.update(), wait(3000)]);
+        const w = reg.installing || reg.waiting;
+        if (w) await Promise.race([new Promise((r) => w.addEventListener('statechange', () => { if (w.state === 'activated') r(); })), wait(5000)]);
+      }
+    } catch { /* なし */ }
     let hash = '';
     const rd = $('rd');
     if (rd && !rd.classList.contains('hidden')) {      // 読書中 → 同じ本を開き直す（位置は保存済み）
       try { const R = await MB.lock(MB.readLoad); const top = [...R.recent].sort((a, b) => (b.t || 0) - (a.t || 0))[0]; if (top) hash = '#' + encodeURIComponent(top.k); } catch { /* なし */ }
     }
-    setTimeout(() => location.replace(location.pathname + hash), 500);
+    // ?v=…&t=… = GitHub の配信キャッシュを通らず 新しいページを取る（そのページが新しい部品 ?v=<版> を読む）
+    setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '&t=' + Date.now() + hash), 300);
     return true;
   }
+  setTimeout(() => { if (document.visibilityState === 'visible') updateIfNew(); }, 3000);   // 開いたとき（アプリを閉じて開き直したときも）
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') return onHide();
     if (await updateIfNew()) return;
