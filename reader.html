@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-120256';</script>
+<script>window.MB_VER = '20261208-130746';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-120256"></script>
-<script src="backend.js?v=20261208-120256"></script>
-<script src="i18n.js?v=20261208-120256"></script>
+<script src="shared.js?v=20261208-130746"></script>
+<script src="backend.js?v=20261208-130746"></script>
+<script src="i18n.js?v=20261208-130746"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -607,8 +607,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-120256">
-<link rel="stylesheet" href="mobile.css?v=20261208-120256">
+<link rel="stylesheet" href="theme.css?v=20261208-130746">
+<link rel="stylesheet" href="mobile.css?v=20261208-130746">
 </head>
 <body>
 <header class="top">
@@ -1927,15 +1927,17 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     limitRows('bm'); bmFold();
   }
   // 本ごとに 最初の 1 行（少なくとも 3 枚）だけ見せる → 「▼ あと N 件」で全部
+  // iPhone 版（window.MB_VER）: 1 冊 1 枚だけ → 「▼ すべて表示（あと N）」で全部
   function bmFold() {
     S.bmOpen = S.bmOpen || {};
-    const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = Math.max(3, cols);   // 310 = 300px（最小の幅）+ すき間
+    const mb = !!window.MB_VER;
+    const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = mb ? 1 : Math.max(3, cols);   // 310 = 300px（最小の幅）+ すき間
     document.querySelectorAll('#bmRow .bmrow').forEach((r) => {
       const b = r.querySelector(':scope > .bmmore'); if (!b) return;
       const cards = [...r.querySelectorAll(':scope > .bmc')], open = !!S.bmOpen[b.dataset.bmmore], extra = cards.length - lim;
       cards.forEach((c, i) => c.classList.toggle('over', !open && i >= lim));
       b.hidden = extra <= 0;
-      b.textContent = open ? '▲ 閉じる' : `▼ あと ${extra} 件`;
+      b.textContent = open ? '▲ 閉じる' : mb ? `▼ すべて表示（あと ${extra}）` : `▼ あと ${extra} 件`;
     });
   }
   // 🗑️ 1 枚ずつ削除（確認なし → トーストの「↺ 元に戻す」で復活）
@@ -2843,6 +2845,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-120256"></script>
+<script src="mobile.js?v=20261208-130746"></script>
 </body>
 </html>
