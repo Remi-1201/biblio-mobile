@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-145322';</script>
+<script>window.MB_VER = '20261208-150504';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-145322"></script>
-<script src="backend.js?v=20261208-145322"></script>
-<script src="i18n.js?v=20261208-145322"></script>
+<script src="shared.js?v=20261208-150504"></script>
+<script src="backend.js?v=20261208-150504"></script>
+<script src="i18n.js?v=20261208-150504"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -628,8 +628,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-145322">
-<link rel="stylesheet" href="mobile.css?v=20261208-145322">
+<link rel="stylesheet" href="theme.css?v=20261208-150504">
+<link rel="stylesheet" href="mobile.css?v=20261208-150504">
 </head>
 <body>
 <header class="top">
@@ -1071,7 +1071,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   };
   $('fontPop').onclick = (e) => {
     const b = e.target.closest('[data-font]'); if (!b) return;
-    S.font = b.dataset.font; LS('font', S.font); renderFontPop(); setRT();
+    keepRead(() => { S.font = b.dataset.font; LS('font', S.font); renderFontPop(); setRT(); });
   };
   document.addEventListener('click', (e) => { if (!e.target.closest('.fontwrap')) $('fontPop').classList.add('hidden'); });
   function setRT() {
@@ -1142,8 +1142,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (!e.composedPath().some((n) => n.classList && n.classList.contains('laywrap'))) $('layPop').classList.add('hidden');
   });
   $('rdTheme').onclick = () => { S.rt = { light: 'sepia', sepia: 'dark', dark: 'light' }[S.rt]; LS('rt', S.rt); setRT(); };
-  $('rdSmaller').onclick = () => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); };
-  $('rdBigger').onclick = () => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); };
+  $('rdSmaller').onclick = () => keepRead(() => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); });
+  $('rdBigger').onclick = () => keepRead(() => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); });
   document.documentElement.style.setProperty('--bmz', S.fs / 100);
   // しおり（ホームのカード・本の中の一覧）の字体 = Aa で選んだ本文の字体（「本のまま」なら今までどおり）
   function bmFont() {
@@ -1707,12 +1707,20 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   /* 読んでいる段落の位置を覚えておき、レイアウトが変わった後で同じ高さに戻す */
   function keepSpot() {
     const k = S.mode !== 'pdf' && topBlock(); if (!k) return null;
-    const y0 = k.el.getBoundingClientRect().top;
+    const top = S.mode === 'live' ? $('liveBox').getBoundingClientRect().top : 0;
+    const r0 = k.el.getBoundingClientRect(), y0 = r0.top;
+    const f = y0 < top ? Math.min(1, (top - y0) / (r0.height || 1)) : 0;   // 段落の途中から読んでいた → 段落の中の同じ割合の所を 上にそろえる
     return () => {
-      const d = k.el.getBoundingClientRect().top - y0; if (!d) return;
+      const r = k.el.getBoundingClientRect(), want = f ? top - f * r.height : y0;
+      const d = r.top - want; if (Math.abs(d) < 1) return;
       const sc = S.mode === 'live' ? $('liveBox') : (frameDoc() || {}).scrollingElement;
       if (sc) sc.scrollTop += d;
     };
+  }
+  // 文字の大きさ・字体を変えても 読んでいた所から動かない（iPhone は並べ直しが遅れることがある → 少しあとにもう一度そろえる）
+  function keepRead(fn) {
+    const k = keepSpot(); fn();
+    if (k) { requestAnimationFrame(() => requestAnimationFrame(k)); setTimeout(k, 350); }
   }
   /* ---- 本文 ↔ しおり一覧 の幅（境目をドラッグ。PC ごとに覚える） ---- */
   const BMPW_DEF = 380, BMPW_MIN = 300;
@@ -2977,6 +2985,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-145322"></script>
+<script src="mobile.js?v=20261208-150504"></script>
 </body>
 </html>
