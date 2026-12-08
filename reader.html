@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-155800';</script>
+<script>window.MB_VER = '20261208-163833';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-155800"></script>
-<script src="backend.js?v=20261208-155800"></script>
-<script src="i18n.js?v=20261208-155800"></script>
+<script src="shared.js?v=20261208-163833"></script>
+<script src="backend.js?v=20261208-163833"></script>
+<script src="i18n.js?v=20261208-163833"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -275,6 +275,25 @@ body.bmdrag iframe { pointer-events: none; }
 .bmbar.stuck { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
 .bmtop { margin-left: auto; visibility: hidden; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 15px; padding: 4px 12px; cursor: pointer; }
 .bmbar.stuck .bmtop { visibility: visible; }
+/* 🔍 しおりのある本を探す → 選んだ本を いちばん上に（📌） */
+.bmfind { position: relative; flex: 0 1 300px; min-width: 120px; display: flex; align-items: center; }
+.bmfind input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; padding: 6px 30px 6px 12px; outline: none; }
+.bmfind input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.bmfind.has input { border-color: var(--accent); font-weight: 700; }
+.bmfx { position: absolute; right: 4px; display: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 7px; border-radius: 999px; cursor: pointer; }
+.bmfind.has .bmfx { display: block; }
+.bmfx:hover { background: var(--surface-2); color: var(--text); }
+.bmfl { position: absolute; z-index: 40; left: 0; top: calc(100% + 6px); width: max(100%, 340px); max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 24, 40, .18); }
+.bmfl[hidden] { display: none; }
+.bmfi { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; padding: 6px 8px; cursor: pointer; }
+.bmfi:hover, .bmfi.on { background: var(--surface-2); }
+.bmfi.pin { box-shadow: inset 3px 0 0 var(--accent); }
+.bmfi .mc { position: relative; width: 24px; height: 34px; flex: none; border-radius: 2px 5px 5px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.bmfi .mc img { width: 100%; height: 100%; object-fit: cover; }
+.bmfi b { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmfi .n { flex: none; font-size: 12px; color: var(--muted); }
+.bmfe { padding: 12px; color: var(--muted); font-size: 13px; text-align: center; }
+.bmg-h .pinb { flex: none; font-size: 15px; }
 #bmSec { scroll-margin-top: var(--toph, 0px); }
 .bmlay button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
 .bmlay button.on { background: var(--accent); color: #fff; }
@@ -635,8 +654,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-155800">
-<link rel="stylesheet" href="mobile.css?v=20261208-155800">
+<link rel="stylesheet" href="theme.css?v=20261208-163833">
+<link rel="stylesheet" href="mobile.css?v=20261208-163833">
 </head>
 <body>
 <header class="top">
@@ -668,7 +687,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   </section>
   <section id="bmSec" class="hidden">
     <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
-    <div class="bmbar" id="bmBar"><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><button type="button" class="bmtop" id="bmTop" title="しおりの先頭へ">⬆️</button></div>
+    <div class="bmbar" id="bmBar"><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="しおりの先頭へ">⬆️</button></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -2010,6 +2029,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       if (!g) groups.push(g = { k: m.k, title: m.title || '', items: [] });
       g.items.push(m);
     }
+    if (S.bmPin) {   // 🔍 で選んだ本 → いちばん上
+      const i = groups.findIndex((g) => g.k === S.bmPin);
+      if (i > 0) groups.unshift(groups.splice(i, 1)[0]);
+      else if (i < 0) bmUnpin(true);
+    }
     $('bmRow').innerHTML = groups.map((g) => {
       g.items.sort((a, b) => (b.t || 0) - (a.t || 0));
       // この本の分類（使われているものだけ）→ 段の先頭のチップ。押すとこの段だけ絞り込む
@@ -2019,7 +2043,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       if (f === 'none' && !g.items.some((m) => !catOf(m))) f = S.rowCat[g.k] = 'all';
       const shown = g.items.filter((m) => catMatch(m, f));
       return `<div class="bmg">
-        <div class="bmg-top"><div class="bmg-h" data-bmbook="${esc(g.k)}" title="${esc(g.title)}"><span class="mc" style="${grad(g.title)}"><img src="${bmCover(g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
+        <div class="bmg-top"><div class="bmg-h" data-bmbook="${esc(g.k)}" title="${esc(g.title)}">${g.k === S.bmPin ? '<span class="pinb" title="探した本">📌</span>' : ''}<span class="mc" style="${grad(g.title)}"><img src="${bmCover(g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
           <b translate="no">${esc(g.title)}</b><span class="n">🔖 ${g.items.length}</span></div>
           <button class="xb bmg-sh" data-bmshare="${esc(g.k)}" title="この本のしおりをほかの人に送る">📤</button>
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
@@ -2125,6 +2149,79 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const x = e.target.closest('[data-lay]'); if (!x) return;
     keepPlace(() => { LS('bmLay', x.dataset.lay); bmFold(); });
   };
+  // 🔍 しおりのある本を探す（書名・しおりの文。ベトナム語の記号は無視）→ 選んだ本を いちばん上に。✕ で いつもの並び
+  const foldTx = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  function bmBooks() {
+    const G = [];
+    for (const m of S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t))) {
+      let g = G.find((x) => x.k === m.k);
+      if (!g) G.push(g = { k: m.k, title: m.title || '', items: [] });
+      g.items.push(m);
+    }
+    return G;
+  }
+  let findI = 0;
+  function bmFindList(q) {
+    const L = $('bmFindList'), f = foldTx(q.trim());
+    const hits = bmBooks().map((g) => {
+      const t = !f || foldTx(g.title).includes(f);
+      const n = t ? 0 : g.items.filter((m) => foldTx([m.snip, m.vi, m.note].join(' ')).includes(f)).length;   // しおりの文だけに一致した数
+      return t || n ? { g, n } : null;
+    }).filter(Boolean);
+    findI = Math.min(findI, Math.max(0, hits.length - 1));
+    L.innerHTML = hits.length ? hits.map((h, i) => `<button type="button" class="bmfi${i === findI ? ' on' : ''}${h.g.k === S.bmPin ? ' pin' : ''}" data-findk="${esc(h.g.k)}">
+        <span class="mc" style="${grad(h.g.title)}"><img src="${bmCover(h.g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
+        <b translate="no">${esc(h.g.title)}</b><span class="n">${h.n ? `<span title="しおりの文に一致">🔍 ${h.n}</span> / ` : ''}🔖 ${h.g.items.length}</span></button>`).join('')
+      : '<div class="bmfe">🔍 見つかりません</div>';
+    L.hidden = false;
+  }
+  function bmFindClose() { $('bmFindList').hidden = true; }
+  function bmPick(k) {
+    const g = bmBooks().find((x) => x.k === k); if (!g) return;
+    if (S.bmPin && S.bmPin !== k && S.bmPinOpened) S.bmOpen[S.bmPin] = false;
+    S.bmOpen = S.bmOpen || {}; S.bmPinOpened = !S.bmOpen[k];
+    S.bmPin = k; S.bmOpen[k] = true; S.rowCat[k] = 'all';   // その本のしおりを全部見せる
+    $('bmQ').value = g.title; $('bmFind').classList.add('has'); bmFindClose(); $('bmQ').blur();
+    renderBmShelf();
+    const first = document.querySelector('#bmRow .bmg'); if (!first) return;
+    const th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    scrollTo({ top: scrollY + first.getBoundingClientRect().top - th - $('bmBar').offsetHeight - 10, behavior: 'smooth' });
+  }
+  function bmUnpin(quiet) {
+    if (S.bmPin && S.bmPinOpened) S.bmOpen[S.bmPin] = false;   // 🔍 で開いた本は 畳み直す
+    S.bmPin = null; S.bmPinOpened = false; $('bmQ').value = ''; $('bmFind').classList.remove('has');
+    if (!quiet) renderBmShelf();
+  }
+  $('bmQ').addEventListener('focus', () => {
+    const th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0, bt = $('bmBar').getBoundingClientRect().top;
+    if (bt > th + 2) scrollTo({ top: scrollY + bt - th });   // 欄を上に寄せて 本の一覧が画面に収まるように
+    findI = 0; bmFindList(S.bmPin ? '' : $('bmQ').value);   // 選んである時は 全部の本を出す（打つと 書名が置き換わる）
+    if (S.bmPin) setTimeout(() => $('bmQ').select(), 0);
+  });
+  $('bmQ').addEventListener('input', () => {
+    const v = $('bmQ').value; findI = 0;
+    $('bmFind').classList.toggle('has', !!v || !!S.bmPin);
+    if (!v && S.bmPin) bmUnpin();
+    bmFindList(v);
+  });
+  $('bmQ').addEventListener('keydown', (e) => {
+    const items = [...$('bmFindList').querySelectorAll('[data-findk]')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!items.length) return;
+      findI = (findI + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      items.forEach((x, i) => x.classList.toggle('on', i === findI)); items[findI].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { e.preventDefault(); if (items[findI]) bmPick(items[findI].dataset.findk); }
+    else if (e.key === 'Escape') { bmFindClose(); $('bmQ').blur(); }
+  });
+  $('bmQ').addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement === $('bmQ')) return;
+    bmFindClose();
+    if (S.bmPin) { const g = bmBooks().find((x) => x.k === S.bmPin); $('bmQ').value = g ? g.title : ''; $('bmFind').classList.add('has'); }   // 打ちかけで やめた → 選んである本の名前に戻す
+    else $('bmFind').classList.toggle('has', !!$('bmQ').value);
+  }, 200));
+  $('bmFindList').addEventListener('mousedown', (e) => e.preventDefault());   // 押しても 入力欄から離れない
+  $('bmFindList').onclick = (e) => { const b = e.target.closest('[data-findk]'); if (b) bmPick(b.dataset.findk); };
+  $('bmFindX').onclick = () => { bmFindClose(); bmUnpin(); };
   $('bmRow').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-bmgo], [data-say]')) { e.preventDefault(); e.target.click(); } };
   S.rowCat = {};
   $('bmRow').addEventListener('click', (e) => {   // 段の先頭の分類チップ → その本の段だけ絞り込む
@@ -3021,6 +3118,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-155800"></script>
+<script src="mobile.js?v=20261208-163833"></script>
 </body>
 </html>

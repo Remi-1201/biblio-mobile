@@ -95,6 +95,14 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmlay button, .bmfullb { padding: 7px 10px; min-height: 34px; }
   .bmbar { margin-left: calc(-1 * var(--mbx)); margin-right: calc(-1 * var(--mbx)); padding: 6px var(--mbx); }   /* 端まで地を塗る（横に滑るカードが透けない） */
   .bmtop { min-height: 34px; min-width: 44px; }
+  /* 🔍 本を探す: iPhone は 1 行目いっぱい（下に 縦/横・全文・⬆️）。16px 未満だと iPhone が拡大してしまう */
+  .bmbar { flex-wrap: wrap; row-gap: 6px; }
+  .bmfind { order: -1; flex: 1 0 100%; }
+  .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; }
+  .bmfx { right: 2px; font-size: 16px; min-width: 36px; min-height: 36px; }
+  .bmfl { right: 0; width: auto; max-height: 55vh; }
+  .bmfi { padding: 8px; min-height: 48px; }
+  .bmfi b { font-size: 15px; } .bmfi .n { font-size: 13px; }
   .filters::after, #bmShelfCats::after, .bmg-cats::after { content: ""; flex: 0 0 1px; }   /* 右端の余白が消えないように */
   .filters { gap: 8px !important; padding-top: 2px !important; padding-bottom: 4px !important; margin-bottom: 18px !important; }
   .bmg-cats, #bmShelfCats { gap: 6px !important; padding-top: 2px !important; padding-bottom: 4px !important; }
