@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-131640';</script>
+<script>window.MB_VER = '20261208-132546';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-131640"></script>
-<script src="backend.js?v=20261208-131640"></script>
-<script src="i18n.js?v=20261208-131640"></script>
+<script src="shared.js?v=20261208-132546"></script>
+<script src="backend.js?v=20261208-132546"></script>
+<script src="i18n.js?v=20261208-132546"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -614,8 +614,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-131640">
-<link rel="stylesheet" href="mobile.css?v=20261208-131640">
+<link rel="stylesheet" href="theme.css?v=20261208-132546">
+<link rel="stylesheet" href="mobile.css?v=20261208-132546">
 </head>
 <body>
 <header class="top">
@@ -1412,6 +1412,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       }
     } finally { LS('viChk', [...chk].slice(-5000)); viBusy = false; }
     if (n) { renderBmShelf(); if (S.book) renderMarks(); }
+    await fixSnipDup();
   }
   // các khối văn bản của chương đang mở (thứ tự cố định → dùng chỉ số làm mốc)
   function blocks() {
@@ -1485,6 +1486,23 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   // 選んだ段落の文（段落ごとに改行）。何段落選んでも最後の段落まで全部残す（以前は 1200 字で切れていた）
   const SNIP_MAX = 20000;
   // 対訳 EPUB（<div class="pair"><p class="lang-line en">…<p class="lang-line vi">…）: 段落の組ごとに 原文 と ベトナム語 を分ける
+  // 以前のしおり: 引用（snip）に 原文 と ベトナム語 の両方が入っている → ベトナム語 の行を引用から除く（ベトナム語は vi に別にある）
+  const nrm = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  function srcSnip(m) {
+    const s = m.snip || ''; if (!m.vi || !s) return s;
+    const vi = nrm(m.vi), vset = new Set(String(m.vi).split('\n').map(nrm));
+    const keep = s.split('\n').filter((l) => { const t = nrm(l); return !(t && (vset.has(t) || (t.length >= 12 && vi.includes(t)))); });
+    return keep.some((l) => nrm(l)) ? keep.join('\n') : s;
+  }
+  // 保存されている引用も直す（📗 EPUB 書き出し・📤 送る でも重ならないように）。並び順は変えない（keep）
+  async function fixSnipDup() {
+    let n = 0;
+    for (const m of S.bms.filter((x) => x.vi && x.snip && !x.page)) {
+      const s = srcSnip(m); if (s === m.snip) continue;
+      try { setData(await api('/api/rd/bookmark/save', { item: { id: m.id, snip: s }, keep: true })); n++; } catch { break; }
+    }
+    if (n) { renderBmShelf(); if (S.book) renderMarks(); }
+  }
   function pairText(grp) {
     const seen = new Set(), src = [], vi = [];
     for (const el of grp) {
@@ -1735,7 +1753,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('bmList').innerHTML = list.length ? list.map((m) => `<div class="bmi ${m.id === S.editing ? 'hl' : ''}" data-id="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
         <button class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
           <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
-          ${m.snip ? `<q>${esc(m.snip)}</q>` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
+          ${m.snip ? `<q>${esc(srcSnip(m))}</q>` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
           ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></button>
         ${m.id === S.editing ? `<div class="ed"><div class="cpick">🗂️ <button class="cf ${!S.editCat ? 'on' : ''}" data-pcat="">📂 なし</button>${bookCats().map((c) => `<button class="cf ${S.editCat === c.id ? 'on' : ''}" data-pcat="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}<input class="newcat" placeholder="＋ 新しい分類" maxlength="40"></div>
           <textarea id="bmNote" placeholder="📝 メモ（思ったこと・調べたい言葉など）">${esc(S.noteDraft ?? m.note ?? '')}</textarea>
@@ -1804,7 +1822,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     box.innerHTML = groups.map((g, gi) => {
       const x = Math.max(6, Math.min(W - 6, g.items.reduce((s, p) => s + p.x, 0) / g.items.length)), m = g.items[0].m, n = g.items.length;
       const col = esc(m.color || BM_COLORS[0]);
-      if (n === 1) return `<button class="tick" data-bm="${m.id}" style="left:${x.toFixed(1)}px;--bmc:${col}" title="🔖 ${esc(m.ch || '')}\n${esc((m.snip || '').slice(0, 80))}"></button>`;
+      if (n === 1) return `<button class="tick" data-bm="${m.id}" style="left:${x.toFixed(1)}px;--bmc:${col}" title="🔖 ${esc(m.ch || '')}\n${esc(srcSnip(m).slice(0, 80))}"></button>`;
       return `<button class="tick grp" data-tg="${gi}" style="left:${x.toFixed(1)}px;--bmc:${col}" title="🔖 ×${n}\n${esc([...new Set(g.items.map((p) => p.m.ch || ''))].join('\n'))}">${n}</button>`;
     }).join('');
   }
@@ -1818,7 +1836,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     pop.style.left = Math.max(-140, Math.min(W - 180, x - 160)) + 'px';
     pop.innerHTML = `<div class="tp-h">🔖 このあたりのしおり ${ms.length} 件</div>` + ms.map((m) => `<button data-bm="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
         <i class="tp-r"></i><small translate="no">📍 ${esc(m.ch || '')}${m.pct != null ? ` ・ ${Math.round(m.pct * 100)}%` : ''}</small>
-        <span class="tp-s" translate="no">${esc((m.snip || '').slice(0, 140))}</span></button>`).join('');
+        <span class="tp-s" translate="no">${esc(srcSnip(m).slice(0, 140))}</span></button>`).join('');
     bw.appendChild(pop);
   }
   $('rdTicks').onclick = (e) => {
@@ -1928,7 +1946,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
           <span class="t">${ccHtml(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
-            ${m.snip && !m.page ? `<q translate="no">${esc(m.snip)}</q>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
+            ${m.snip && !m.page ? `<q translate="no">${esc(srcSnip(m))}</q>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
     limitRows('bm'); bmFold();
@@ -2207,7 +2225,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (one) {
       const m = ms.find((x) => x.id === one) || {};
       $('shCats').innerHTML = `<label class="xbk"><input type="checkbox" checked><span class="mc" style="display:grid;place-items:center;font-size:18px;background:var(--surface-2)">🔖</span>
-        <span class="t" translate="no">${esc(m.page ? `📄 ${m.page}` : (m.snip || '').slice(0, 90))}</span></label>`;
+        <span class="t" translate="no">${esc(m.page ? `📄 ${m.page}` : srcSnip(m).slice(0, 90))}</span></label>`;
       return;
     }
     const cats = bookCats(k), pick = cats.some((c) => c.id === S.sh.f) ? S.sh.f : S.sh.f === 'none' ? '' : null;
@@ -2860,6 +2878,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-131640"></script>
+<script src="mobile.js?v=20261208-132546"></script>
 </body>
 </html>
