@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-144549';</script>
+<script>window.MB_VER = '20261208-145322';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-144549"></script>
-<script src="backend.js?v=20261208-144549"></script>
-<script src="i18n.js?v=20261208-144549"></script>
+<script src="shared.js?v=20261208-145322"></script>
+<script src="backend.js?v=20261208-145322"></script>
+<script src="i18n.js?v=20261208-145322"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -456,6 +456,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmsort span { color: var(--rmuted); margin-right: 2px; font-weight: 700; flex: none; }
 .bmsort button { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 999px; padding: 5px 8px; cursor: pointer; font: inherit; font-weight: 700; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
 .bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#bmList.bmsz .bmi q { font-size: var(--bmq); } #bmList.bmsz .bmi .vi { font-size: var(--bmv); }   /* 本文と同じ大きさ（bmBookSize） */
 .bmf .bmi .vi, .bmf .bmc .vi { font-family: var(--bmfv, var(--bmf)); }   /* しおりの文も 本文と同じ字体で（Aa で選んだ字体 / 「本のまま」なら その本の英語・ベトナム語の字体） */
 .bmi .bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
   font-size: calc(12px * var(--bmz, 1)); font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
@@ -627,8 +628,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-144549">
-<link rel="stylesheet" href="mobile.css?v=20261208-144549">
+<link rel="stylesheet" href="theme.css?v=20261208-145322">
+<link rel="stylesheet" href="mobile.css?v=20261208-145322">
 </head>
 <body>
 <header class="top">
@@ -1079,7 +1080,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (f.stack) { fontLink(document); $('rdBody').style.setProperty('--rdfont', f.stack); } else $('rdBody').style.removeProperty('--rdfont');
     bmFont();
     $('rdTheme').textContent = { light: '☀️', sepia: '📜', dark: '🌙' }[S.rt];
-    if (S.mode === 'epub') styleFrame();
+    if (S.mode === 'epub') styleFrame(); else $('bmList').classList.remove('bmsz');   // EPUB 以外: 一覧の大きさは A− / A+ の割合で（--bmz）
     if (S.mode === 'live') $('rdBody').style.setProperty('--fs', (18 * S.fs / 100) + 'px');
     document.documentElement.style.setProperty('--bmz', S.fs / 100);   // しおり一覧の文字も A− / A+ に合わせる
     applyLay();
@@ -2664,7 +2665,18 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       [data-rdbmx]::before { top: -.2em; bottom: -.8em; }
       [data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 4px; }
       @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }`;
-    bmBookFont(d);
+    bmBookSize(d); bmBookFont(d);
+  }
+  // しおり一覧の文字の大きさ = 本文の大きさ（A− / A+ で変えたあとの 実際の大きさを測る。英語・ベトナム語それぞれ）
+  function bmBookSize(d) {
+    const L = $('bmList'); if (!d || !d.body || !d.defaultView) return;
+    const mode = (sel) => {   // いちばん多い大きさ（見出し・注などに引っぱられない）
+      const n = {}; [...d.querySelectorAll(sel)].slice(0, 40).forEach((e) => { const v = d.defaultView.getComputedStyle(e).fontSize; n[v] = (n[v] || 0) + 1; });
+      return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '';
+    };
+    const en = mode('.lang-line.en') || mode('p'), vi = mode('.lang-line.vi') || en;
+    if (!en) { L.classList.remove('bmsz'); return; }
+    L.style.setProperty('--bmq', en); L.style.setProperty('--bmv', vi); L.classList.add('bmsz');
   }
   function onFrame() {
     const d = frameDoc(); if (!d) return;
@@ -2965,6 +2977,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-144549"></script>
+<script src="mobile.js?v=20261208-145322"></script>
 </body>
 </html>
