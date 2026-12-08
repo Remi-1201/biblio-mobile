@@ -1576,6 +1576,7 @@ TB_I18N.load({
 "↔️ 横": "↔️ Across",
 "しおりの並べ方（縦・横）": "Bookmark layout (down / across)",
 "📄 全文": "📄 Full text",
+"しおりの先頭へ": "Back to the top of the bookmarks",
 "しおりの文を 全部見せる（もう一度押すと 短く）": "Show the whole bookmark text (press again to shorten)",
 "➕ 分類にする": "➕ Make a category",
 "未分類のしおりを 新しい分類にまとめる": "Put the uncategorized bookmarks into a new category",

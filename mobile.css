@@ -93,6 +93,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   #bmRow.bmh .bmc { flex: 0 0 84%; scroll-snap-align: start; }
   html.bmfull #bmRow.bmh .bmrow { align-items: flex-start; }   /* 全文 + 横: 長いカードに 他のカードを合わせない */
   .bmlay button, .bmfullb { padding: 7px 10px; min-height: 34px; }
+  .bmbar { margin-left: calc(-1 * var(--mbx)); margin-right: calc(-1 * var(--mbx)); padding: 6px var(--mbx); }   /* 端まで地を塗る（横に滑るカードが透けない） */
+  .bmtop { min-height: 34px; min-width: 44px; }
   .filters::after, #bmShelfCats::after, .bmg-cats::after { content: ""; flex: 0 0 1px; }   /* 右端の余白が消えないように */
   .filters { gap: 8px !important; padding-top: 2px !important; padding-bottom: 4px !important; margin-bottom: 18px !important; }
   .bmg-cats, #bmShelfCats { gap: 6px !important; padding-top: 2px !important; padding-bottom: 4px !important; }
@@ -116,10 +118,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   #bmCount { flex: 1 1 auto; }
   #bmSec .sec-h::before { content: "" !important; order: 1; flex: 0 0 100%; height: 0; margin: -5px 0; }   /* ここで改行 → ボタンは 2 行目 */
   #bmSec .sec-h { column-gap: 8px !important; }
-  /* 2 行目 = 見せ方（↕️ 縦 / ↔️ 横・📄 全文）、3 行目 = 🗂️ 📤 📗 */
-  #bmSec .sec-h .bmlay, #bmSec .sec-h .bmfullb { order: 1; }
-  #bmSec .sec-h::after { content: ""; order: 2; flex: 0 0 100%; height: 0; margin: -5px 0; }
-  #bmSec .sec-h .xb { order: 3; flex: 3 1 0; min-width: 0; margin-left: 0 !important; min-height: 38px; padding: 6px 6px; font-size: 13px;
+  #bmSec .sec-h .xb { order: 2; flex: 3 1 0; min-width: 0; margin-left: 0 !important; min-height: 38px; padding: 6px 6px; font-size: 13px;
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #bmShareAll { flex-grow: 2 !important; } #bmExpAll { flex-grow: 4 !important; }   /* 文字の長さに合わせた幅（1 行に 3 つ） */
   /* しおり: 本の名前が長いときは「…」で切って 📤 を同じ行に */
