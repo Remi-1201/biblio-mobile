@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-152004';</script>
+<script>window.MB_VER = '20261208-155800';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-152004"></script>
-<script src="backend.js?v=20261208-152004"></script>
-<script src="i18n.js?v=20261208-152004"></script>
+<script src="shared.js?v=20261208-155800"></script>
+<script src="backend.js?v=20261208-155800"></script>
+<script src="i18n.js?v=20261208-155800"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -458,10 +458,13 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 #bmList.bmsz .bmi q { font-size: var(--bmq); } #bmList.bmsz .bmi .vi { font-size: var(--bmv); }   /* 本文と同じ大きさ（bmBookSize） */
 .bmf .bmi .vi, .bmf .bmc .vi { font-family: var(--bmfv, var(--bmf)); }   /* しおりの文も 本文と同じ字体で（Aa で選んだ字体 / 「本のまま」なら その本の英語・ベトナム語の字体） */
-.bmi .bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
+.bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
   font-size: calc(12px * var(--bmz, 1)); font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
-.bmi .bmsay:hover { border-color: var(--accent); color: var(--accent); }
-.bmi .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bmsay:hover { border-color: var(--accent); color: var(--accent); }
+.bmsay { display: flex; margin-left: auto; }   /* 🔊 は右に寄せる（英文の終わりのそば・指の届く側） */
+.bmc .bmsay { border: 1px solid var(--line); color: var(--text); background: var(--surface); }   /* ホームのカード: ホームの色で（--rline は本の中だけ） */
+.bmc .bmsay:hover { border-color: var(--accent); color: var(--accent); }
+.bmsay.on, .bmc .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .bmsort .bmsfull { flex: none; margin-left: 6px; position: relative; }
 .bmsort .bmsfull::before { content: ""; position: absolute; left: -6px; top: 4px; bottom: 4px; border-left: 1px solid var(--rline); }   /* 並べ替え と 見せ方 の区切り */
 .cf { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; font-family: inherit; }
@@ -632,8 +635,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-152004">
-<link rel="stylesheet" href="mobile.css?v=20261208-152004">
+<link rel="stylesheet" href="theme.css?v=20261208-155800">
+<link rel="stylesheet" href="mobile.css?v=20261208-155800">
 </head>
 <body>
 <header class="top">
@@ -2022,10 +2025,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
           <span class="t">${cardCat(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
-            ${m.snip && !m.page ? `<q translate="no">${esc(srcSnip(m))}</q>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
+            ${m.snip && !m.page ? `<q translate="no">${esc(srcSnip(m))}</q><span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
     limitRows('bm'); bmFold();
+    setTimeout(() => { try { ttsMarkBtns(); } catch { /* 読み上げの準備前 */ } }, 0);
   }
   // 本ごとに 最初の 1 行（少なくとも 3 枚）だけ見せる → 「▼ あと N 件」で全部
   // iPhone 版（window.MB_VER）: 1 冊 1 枚だけ → 「▼ すべて表示（あと N）」で全部
@@ -2069,6 +2073,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
   }
   $('bmRow').onclick = (e) => {
+    const sy = e.target.closest('[data-say]');   // 🔊 読む / ⏹ 停止（本は開かない）
+    if (sy) { e.preventDefault(); e.stopPropagation(); ttsMark(sy.dataset.say); return; }
     const bc = e.target.closest('[data-bmcat]');   // 🗂️ 分類のチップ → 分類を変える（本は開かない）
     if (bc) {
       e.stopPropagation();
@@ -2119,7 +2125,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const x = e.target.closest('[data-lay]'); if (!x) return;
     keepPlace(() => { LS('bmLay', x.dataset.lay); bmFold(); });
   };
-  $('bmRow').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-bmgo]')) { e.preventDefault(); e.target.click(); } };
+  $('bmRow').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-bmgo], [data-say]')) { e.preventDefault(); e.target.click(); } };
   S.rowCat = {};
   $('bmRow').addEventListener('click', (e) => {   // 段の先頭の分類チップ → その本の段だけ絞り込む
     const c = e.target.closest('.bmg-cats [data-cf]'); if (!c) return;
@@ -2613,6 +2619,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   }
   function ttsRender() {
     ttsMarkBtns();
+    if (!TTS.speaking && TTS.src && TTS.bar && $('rd').classList.contains('hidden')) { TTS.bar.hidden = true; return; }
     const b = TTS.bar; if (!b) return;
     const L = voicesFor(TTS.lang), cur = pickVoice(TTS.lang);
     const short = (v) => v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*$/, '').replace(/\s+Online.*$/, '').replace(/ - .*$/, '');
@@ -3014,6 +3021,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-152004"></script>
+<script src="mobile.js?v=20261208-155800"></script>
 </body>
 </html>
