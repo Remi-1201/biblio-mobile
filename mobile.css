@@ -104,7 +104,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmbar.libbar.stuck:has(.bmcur) { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
   /* 🔍 本を探す: iPhone は 1 行目いっぱい（下に 縦/横・全文・⬆️）。16px 未満だと iPhone が拡大してしまう */
   .bmbar { flex-wrap: wrap; row-gap: 6px; }
-  .bmfind { order: -1; flex: 1 0 100%; }
+  .bmfind { order: -1; flex: 0 0 60%; margin-left: 40%; }   /* 1 行目の右 60%（右寄せ） */
+  .libbar .bmfind { flex: 1 0 100%; margin-left: 0; }
   .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; }
   .bmfx { right: 2px; font-size: 16px; min-width: 36px; min-height: 36px; }
   .bmfl { right: 0; width: auto; max-height: 55vh; }
