@@ -1634,5 +1634,7 @@ TB_I18N.load({
 "分類と並べ替えの 2 行を 隠す": "Hide the category and sort rows",
 "分類と並べ替えを 見せる": "Show the category and sort rows",
 "全文を見せる": "Show full text",
-"短く（もう一度）": "Show short (press again)"
+"短く（もう一度）": "Show short (press again)",
+"カードを 並べる列の数（最大 4）": "Number of columns for the cards (max 4)",
+"自動": "Auto"
 });

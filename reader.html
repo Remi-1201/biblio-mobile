@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-172749';</script>
+<script>window.MB_VER = '20261209-174050';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-172749"></script>
-<script src="backend.js?v=20261209-172749"></script>
-<script src="i18n.js?v=20261209-172749"></script>
+<script src="shared.js?v=20261209-174050"></script>
+<script src="backend.js?v=20261209-174050"></script>
+<script src="i18n.js?v=20261209-174050"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -337,6 +337,8 @@ body.bmdrag iframe { pointer-events: none; }
 #bmSec { scroll-margin-top: var(--toph, 0px); }
 .bmlay button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
 .bmlay button.on { background: var(--accent); color: #fff; }
+.bmcols { align-items: center; } .bmcols .bmcx { display: inline-flex; padding: 0 4px 0 10px; color: var(--muted); } .bmcols button { padding: 6px 10px; min-width: 32px; }
+#bmRow[data-cols] .bmrow { grid-template-columns: repeat(var(--bmcols), minmax(0, 1fr)); }   /* 列の数を決めたとき: カードの幅は 列の数で 等分 */
 .bmfullb { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; cursor: pointer; flex: none; }
 .bmfullb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfull .bmi:not(.hl) .vi { display: block; -webkit-line-clamp: unset; overflow: visible; white-space: pre-line; }   /* 📄 全文 */
@@ -782,8 +784,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-172749">
-<link rel="stylesheet" href="mobile.css?v=20261209-172749">
+<link rel="stylesheet" href="theme.css?v=20261209-174050">
+<link rel="stylesheet" href="mobile.css?v=20261209-174050">
 </head>
 <body>
 <header class="top">
@@ -815,7 +817,7 @@ html body .bmfind input { padding-left: 32px; }
   </section>
   <section id="bmSec" class="hidden">
     <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
-    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
+    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -2377,9 +2379,14 @@ html body .bmfind input { padding-left: 32px; }
     S.bmOpen = S.bmOpen || {};
     const mb = !!window.MB_VER, hz = mb && LS('bmLay') === 'h';   // iPhone: ↔️ 横 = 1 冊 1 行に並べて 指で横に滑らせる
     $('bmLay').hidden = !mb; $('bmRow').classList.toggle('bmh', hz);
+    $('bmCols').hidden = mb;   // 列の数は PC 版だけ（iPhone は 1 列）
+    const want = mb ? 0 : [1, 2, 3, 4].includes(+LS('bmCols')) ? +LS('bmCols') : 0;
+    $('bmCols').querySelectorAll('[data-cols]').forEach((x) => x.classList.toggle('on', +x.dataset.cols === want));
+    const rw = $('bmRow').clientWidth, eff = want ? Math.min(want, Math.max(1, Math.floor((rw + 10) / 230))) : 0;   // 幅がせまいときは 1 枚 230px 以上になる列の数まで
+    if (eff) { $('bmRow').dataset.cols = eff; $('bmRow').style.setProperty('--bmcols', eff); } else { delete $('bmRow').dataset.cols; $('bmRow').style.removeProperty('--bmcols'); }
     const full = !!LS('bmFull'); document.documentElement.classList.toggle('bmfull', full); $('bmFull').classList.toggle('on', full); $('bmFullP').classList.toggle('on', full); $('bmFullP').title = full ? '短く（もう一度）' : '全文を見せる';
     $('bmLay').querySelectorAll('[data-lay]').forEach((x) => x.classList.toggle('on', x.dataset.lay === (hz ? 'h' : 'v')));
-    const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = hz ? Infinity : mb ? 1 : Math.max(3, cols);   // 310 = 300px（最小の幅）+ すき間
+    const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = hz ? Infinity : mb ? 1 : eff ? eff * Math.ceil(3 / eff) : Math.max(3, cols);   // 列の数を決めたとき: 1 行の枚数（少なくとも 3 枚、列の数で割り切れる数）   // 310 = 300px（最小の幅）+ すき間
     const bkf = fontOf(S.font).stack ? {} : (LS('bkFont') || {});   // 「本のまま」: 本ごとの字体
     document.querySelectorAll('#bmRow .bmrow').forEach((r) => {
       const b = r.querySelector(':scope > .bmmore'); if (!b) return;
@@ -2624,6 +2631,10 @@ html body .bmfind input { padding-left: 32px; }
     scrollTo({ top: Math.max(0, tgt.getBoundingClientRect().top + scrollY - off), behavior: 'smooth' });
   };
   $('bmFull').onclick = () => keepPlace(() => { LS('bmFull', LS('bmFull') ? 0 : 1); bmFold(); });   // 📄 全文 ⇄ 短く
+  $('bmCols').onclick = (e) => {   // 列の数（自動 / 1〜4）
+    const x = e.target.closest('[data-cols]'); if (!x) return;
+    keepPlace(() => { LS('bmCols', +x.dataset.cols); bmFold(); });
+  };
   $('bmLay').onclick = (e) => {   // ↕️ 縦 / ↔️ 横（iPhone）
     const x = e.target.closest('[data-lay]'); if (!x) return;
     keepPlace(() => { LS('bmLay', x.dataset.lay); bmFold(); });
@@ -3647,8 +3658,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-172749"></script>
+<script src="emoji.js?v=20261209-174050"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-172749"></script>
+<script src="mobile.js?v=20261209-174050"></script>
 </body>
 </html>
