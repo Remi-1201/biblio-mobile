@@ -1620,6 +1620,7 @@ TB_I18N.load({
 "ユーザーが見つかりません": "User not found",
 "🗑️ {0} 冊のファイルを削除しますか？全員の本棚から消えます（Google ドライブのごみ箱から 30 日間は戻せます）。": "🗑️ Delete {0} files? They disappear from everyone's shelf (you can restore them from the Google Drive trash for 30 days).",
 "☑️ 選ぶ": "☑️ Select",
+"全部見せる": "Show all",
 "✕ やめる": "✕ Done",
 "本を選んで まとめて削除": "Select books and delete them together",
 "しおりを選んで まとめて削除": "Select bookmarks and delete them together",

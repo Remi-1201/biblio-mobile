@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-143426';</script>
+<script>window.MB_VER = '20261209-143940';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-143426"></script>
-<script src="backend.js?v=20261209-143426"></script>
-<script src="i18n.js?v=20261209-143426"></script>
+<script src="shared.js?v=20261209-143940"></script>
+<script src="backend.js?v=20261209-143940"></script>
+<script src="i18n.js?v=20261209-143940"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -552,6 +552,7 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .sec-h .xb + .xb { margin-left: 0; }
 /* 🗂️ 分類 */
 .cfil { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+.cfall { display: none; }   /* 🔽 全部見せる（iPhone だけ: mobile.css） */
 .cfil.pan { margin: 0; padding: 8px 10px; border-bottom: 1px solid var(--rline); }
 .bmsort { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--rline); font-size: 12.5px; flex-wrap: nowrap; }
 .bmsort span { color: var(--rmuted); margin-right: 2px; font-weight: 700; flex: none; }
@@ -737,8 +738,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-143426">
-<link rel="stylesheet" href="mobile.css?v=20261209-143426">
+<link rel="stylesheet" href="theme.css?v=20261209-143940">
+<link rel="stylesheet" href="mobile.css?v=20261209-143940">
 </head>
 <body>
 <header class="top">
@@ -2482,7 +2483,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (!g) { if (!c.hidden) { c.hidden = true; c._src = null; } return; }
     const top = g.querySelector(':scope > .bmg-top');
     if (c._src === top && !c.hidden) return;   // 同じ本（描き直していない）→ そのまま
-    c._src = top; c.hidden = false; c.innerHTML = '';
+    c._src = top; c.hidden = false; c.innerHTML = ''; c.classList.remove('cfopen');
     const hd = top.querySelector('.bmg-h'), row = top.querySelector('[data-rowk]'), k = hd.dataset.bmbook;
     const bh = document.createElement('button');
     bh.type = 'button'; bh.className = 'bh'; bh.dataset.bmcurk = k; bh.title = hd.title;
@@ -2491,13 +2492,19 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     c.appendChild(bh);
     if (row) {
       const f = document.createElement('div'); f.className = 'cfil'; f.dataset.rowk = k;
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'cfall'; all.dataset.cfall = '1'; all.title = '全部見せる'; all.textContent = '🔽'; f.appendChild(all);   // iPhone: 🔽 = 分類を全部見せる（折り返して並べる）
       row.querySelectorAll(':scope > [data-cf]').forEach((x) => f.appendChild(x.cloneNode(true)));
       c.appendChild(f);
       const on = f.querySelector('.on');   // 選んでいる分類が見えるように
       if (on) { const d = on.getBoundingClientRect().left - f.getBoundingClientRect().left; if (d < 0 || d + on.offsetWidth > f.clientWidth) f.scrollLeft += d - 30; }
     }
   }
-  $('bmCur').addEventListener('click', (e) => { const h = e.target.closest('[data-bmcurk]'); if (h) bmToBook(h.dataset.bmcurk); });   // 名前 → その本の頭へ
+  $('bmCur').addEventListener('click', (e) => { const h = e.target.closest('[data-bmcurk]'); if (h) bmToBook(h.dataset.bmcurk); });
+  document.addEventListener('click', (e) => {   // 🔽 全部見せる ⇄ 🔼 1 行に戻す（選んだら 自動で戻る）
+    const a = e.target.closest('[data-cfall]');
+    if (a) { e.stopPropagation(); a.closest('.bmcur').classList.toggle('cfopen'); return; }
+    if (e.target.closest('.bmcur [data-cf], .bmcur [data-f]')) e.target.closest('.bmcur').classList.remove('cfopen');
+  }, true);   // 名前 → その本の頭へ
   $('bmCur').addEventListener('wheel', (e) => {   // PC: ホイールで分類を横に滑らせる
     const f = e.target.closest('.cfil'); if (!f || !e.deltaY || f.scrollWidth <= f.clientWidth) return;
     e.preventDefault(); f.scrollLeft += e.deltaY;
@@ -2513,8 +2520,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const first = $('filters').firstElementChild;
     if (bar.hidden || bar._src !== first) {   // フォルダの行を描き直したら 写し直す
       bar._src = first; bar.hidden = false;
-      const c = $('libCur'); c.innerHTML = '';
+      const c = $('libCur'); c.innerHTML = ''; c.classList.remove('cfopen');
       const f = document.createElement('div'); f.className = 'cfil';
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'cfall'; all.dataset.cfall = '1'; all.title = '全部見せる'; all.textContent = '🔽'; f.appendChild(all);   // iPhone: 🔽 = フォルダを全部見せる
       $('filters').querySelectorAll(':scope > .fchip[data-f]').forEach((x) => f.appendChild(x.cloneNode(true)));
       c.appendChild(f);
       const o = f.querySelector('.on');
@@ -3588,8 +3596,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-143426"></script>
+<script src="emoji.js?v=20261209-143940"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-143426"></script>
+<script src="mobile.js?v=20261209-143940"></script>
 </body>
 </html>
