@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-102752';</script>
+<script>window.MB_VER = '20261209-103405';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-102752"></script>
-<script src="backend.js?v=20261209-102752"></script>
-<script src="i18n.js?v=20261209-102752"></script>
+<script src="shared.js?v=20261209-103405"></script>
+<script src="backend.js?v=20261209-103405"></script>
+<script src="i18n.js?v=20261209-103405"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -273,8 +273,10 @@ body.bmdrag iframe { pointer-events: none; }
 /* 見せ方の行: しおりの欄を下へ読んでいる間も 上に残る（欄を過ぎると一緒に消える） */
 .bmbar { position: sticky; top: var(--toph, 0px); z-index: 25; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 0; margin: -4px 0 8px; background: var(--bg); }   /* ボタンは右寄せ */
 .bmbar.stuck { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
-.bmtop { visibility: hidden; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 15px; padding: 4px 12px; cursor: pointer; }
-.bmbar.stuck .bmtop { visibility: visible; }
+/* ▲ 閉じる: 「すべて表示」で開いている本が 1 冊でもあるときだけ出る → 全部たたんで しおりの先頭へ */
+.bmtop { visibility: hidden; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; cursor: pointer; flex: none; }
+.bmtop.on { visibility: visible; }
+.bmtop:hover { border-color: var(--accent); color: var(--accent); }
 /* 🔍 しおりのある本を探す → 選んだ本を いちばん上に（📌） */
 .bmfind { position: relative; flex: 0 1 300px; min-width: 120px; display: flex; align-items: center; }
 .bmfind input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; padding: 6px 30px 6px 12px; outline: none; }
@@ -658,8 +660,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-102752">
-<link rel="stylesheet" href="mobile.css?v=20261209-102752">
+<link rel="stylesheet" href="theme.css?v=20261209-103405">
+<link rel="stylesheet" href="mobile.css?v=20261209-103405">
 </head>
 <body>
 <header class="top">
@@ -691,7 +693,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   </section>
   <section id="bmSec" class="hidden">
     <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
-    <div class="bmbar" id="bmBar"><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="しおりの先頭へ">⬆️</button></div>
+    <div class="bmbar" id="bmBar"><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -943,6 +945,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const can = kids.length > lim && !(key === 'shelf' && S.q.trim());
     more.classList.toggle('hidden', !can);
     more.firstElementChild.textContent = S.showAll[key] ? '▲ 閉じる' : `▼ すべて表示（あと ${hidden}）`;
+    if (key === 'bm') bmLessUpd();
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-more]'); if (!b) return;
@@ -2079,6 +2082,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       b.hidden = extra <= 0;
       b.textContent = open ? '▲ 閉じる' : mb ? `▼ すべて表示（あと ${extra}）` : `▼ あと ${extra} 件`;
     });
+    bmLessUpd();
+  }
+  function bmLessUpd() {   // ▲ 閉じる は 開いている本（または欄全体の「すべて表示」）があるときだけ
+    const open = !!S.showAll.bm || [...document.querySelectorAll('#bmRow .bmmore:not([hidden])')].some((b) => S.bmOpen && S.bmOpen[b.dataset.bmmore]);
+    $('bmTop').classList.toggle('on', open);
   }
   // 🗑️ 1 枚ずつ削除（確認なし → トーストの「↺ 元に戻す」で復活）
   async function delShelfMark(id) {
@@ -2147,7 +2155,12 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   let stuckF = 0;
   addEventListener('scroll', () => { if (!stuckF) stuckF = requestAnimationFrame(() => { stuckF = 0; bmStuck(); }); }, { passive: true });
   addEventListener('resize', bmStuck); setTimeout(bmStuck, 500);
-  $('bmTop').onclick = () => $('bmSec').scrollIntoView({ behavior: 'smooth', block: 'start' });   // ⬆️ しおりの先頭へ
+  $('bmTop').onclick = () => {   // ▲ 閉じる: 「すべて表示」で開いた本を 全部たたむ → しおりの先頭へ
+    for (const k in S.bmOpen || {}) S.bmOpen[k] = false;
+    S.bmPinOpened = false; S.showAll.bm = false;
+    limitRows('bm'); bmFold();
+    $('bmSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   $('bmFull').onclick = () => keepPlace(() => { LS('bmFull', LS('bmFull') ? 0 : 1); bmFold(); });   // 📄 全文 ⇄ 短く
   $('bmLay').onclick = (e) => {   // ↕️ 縦 / ↔️ 横（iPhone）
     const x = e.target.closest('[data-lay]'); if (!x) return;
@@ -3128,8 +3141,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-102752"></script>
+<script src="emoji.js?v=20261209-103405"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-102752"></script>
+<script src="mobile.js?v=20261209-103405"></script>
 </body>
 </html>
