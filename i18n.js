@@ -322,6 +322,8 @@
           <button class="lang ${lang === 'ja' ? 'on' : ''}" data-lang="ja"><span class="f">🇯🇵</span>日本語</button>
           <button class="lang ${lang === 'en' ? 'on' : ''}" data-lang="en"><span class="f">🇬🇧</span>English</button>
         </div></div>
+      ${document.getElementById('themeBtn') ? `<div class="sec"><b>🌓 ${L('テーマ', 'Theme')}</b>
+        <div class="langs"><button class="lang" data-theme><span class="f">☀️🌙</span>${L('明るい / 暗い を切り替え', 'Switch light / dark')}</button></div></div>` : ''}
       <div class="sec"><b>📚 ${L('共有ライブラリ（Ebook フォルダ）', 'Shared library (Ebook folder)')}</b>
         <div class="row"><input id="tbsLib" spellcheck="false" placeholder="${h(u.defaults.library_dir)}" value="${h(u.settings.library_dir)}">
           <button data-pick="tbsLib" title="${L('フォルダを選ぶ', 'Choose folder')}">📂</button></div>
@@ -358,7 +360,9 @@
     bg.addEventListener('click', async (ev) => {
       const t = ev.target.closest('button');
       if (!t) return;
-      if (t.dataset.lang) {
+      if (t.hasAttribute('data-theme')) {
+        const tb = document.getElementById('themeBtn'); if (tb) tb.click();
+      } else if (t.dataset.lang) {
         if (t.dataset.lang === lang && !first) return;
         await setLang(t.dataset.lang);
       } else if (t.hasAttribute('data-logout')) {
