@@ -95,7 +95,10 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmlay button, .bmfullb { padding: 7px 10px; min-height: 34px; }
   .bmbar { margin-left: calc(-1 * var(--mbx)); margin-right: calc(-1 * var(--mbx)); padding: 6px var(--mbx); }   /* 端まで地を塗る（横に滑るカードが透けない） */
   .bmtop { min-height: 34px; min-width: 44px; }
-  .bmg-top { margin-left: calc(-1 * var(--mbx)); margin-right: calc(-1 * var(--mbx)); padding-left: var(--mbx); padding-right: var(--mbx); }   /* 上に残る本の行: 端まで地を塗る */
+  /* いま読んでいる本の行: iPhone はバーのすぐ下に重ねる（バーを高くしない = 下のしおりが動かない） */
+  .bmcur { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 4px var(--mbx) 6px; background: var(--bg); box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
+  .bmcur .bh { max-width: 42%; }
+  .bmbar.stuck:has(.bmcur:not([hidden])) { box-shadow: none; }
   /* 🔍 本を探す: iPhone は 1 行目いっぱい（下に 縦/横・全文・⬆️）。16px 未満だと iPhone が拡大してしまう */
   .bmbar { flex-wrap: wrap; row-gap: 6px; }
   .bmfind { order: -1; flex: 1 0 100%; }

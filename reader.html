@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-105612';</script>
+<script>window.MB_VER = '20261209-110513';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-105612"></script>
-<script src="backend.js?v=20261209-105612"></script>
-<script src="i18n.js?v=20261209-105612"></script>
+<script src="shared.js?v=20261209-110513"></script>
+<script src="backend.js?v=20261209-110513"></script>
+<script src="i18n.js?v=20261209-110513"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -309,9 +309,18 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmg-h { display: flex; align-items: center; gap: 9px; padding: 2px 4px; cursor: pointer; width: fit-content; max-width: 100%; }
 .bmg-top { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 4px; }
 /* 本の名前 + 分類の行: その本のしおりを見ている間は 見せ方の行のすぐ下に残る（次の本に来たら入れかわる） */
-.bmg-top { position: sticky; top: calc(var(--toph, 0px) + var(--bmbarh, 0px) - 1px); z-index: 20; background: var(--bg); padding: 4px 0; }
-.bmg-top.stuck { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
-.bmbar.stuck.bmgstk { box-shadow: none; }   /* 影は 下に付いた本の行のほうに */
+/* 見せ方の行の左: いま読んでいる本（名前 + 分類を 1 行で。分類は横に滑らせる）。行の高さは増やさない */
+.bmcur { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.bmcur[hidden] { display: none; }
+.bmcur .bh { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 60px; max-width: 34%; cursor: pointer; border: 0; background: none; padding: 0; font: inherit; color: var(--text); }
+.bmcur .bh .mc { width: 18px; height: 26px; flex: none; border-radius: 2px 4px 4px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.bmcur .bh .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bmcur .bh b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmcur .bh:hover b { color: var(--accent); }
+.bmcur .cfil { flex: 1 1 0; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+.bmcur .cfil::-webkit-scrollbar { display: none; }
+.bmcur .cf { flex: none; font-size: 12px; padding: 4px 10px; }
 .bmg-top .bmg-h { min-width: 0; }
 .bmg-cats { margin: 0; gap: 6px; }
 .bmg-cats .cf { font-size: 12.5px; padding: 4px 11px; }
@@ -664,8 +673,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-105612">
-<link rel="stylesheet" href="mobile.css?v=20261209-105612">
+<link rel="stylesheet" href="theme.css?v=20261209-110513">
+<link rel="stylesheet" href="mobile.css?v=20261209-110513">
 </head>
 <body>
 <header class="top">
@@ -697,7 +706,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   </section>
   <section id="bmSec" class="hidden">
     <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
-    <div class="bmbar" id="bmBar"><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
+    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -2155,15 +2164,38 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const b = $('bmBar'), sec = $('bmSec'); if (!b || sec.classList.contains('hidden')) return;
     const r = b.getBoundingClientRect(), s = sec.getBoundingClientRect();
     b.classList.toggle('stuck', r.top <= th + 1 && s.top < th - 4 && s.bottom > r.bottom + 20);
-    const bh = b.offsetHeight + 'px';
-    if (document.documentElement.style.getPropertyValue('--bmbarh') !== bh) document.documentElement.style.setProperty('--bmbarh', bh);
-    let any = false;   // いま上に残っている 本の行（影を付ける）
-    document.querySelectorAll('#bmRow .bmg-top').forEach((t) => {
-      const tr = t.getBoundingClientRect(), on = b.classList.contains('stuck') && tr.top <= r.bottom + 2 && t.parentElement.getBoundingClientRect().bottom > tr.bottom + 20;
-      t.classList.toggle('stuck', on); any = any || on;
+    // いま読んでいる本 = 名前の行がバーの下に隠れて、しおりがまだ見えている本 → バーの左に 名前 + 分類
+    const cur = b.classList.contains('stuck') && [...document.querySelectorAll('#bmRow .bmg')].find((g) => {
+      const t = g.querySelector(':scope > .bmg-top'); if (!t) return false;
+      return t.getBoundingClientRect().bottom <= r.bottom + 2 && g.getBoundingClientRect().bottom > r.bottom + 40;
     });
-    b.classList.toggle('bmgstk', any);
+    bmCurShow(cur || null);
   }
+  function bmCurShow(g) {
+    const c = $('bmCur');
+    if (!g) { if (!c.hidden) { c.hidden = true; c._src = null; } return; }
+    const top = g.querySelector(':scope > .bmg-top');
+    if (c._src === top && !c.hidden) return;   // 同じ本（描き直していない）→ そのまま
+    c._src = top; c.hidden = false; c.innerHTML = '';
+    const hd = top.querySelector('.bmg-h'), row = top.querySelector('[data-rowk]'), k = hd.dataset.bmbook;
+    const bh = document.createElement('button');
+    bh.type = 'button'; bh.className = 'bh'; bh.dataset.bmcurk = k; bh.title = hd.title;
+    const mc = hd.querySelector('.mc'); if (mc) bh.appendChild(mc.cloneNode(true));
+    bh.appendChild(hd.querySelector('b').cloneNode(true));
+    c.appendChild(bh);
+    if (row) {
+      const f = document.createElement('div'); f.className = 'cfil'; f.dataset.rowk = k;
+      row.querySelectorAll(':scope > [data-cf]').forEach((x) => f.appendChild(x.cloneNode(true)));
+      c.appendChild(f);
+      const on = f.querySelector('.on');   // 選んでいる分類が見えるように
+      if (on) { const d = on.getBoundingClientRect().left - f.getBoundingClientRect().left; if (d < 0 || d + on.offsetWidth > f.clientWidth) f.scrollLeft += d - 30; }
+    }
+  }
+  $('bmCur').addEventListener('click', (e) => { const h = e.target.closest('[data-bmcurk]'); if (h) bmToBook(h.dataset.bmcurk); });   // 名前 → その本の頭へ
+  $('bmCur').addEventListener('wheel', (e) => {   // PC: ホイールで分類を横に滑らせる
+    const f = e.target.closest('.cfil'); if (!f || !e.deltaY || f.scrollWidth <= f.clientWidth) return;
+    e.preventDefault(); f.scrollLeft += e.deltaY;
+  }, { passive: false });
   let stuckF = 0;
   addEventListener('scroll', () => { if (!stuckF) stuckF = requestAnimationFrame(() => { stuckF = 0; bmStuck(); }); }, { passive: true });
   addEventListener('resize', bmStuck); setTimeout(bmStuck, 500);
@@ -2264,12 +2296,15 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('bmRow').addEventListener('click', (e) => {   // 段の先頭の分類チップ → その本の段だけ絞り込む
     const c = e.target.closest('.bmg-cats [data-cf]'); if (!c) return;
     e.stopPropagation();
-    const k = c.closest('[data-rowk]').dataset.rowk, stuck = !!c.closest('.bmg-top.stuck');
-    S.rowCat[k] = c.dataset.cf; renderBmShelf();
-    if (stuck) bmToBook(k);   // 上に残った行で選んだ → その本の頭へ（選んだ分類の しおりが すぐ下から読める）
+    S.rowCat[c.closest('[data-rowk]').dataset.rowk] = c.dataset.cf; renderBmShelf();
   }, true);
+  $('bmCur').addEventListener('click', (e) => {   // バーの左の分類 → 絞り込んで その本の頭へ（選んだ分類の しおりが すぐ下から読める）
+    const c = e.target.closest('[data-cf]'); if (!c) return;
+    const k = c.closest('[data-rowk]').dataset.rowk;
+    S.rowCat[k] = c.dataset.cf; renderBmShelf(); bmToBook(k); requestAnimationFrame(bmStuck);
+  });
   function bmToBook(k) {
-    const row = [...document.querySelectorAll('#bmRow [data-rowk]')].find((x) => x.dataset.rowk === k), g = row && row.closest('.bmg');
+    const h = [...document.querySelectorAll('#bmRow [data-bmbook]')].find((x) => x.dataset.bmbook === k), g = h && h.closest('.bmg');
     if (!g) return;
     const off = (document.querySelector('.top')?.offsetHeight || 0) + $('bmBar').offsetHeight;
     scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - off), behavior: 'smooth' });
@@ -3169,8 +3204,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-105612"></script>
+<script src="emoji.js?v=20261209-110513"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-105612"></script>
+<script src="mobile.js?v=20261209-110513"></script>
 </body>
 </html>
