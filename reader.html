@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-152154';</script>
+<script>window.MB_VER = '20261209-152532';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-152154"></script>
-<script src="backend.js?v=20261209-152154"></script>
-<script src="i18n.js?v=20261209-152154"></script>
+<script src="shared.js?v=20261209-152532"></script>
+<script src="backend.js?v=20261209-152532"></script>
+<script src="i18n.js?v=20261209-152532"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -714,7 +714,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .bmc .ccb { font-size: 12.5px; padding: 3px 11px; }
 .bmc .bmqm { display: block; height: 24px; margin-top: 6px; font-family: "Noto Serif", Georgia, serif; font-size: 58px; line-height: .8; color: var(--mint); opacity: .55; }
 .bmc q { font-size: 17px; line-height: 1.55; margin-top: 2px; color: var(--text); }
-.bmc .vi { font-size: 14.5px; line-height: 1.6; margin-top: 10px; padding: 0; border: solid var(--surface-2); border-width: 9px 12px; border-radius: 14px; background: var(--surface-2);   /* 余白は枠で（padding だと 省略した次の行が のぞく） */
+.bmc .vi { font-size: 14.5px; line-height: 1.6; margin-top: 10px; padding: 0; border: solid color-mix(in srgb, var(--mint) 9%, var(--surface)); border-width: 9px 12px; border-radius: 14px; background: color-mix(in srgb, var(--mint) 9%, var(--surface));   /* 余白は枠で（padding だと 省略した次の行が のぞく） */
   color: color-mix(in srgb, var(--text) 80%, var(--muted)); }
 .bmc .note { margin-top: 8px; }
 .bmc .bmpg { display: block; height: 3px; margin-top: 12px; border-radius: 3px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
@@ -760,8 +760,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-152154">
-<link rel="stylesheet" href="mobile.css?v=20261209-152154">
+<link rel="stylesheet" href="theme.css?v=20261209-152532">
+<link rel="stylesheet" href="mobile.css?v=20261209-152532">
 </head>
 <body>
 <header class="top">
@@ -3619,8 +3619,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-152154"></script>
+<script src="emoji.js?v=20261209-152532"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-152154"></script>
+<script src="mobile.js?v=20261209-152532"></script>
 </body>
 </html>
