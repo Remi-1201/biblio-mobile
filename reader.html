@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-111632';</script>
+<script>window.MB_VER = '20261209-112336';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-111632"></script>
-<script src="backend.js?v=20261209-111632"></script>
-<script src="i18n.js?v=20261209-111632"></script>
+<script src="shared.js?v=20261209-112336"></script>
+<script src="backend.js?v=20261209-112336"></script>
+<script src="i18n.js?v=20261209-112336"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -325,6 +325,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .libstk { position: sticky; top: var(--toph, 0px); height: 0; z-index: 25; }
 .libbar { position: absolute; left: 0; right: 0; top: 0; margin: 0; }
 .libbar[hidden] { display: none; }
+.libbar.fix { position: fixed; top: var(--toph, 0px); }   /* 書名を打っている間（left / right は JS） */
 .bmcur .fchip { flex: none; font-size: 12px !important; padding: 4px 10px !important; min-height: 0 !important; }
 .bmg-top .bmg-h { min-width: 0; }
 .bmg-cats { margin: 0; gap: 6px; }
@@ -678,8 +679,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-111632">
-<link rel="stylesheet" href="mobile.css?v=20261209-111632">
+<link rel="stylesheet" href="theme.css?v=20261209-112336">
+<link rel="stylesheet" href="mobile.css?v=20261209-112336">
 </head>
 <body>
 <header class="top">
@@ -2235,8 +2236,16 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const f = e.target.closest('.cfil'); if (!f || !e.deltaY || f.scrollWidth <= f.clientWidth) return;
     e.preventDefault(); f.scrollLeft += e.deltaY;
   }, { passive: false });
-  $('libQ').oninput = (e) => { S.q = e.target.value; const q = $('q'); if (q) q.value = S.q; renderGrid(); };
-  $('libQ').onblur = () => setTimeout(libStuck, 0);
+  // 打っている間: バーを画面の上に留めて、見つかった本の 1 冊目が バーのすぐ下に来るように
+  $('libQ').oninput = (e) => {
+    S.q = e.target.value; const q = $('q'); if (q) q.value = S.q; renderGrid();
+    const bar = $('libBar'), r = $('libStk').getBoundingClientRect();
+    bar.classList.add('fix'); bar.style.left = r.left + 'px'; bar.style.right = (document.documentElement.clientWidth - r.right) + 'px';
+    const th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    const y = $('libGrid').getBoundingClientRect().top - th - bar.offsetHeight - 8;
+    if (y < 0) scrollBy(0, y);
+  };
+  $('libQ').onblur = () => { const bar = $('libBar'); bar.classList.remove('fix'); bar.style.left = bar.style.right = ''; setTimeout(libStuck, 0); };
   $('libQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); libTop(); } };
   $('libLess').onclick = () => { S.showAll.shelf = false; limitRows('shelf'); libTop(); };
   let stuckF = 0;
@@ -3247,8 +3256,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-111632"></script>
+<script src="emoji.js?v=20261209-112336"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-111632"></script>
+<script src="mobile.js?v=20261209-112336"></script>
 </body>
 </html>
