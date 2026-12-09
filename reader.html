@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-110513';</script>
+<script>window.MB_VER = '20261209-111632';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-110513"></script>
-<script src="backend.js?v=20261209-110513"></script>
-<script src="i18n.js?v=20261209-110513"></script>
+<script src="shared.js?v=20261209-111632"></script>
+<script src="backend.js?v=20261209-111632"></script>
+<script src="i18n.js?v=20261209-111632"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -321,6 +321,11 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 .bmcur .cfil::-webkit-scrollbar { display: none; }
 .bmcur .cf { flex: none; font-size: 12px; padding: 4px 10px; }
+/* 📚 本棚: フォルダの行が上に隠れたら 同じ形のバーを重ねて出す（高さ 0 の入れ物 = 下の本は動かない） */
+.libstk { position: sticky; top: var(--toph, 0px); height: 0; z-index: 25; }
+.libbar { position: absolute; left: 0; right: 0; top: 0; margin: 0; }
+.libbar[hidden] { display: none; }
+.bmcur .fchip { flex: none; font-size: 12px !important; padding: 4px 10px !important; min-height: 0 !important; }
 .bmg-top .bmg-h { min-width: 0; }
 .bmg-cats { margin: 0; gap: 6px; }
 .bmg-cats .cf { font-size: 12.5px; padding: 4px 11px; }
@@ -673,8 +678,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-110513">
-<link rel="stylesheet" href="mobile.css?v=20261209-110513">
+<link rel="stylesheet" href="theme.css?v=20261209-111632">
+<link rel="stylesheet" href="mobile.css?v=20261209-111632">
 </head>
 <body>
 <header class="top">
@@ -714,6 +719,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   <section>
     <div class="sec-h"><span class="e">📚</span><h2>本棚</h2><span class="muted" id="libCount" style="font-size:12px"></span></div>
     <div class="filters" id="filters"></div>
+    <div class="libstk" id="libStk"><div class="bmbar libbar stuck" id="libBar" hidden><div class="bmcur" id="libCur"></div><span class="bmfind"><input id="libQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す"></span><button type="button" class="bmtop" id="libLess" title="本棚を たたむ（5 行まで）">▲ 閉じる</button></div></div>
     <div class="grid" id="libGrid"><div class="empty">⏳ 本棚を読み込み中…</div></div>
     <div class="more-row hidden" id="shelfMore"><button class="morebtn" data-more="shelf"></button></div>
   </section>
@@ -2196,9 +2202,46 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const f = e.target.closest('.cfil'); if (!f || !e.deltaY || f.scrollWidth <= f.clientWidth) return;
     e.preventDefault(); f.scrollLeft += e.deltaY;
   }, { passive: false });
+  /* 📚 本棚のバー: フォルダの行が上に隠れて、本がまだ見えている間だけ（フォルダ・書名で探す・▲ 閉じる） */
+  function libStuck() {
+    const bar = $('libBar'), stk = $('libStk'), sec = stk.closest('section');
+    const th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    const on = stk.getBoundingClientRect().top <= th + 1 && sec.getBoundingClientRect().bottom > th + bar.offsetHeight + 60
+      && $('libGrid').getBoundingClientRect().bottom > th + 60;
+    if (!on && document.activeElement !== $('libQ')) { bar.hidden = true; return; }   // 書名を打っている間は消さない
+    if (!on) return;
+    const first = $('filters').firstElementChild;
+    if (bar.hidden || bar._src !== first) {   // フォルダの行を描き直したら 写し直す
+      bar._src = first; bar.hidden = false;
+      const c = $('libCur'); c.innerHTML = '';
+      const f = document.createElement('div'); f.className = 'cfil';
+      $('filters').querySelectorAll(':scope > .fchip[data-f]').forEach((x) => f.appendChild(x.cloneNode(true)));
+      c.appendChild(f);
+      const o = f.querySelector('.on');
+      if (o) { const d = o.getBoundingClientRect().left - f.getBoundingClientRect().left; if (d < 0 || d + o.offsetWidth > f.clientWidth) f.scrollLeft += d - 30; }
+    }
+    if (document.activeElement !== $('libQ')) $('libQ').value = S.q;
+    $('libLess').classList.toggle('on', !!S.showAll.shelf);
+  }
+  const libTop = () => {   // 本棚の頭（フォルダの行が見える所）へ
+    const sec = $('libStk').closest('section'), th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + scrollY - th - 8), behavior: 'smooth' });
+  };
+  $('libCur').addEventListener('click', (e) => {   // フォルダを選ぶ → 絞り込んで 本棚の頭へ
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); libTop();
+  });
+  $('libCur').addEventListener('wheel', (e) => {   // PC: ホイールで横に滑らせる
+    const f = e.target.closest('.cfil'); if (!f || !e.deltaY || f.scrollWidth <= f.clientWidth) return;
+    e.preventDefault(); f.scrollLeft += e.deltaY;
+  }, { passive: false });
+  $('libQ').oninput = (e) => { S.q = e.target.value; const q = $('q'); if (q) q.value = S.q; renderGrid(); };
+  $('libQ').onblur = () => setTimeout(libStuck, 0);
+  $('libQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); libTop(); } };
+  $('libLess').onclick = () => { S.showAll.shelf = false; limitRows('shelf'); libTop(); };
   let stuckF = 0;
-  addEventListener('scroll', () => { if (!stuckF) stuckF = requestAnimationFrame(() => { stuckF = 0; bmStuck(); }); }, { passive: true });
-  addEventListener('resize', bmStuck); setTimeout(bmStuck, 500);
+  addEventListener('scroll', () => { if (!stuckF) stuckF = requestAnimationFrame(() => { stuckF = 0; bmStuck(); libStuck(); }); }, { passive: true });
+  addEventListener('resize', () => { bmStuck(); libStuck(); }); setTimeout(bmStuck, 500);
   $('bmTop').onclick = () => {   // ▲ 閉じる: 「すべて表示」で開いた本を 全部たたむ → いま見ている（開いていた）本の先頭へ
     const line = $('bmBar').getBoundingClientRect().bottom + 4;   // 上に残るバーのすぐ下 = 見ている所
     const opened = [...document.querySelectorAll('#bmRow .bmmore:not([hidden])')]
@@ -3204,8 +3247,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-110513"></script>
+<script src="emoji.js?v=20261209-111632"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-110513"></script>
+<script src="mobile.js?v=20261209-111632"></script>
 </body>
 </html>

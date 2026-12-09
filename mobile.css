@@ -99,6 +99,10 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmcur { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 4px var(--mbx) 6px; background: var(--bg); box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
   .bmcur .bh { max-width: 42%; }
   .bmbar.stuck:has(.bmcur:not([hidden])) { box-shadow: none; }
+  /* 📚 本棚のバー: iPhone はフォルダ 1 行 + ▲ 閉じる だけ（書名で探すは 上の 🔍 で） */
+  .libbar .bmcur { position: static; padding: 0; box-shadow: none; background: none; flex: 1 1 0; }
+  .libbar .bmfind { display: none; }
+  .bmbar.libbar.stuck:has(.bmcur) { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
   /* 🔍 本を探す: iPhone は 1 行目いっぱい（下に 縦/横・全文・⬆️）。16px 未満だと iPhone が拡大してしまう */
   .bmbar { flex-wrap: wrap; row-gap: 6px; }
   .bmfind { order: -1; flex: 1 0 100%; }

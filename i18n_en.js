@@ -934,6 +934,8 @@ TB_I18N.load({
 "書く": "Write",
 "書名": "Book title",
 "書名で探す": "Search by title",
+"🔍 書名で探す": "🔍 Search by title",
+"本棚を たたむ（5 行まで）": "Collapse the bookshelf (back to 5 rows)",
 "書名（ベトナム語）": "Title (Vietnamese)",
 "書名（日本語）": "Title (Japanese)",
 "書名（英語）": "Title (English)",
