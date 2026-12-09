@@ -1629,5 +1629,8 @@ TB_I18N.load({
 "🗑️ 削除": "🗑️ Delete",
 "やめる（Esc）": "Cancel (Esc)",
 "🗑️ {0} 冊を削除しました": "🗑️ Deleted {0} books",
-"🔖 しおりを {0} 件 外しました": "🔖 Removed {0} bookmarks"
+"🔖 しおりを {0} 件 外しました": "🔖 Removed {0} bookmarks",
+"分類と並べ替えの 2 行を 隠す / 見せる": "Hide / show the category and sort rows",
+"分類と並べ替えの 2 行を 隠す": "Hide the category and sort rows",
+"分類と並べ替えを 見せる": "Show the category and sort rows"
 });
