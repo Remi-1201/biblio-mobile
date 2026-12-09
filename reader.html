@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-144618';</script>
+<script>window.MB_VER = '20261209-152154';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-144618"></script>
-<script src="backend.js?v=20261209-144618"></script>
-<script src="i18n.js?v=20261209-144618"></script>
+<script src="shared.js?v=20261209-152154"></script>
+<script src="backend.js?v=20261209-152154"></script>
+<script src="i18n.js?v=20261209-152154"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -705,6 +705,28 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .bmc b { font-size: 14px; } .bmc small { font-size: 12.5px; } .bmc q { font-size: 14px; } .bmc .vi { font-size: 13.5px; } .bmc .note { font-size: 13px; }
 .bmc .del { opacity: 1; width: 32px; height: 32px; }
 .bmc .shr { width: 32px; height: 32px; }   /* 📤 と 🗑️ は 8px あけて押し間違いを防ぐ（🗑️ は 6〜38px、📤 は 46〜78px） */
+/* 🔖 ホームのしおりカード: 本のページのような見た目（白い紙・大きい “・英文は明朝・訳は淡い地の箱・下に細い進み具合）。ボタンの場所は そのまま */
+.bmc { border: 1px solid transparent; border-radius: 22px; padding: 16px 18px 12px; background: var(--surface);
+  box-shadow: 0 1px 0 rgba(85, 86, 134, .06), 0 14px 30px -16px rgba(40, 40, 90, .28); }
+.bmc { --mint: #2FA593; --mint-ink: #17695B; }   /* 目にやさしい 冷たい色（ミント）: 記号・ボタン・進み具合 */
+.bmc:hover { border-color: color-mix(in srgb, var(--mint) 50%, transparent); }
+.bmc .ccb:not(.none) { background: color-mix(in srgb, var(--mint) 15%, var(--surface)); color: color-mix(in srgb, var(--mint-ink) 80%, var(--text)); }
+.bmc .ccb { font-size: 12.5px; padding: 3px 11px; }
+.bmc .bmqm { display: block; height: 24px; margin-top: 6px; font-family: "Noto Serif", Georgia, serif; font-size: 58px; line-height: .8; color: var(--mint); opacity: .55; }
+.bmc q { font-size: 17px; line-height: 1.55; margin-top: 2px; color: var(--text); }
+.bmc .vi { font-size: 14.5px; line-height: 1.6; margin-top: 10px; padding: 0; border: solid var(--surface-2); border-width: 9px 12px; border-radius: 14px; background: var(--surface-2);   /* 余白は枠で（padding だと 省略した次の行が のぞく） */
+  color: color-mix(in srgb, var(--text) 80%, var(--muted)); }
+.bmc .note { margin-top: 8px; }
+.bmc .bmpg { display: block; height: 3px; margin-top: 12px; border-radius: 3px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+.bmc .bmpg i { display: block; height: 100%; border-radius: 3px; background: var(--mint); }
+.bmc .t small.bmch { padding-right: 0 !important; margin-top: 6px; font-size: 12.5px; }
+.bmc .del, .bmc .shr { top: 10px; border-color: transparent; background: transparent; }
+.bmc .del { right: 10px; } .bmc .shr { right: 50px; }
+.bmc .shr:hover { background: color-mix(in srgb, var(--mint) 16%, transparent); border-color: transparent; }
+.bmc .del:hover { background: color-mix(in srgb, var(--err) 18%, transparent); border-color: transparent; }
+.bmc .bmsay { border-color: transparent; background: color-mix(in srgb, var(--mint) 16%, var(--surface)); color: color-mix(in srgb, var(--mint-ink) 80%, var(--text)); }
+.bmc .bmsay:hover { border-color: var(--mint); color: color-mix(in srgb, var(--mint-ink) 80%, var(--text)); }
+.bmc .bmsay.on { background: var(--mint-ink); border-color: var(--mint-ink); color: #fff; }
 /* 本を読む画面のバー */
 .rbar { padding: 9px 16px; gap: 9px; }
 .rb { padding: 8px 13px; font-size: 14.5px; border-radius: 11px; }
@@ -738,8 +760,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-144618">
-<link rel="stylesheet" href="mobile.css?v=20261209-144618">
+<link rel="stylesheet" href="theme.css?v=20261209-152154">
+<link rel="stylesheet" href="mobile.css?v=20261209-152154">
 </head>
 <body>
 <header class="top">
@@ -2313,8 +2335,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
           <button class="xb bmg-sh" data-bmshare="${esc(g.k)}" title="この本のしおりをほかの人に送る">📤</button>
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
-          <span class="t">${cardCat(m)}${frHtml(m)}<small translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
-            ${m.snip && !m.page ? `<q translate="no">${esc(srcSnip(m))}</q><span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
+          <span class="t">${cardCat(m)}${frHtml(m)}
+            ${m.snip && !m.page ? `<span class="bmqm" aria-hidden="true">“</span><q translate="no">${esc(srcSnip(m))}</q><span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}
+            ${m.page ? '' : `<span class="bmpg"><i style="width:${Math.round((m.pct || 0) * 100)}%"></i></span>`}<small class="bmch" translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small></span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
     limitRows('bm'); bmFold(); selPaint();
@@ -3596,8 +3619,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-144618"></script>
+<script src="emoji.js?v=20261209-152154"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-144618"></script>
+<script src="mobile.js?v=20261209-152154"></script>
 </body>
 </html>

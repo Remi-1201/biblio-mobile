@@ -173,6 +173,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   #bmList .bmi q { font-size: calc(18px * var(--bmz, 1)); line-height: 1.6; margin-top: 4px; }
   #bmList .bmi .vi { font-size: calc(17px * var(--bmz, 1)); line-height: 1.6; padding-left: 10px; margin-top: 6px; border-left-width: 3px; }
   #bmList .bmi .note { font-size: calc(16px * var(--bmz, 1)); line-height: 1.55; padding: 6px 10px; }
+  #bmRow .bmc { padding: 16px 16px 12px; }
+  #bmRow .bmc q { font-size: 18px; } #bmRow .bmc .vi { font-size: 15.5px; } #bmRow .bmc small.bmch { font-size: 13px; }
   #bmRow .bmsay { font-size: 14px; padding: 6px 14px; margin: 8px 0 4px auto; min-height: 36px; }
   #bmList .bmi .bmsay { font-size: calc(15px * var(--bmz, 1)); padding: 6px 14px; margin: 8px 0 4px auto; min-height: 36px; }
   #bmList .bmi .acts .when { font-size: min(calc(14px * var(--bmz, 1)), 16px); padding-left: 36px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
