@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261208-171104';</script>
+<script>window.MB_VER = '20261209-091939';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261208-171104"></script>
-<script src="backend.js?v=20261208-171104"></script>
-<script src="i18n.js?v=20261208-171104"></script>
+<script src="shared.js?v=20261209-091939"></script>
+<script src="backend.js?v=20261209-091939"></script>
+<script src="i18n.js?v=20261209-091939"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -654,8 +654,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261208-171104">
-<link rel="stylesheet" href="mobile.css?v=20261208-171104">
+<link rel="stylesheet" href="theme.css?v=20261209-091939">
+<link rel="stylesheet" href="mobile.css?v=20261209-091939">
 </head>
 <body>
 <header class="top">
@@ -2603,11 +2603,18 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const score = (v) => { const id = (v.voiceURI || '') + ' ' + v.name;
       return (/premium/i.test(id) ? 6 : /enhanced|拡張/i.test(id) ? 5 : 0) + (/natural|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0)
         + (lang === 'en' && /en[-_]US/i.test(v.lang) ? 1 : 0) + (v.default ? 0.5 : 0); };
-    return (good.length ? good : all).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+    // iPhone は 同じ声を何度も返す（Samantha ×4 など）→ 名前・地域・質（拡張/プレミアム）が同じものは 1 つに
+    const seen = new Set();
+    return (good.length ? good : all).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name))
+      .filter((v) => { const k = voiceShort(v).toLowerCase() + '|' + voiceReg(v) + '|' + voiceQ(v); if (seen.has(k)) return false; seen.add(k); return true; });
   }
+  const voiceShort = (v) => v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*[(（].*$/, '').replace(/\s+Online.*$/, '').replace(/ - .*$/, '').trim();
+  const voiceReg = (v) => { const r = (String(v.lang || '').split(/[-_]/)[1] || '').toUpperCase(); return r === 'GB' ? 'UK' : r; };
+  const voiceQ = (v) => { const id = (v.voiceURI || '') + ' ' + v.name; return /premium|プレミアム/i.test(id) ? '✨✨' : /enhanced|拡張/i.test(id) ? '✨' : ''; };
+  const voiceId = (v) => v.voiceURI || v.name;
   function pickVoice(lang) {
-    const L = voicesFor(lang);
-    return L.find((v) => v.name === TTS.voiceFor[lang]) || L[0] || null;
+    const L = voicesFor(lang), w = TTS.voiceFor[lang];
+    return L.find((v) => voiceId(v) === w) || L.find((v) => v.name === w) || L[0] || null;
   }
   // 段落ごとに言語を判定し、長い文は 200 字前後に分ける（Chrome は長い発話が途中で止まることがある）
   function ttsParts(text) {
@@ -2719,7 +2726,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (!TTS.speaking && TTS.src && TTS.bar && $('rd').classList.contains('hidden')) { TTS.bar.hidden = true; return; }
     const b = TTS.bar; if (!b) return;
     const L = voicesFor(TTS.lang), cur = pickVoice(TTS.lang);
-    const short = (v) => v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*$/, '').replace(/\s+Online.*$/, '').replace(/ - .*$/, '');
+    const regs = new Set(L.map(voiceReg)), short = (v) => voiceShort(v) + (voiceQ(v) ? ' ' + voiceQ(v) : '') + (regs.size > 1 && voiceReg(v) ? ` · ${voiceReg(v)}` : '');   // Samantha · US / Daniel · UK、✨ = 拡張・プレミアム
     b.classList.toggle('on', TTS.speaking);
     const sb = !TTS.speaking && S.mode !== 'pdf' ? selBlock() : null, marked = sb && markHere(sb);
     b.innerHTML = (sb ? (marked ? `<button data-t="bm" class="bm" title="この段落のしおりを外す">🔖 外す</button>`
@@ -2728,7 +2735,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       ? `<button data-t="stop" title="読み上げを止める">⏹ 停止</button><button data-t="pause" title="${TTS.paused ? '再開' : '一時停止'}">${TTS.paused ? '▶' : '⏸'}</button>`
       : `<button data-t="read" class="main" title="選んだ文章を読み上げる">🔊 読む</button>`)
       + `<button data-t="rate" title="読み上げの速さ">${TTS.rate}×</button>`
-      + (L.length > 1 ? `<select data-t="voice" title="声" translate="no">${L.map((v) => `<option value="${esc(v.name)}" ${cur && v.name === cur.name ? 'selected' : ''}>${esc(short(v))}</option>`).join('')}</select>`
+      + (L.length > 1 ? `<select data-t="voice" title="声" translate="no">${L.map((v) => `<option value="${esc(voiceId(v))}" ${cur && voiceId(v) === voiceId(cur) ? 'selected' : ''}>${esc(short(v))}</option>`).join('')}${IOS ? '<option disabled>ℹ️ Siri の声は Apple の決まりで 使えません</option>' : ''}</select>`
         : cur ? `<span class="vn" translate="no" title="${esc(cur.name)}">${esc(short(cur))}</span>` : `<span class="vn">⚠️ ${TTS.lang.toUpperCase()} の声がありません</span>`);
   }
   function ttsBar() {
@@ -3118,6 +3125,6 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 })();
 </script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261208-171104"></script>
+<script src="mobile.js?v=20261209-091939"></script>
 </body>
 </html>

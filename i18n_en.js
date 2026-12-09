@@ -1583,6 +1583,7 @@ TB_I18N.load({
 "📂 分類なし": "📂 No category",
 "🗂️ 分類を「{0}」にしました": "🗂️ Category changed to “{0}”",
 "しおりの先頭へ": "Back to the top of the bookmarks",
+"ℹ️ Siri の声は Apple の決まりで 使えません": "ℹ️ Apple does not let apps use Siri voices",
 "🔍 しおりのある本を探す": "🔍 Find a book with bookmarks",
 "しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます": "Find a book with bookmarks (by title or bookmark text). The book you pick moves to the top",
 "探すのをやめる（いつもの並び）": "Clear the search (back to the usual order)",
