@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-142035';</script>
+<script>window.MB_VER = '20261209-143426';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-142035"></script>
-<script src="backend.js?v=20261209-142035"></script>
-<script src="i18n.js?v=20261209-142035"></script>
+<script src="shared.js?v=20261209-143426"></script>
+<script src="backend.js?v=20261209-143426"></script>
+<script src="i18n.js?v=20261209-143426"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -392,6 +392,24 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .shbk span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shbk.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-weight: 700; }
 .toast.undo { display: flex; align-items: center; gap: 12px; }
+/* ☑️ 選んで まとめて削除 */
+.selb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+body.selm-book #libGrid .bk[data-k^="book:"]::after, body.selm-bm #bmRow .bmc[data-bmgo]::after {
+  content: ""; position: absolute; left: 8px; top: 8px; z-index: 6; width: 24px; height: 24px; border-radius: 7px; box-sizing: border-box;
+  border: 2px solid #fff; background: rgba(20, 24, 40, .35); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); pointer-events: none; }
+body.selm-bm #bmRow .bmc[data-bmgo]::after { left: auto; right: 8px; border-color: var(--line); background: var(--surface); box-shadow: none; }
+body.selm-book #libGrid .bk.sel::after, body.selm-bm #bmRow .bmc.sel::after {
+  content: "✓"; display: grid; place-items: center; color: #fff; font: 900 15px/1 system-ui, sans-serif; background: var(--accent); border-color: var(--accent); }
+body.selm-book #libGrid .bk.sel .cv { outline: 3px solid var(--accent); outline-offset: 2px; }
+body.selm-bm #bmRow .bmc.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+body.selm-book #libGrid .bkx, body.selm-book #libGrid .addbk, body.selm-bm #bmRow .bmc .del, body.selm-bm #bmRow .bmc .shr { visibility: hidden; }
+.selbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 79; display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--text); color: var(--bg); box-shadow: var(--shadow-lg); font-size: 13.5px; white-space: nowrap; }
+.selbar b { margin-right: 4px; }
+.selbar button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; background: color-mix(in srgb, var(--bg) 16%, transparent); color: inherit; min-height: 36px; }
+.selbar button.danger { background: var(--err); color: #fff; }
+.selbar button:disabled { opacity: .4; cursor: default; }
+body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .toast.undo span { flex: 1; }
 .toast.undo button { border: 0; border-radius: 8px; padding: 5px 11px; font: inherit; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; }
 .bmc:hover { border-color: var(--accent); }
@@ -719,8 +737,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-142035">
-<link rel="stylesheet" href="mobile.css?v=20261209-142035">
+<link rel="stylesheet" href="theme.css?v=20261209-143426">
+<link rel="stylesheet" href="mobile.css?v=20261209-143426">
 </head>
 <body>
 <header class="top">
@@ -751,14 +769,14 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     <div id="heroBox"></div>
   </section>
   <section id="bmSec" class="hidden">
-    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
+    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
     <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
   </section>
   <section>
-    <div class="sec-h"><span class="e">📚</span><h2>本棚</h2><span class="muted" id="libCount" style="font-size:12px"></span></div>
+    <div class="sec-h"><span class="e">📚</span><h2>本棚</h2><span class="muted" id="libCount" style="font-size:12px"></span><button class="xb selb" data-selk="book" title="本を選んで まとめて削除">☑️ 選ぶ</button></div>
     <div class="filters" id="filters"></div>
     <div class="libstk" id="libStk"><div class="bmbar libbar stuck" id="libBar" hidden><div class="bmcur" id="libCur"></div><span class="bmfind"><input id="libQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す"></span><button type="button" class="bmtop" id="libLess" title="本棚を たたむ（5 行まで）">▲ 閉じる</button></div></div>
     <div class="grid" id="libGrid"><div class="empty">⏳ 本棚を読み込み中…</div></div>
@@ -995,7 +1013,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
         : `<span class="bkx" role="button" data-bkact="menu" data-id="${b.id}" title="本棚から外す・削除">🗑️</span>`,
     })).join('') + (hidView ? (items.length ? '' : '<div class="empty">🙈 隠した本はありません</div>')
       : '') + (hidView ? '' : `<div class="addbk" role="button" tabindex="0" data-bkact="add" title="EPUB / PDF を共有ライブラリにコピー"><span class="pl">＋</span><b>本を追加</b><small>EPUB / PDF</small></div>`);
-    limitRows('shelf');
+    limitRows('shelf'); selPaint();
   }
   /* ---- 各欄は 5 行まで。「▼ すべて表示」で全部（もう一度押すと閉じる） ---- */
   const MAX_ROWS = 5;
@@ -1928,9 +1946,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   async function removeMarks(ms) {
     const redraw = () => { renderMarks(); markRibbons(); updateMarkBtn(); renderBmShelf(); };
     try {
-      let r; for (const m of ms) r = await api('/api/rd/bookmark/delete', { id: m.id });
+      let r = await api('/api/rd/bookmark/delete', { ids: ms.map((m) => m.id) });
       setData(r); redraw();
-      undoToast('🔖 しおりを外しました', async () => {
+      undoToast(ms.length > 1 ? `🔖 しおりを ${ms.length} 件 外しました` : '🔖 しおりを外しました', async () => {
         for (const m of ms) { const item = Object.assign({}, m); delete item.id; delete item.t; delete item.edited; r = await api('/api/rd/bookmark/save', { item }); }
         setData(r); redraw();
       });
@@ -2298,7 +2316,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
             ${m.snip && !m.page ? `<q translate="no">${esc(srcSnip(m))}</q><span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}</span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
-    limitRows('bm'); bmFold();
+    limitRows('bm'); bmFold(); selPaint();
     setTimeout(() => { try { ttsMarkBtns(); } catch { /* 読み上げの準備前 */ } }, 0);
   }
   // 本ごとに 最初の 1 行（少なくとも 3 枚）だけ見せる → 「▼ あと N 件」で全部
@@ -2340,6 +2358,68 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       });
     } catch (e) { toast(e.message, 'err'); }
   }
+  /* ---------- ☑️ 選んで まとめて削除（本棚の本 / しおり） ---------- */
+  const SEL = { kind: null, ids: new Set() };
+  const selCards = () => SEL.kind === 'book' ? [...document.querySelectorAll('#libGrid .bk[data-k^="book:"]')] : [...document.querySelectorAll('#bmRow .bmc[data-bmgo]')];
+  const selId = (el) => SEL.kind === 'book' ? el.dataset.k.slice(5) : el.dataset.bmgo;
+  function selStart(kind) {
+    if (SEL.kind === kind) return selEnd();
+    SEL.kind = kind; SEL.ids.clear();
+    if (kind === 'book' && !S.showAll.shelf) { S.showAll.shelf = true; limitRows('shelf'); }   // 全部見せてから選ぶ
+    selPaint();
+  }
+  function selEnd() { SEL.kind = null; SEL.ids.clear(); selPaint(); }
+  function selPaint() {
+    document.body.classList.toggle('selm', !!SEL.kind);
+    document.body.classList.toggle('selm-book', SEL.kind === 'book');
+    document.body.classList.toggle('selm-bm', SEL.kind === 'bm');
+    document.querySelectorAll('.selb').forEach((b) => { const on = b.dataset.selk === SEL.kind; b.classList.toggle('on', on); b.textContent = on ? '✕ やめる' : '☑️ 選ぶ'; });
+    document.querySelectorAll('.bk.sel, .bmc.sel').forEach((e) => e.classList.remove('sel'));
+    if (!SEL.kind) { const ob = $('selBar'); if (ob) ob.remove(); return; }
+    const live = new Set(selCards().map(selId));
+    for (const id of [...SEL.ids]) if (!live.has(id)) SEL.ids.delete(id);   // 消えた・絞り込みで見えない物は外す
+    selCards().forEach((e) => e.classList.toggle('sel', SEL.ids.has(selId(e))));
+    let bar = $('selBar');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'selBar'; bar.className = 'selbar';
+      bar.onclick = (e) => { const b = e.target.closest('[data-sa]'); if (b) selAct(b.dataset.sa); };
+      document.body.appendChild(bar);
+    }
+    const n = SEL.ids.size, all = live.size && n === live.size;
+    bar.innerHTML = `<b>☑️ ${n} / ${live.size}</b><button data-sa="all">${all ? '◻️ 全部はずす' : '✅ 全部選ぶ'}</button>`
+      + `<button data-sa="del" class="danger" ${n ? '' : 'disabled'}>🗑️ ${SEL.kind === 'book' ? '削除' : '外す'}</button><button data-sa="x" title="やめる（Esc）">✕</button>`;
+  }
+  async function selAct(a) {
+    if (a === 'x') return selEnd();
+    if (a === 'all') { const ids = selCards().map(selId); if (SEL.ids.size === ids.length) SEL.ids.clear(); else ids.forEach((i) => SEL.ids.add(i)); return selPaint(); }
+    if (a !== 'del' || !SEL.ids.size) return;
+    const ids = [...SEL.ids];
+    if (SEL.kind === 'bm') {
+      const ms = S.bms.filter((m) => SEL.ids.has(m.id));
+      selEnd(); await removeMarks(ms); renderGrid(); renderLive();
+      return;
+    }
+    const names = ids.map((i) => (S.lib.find((b) => b.id === i) || {}).name).filter(Boolean);
+    if (!confirm(`🗑️ ${ids.length} 冊のファイルを削除しますか？全員の本棚から消えます（Google ドライブのごみ箱から 30 日間は戻せます）。\n\n${names.slice(0, 12).join('\n')}${names.length > 12 ? '\n…' : ''}`)) return;
+    try {
+      const r = await api('/api/rd/shelf/trash', { ids });
+      setLib(r); selEnd();
+      renderFilters(); renderGrid(); renderRecent(); renderBmShelf();
+      toast(`🗑️ ${r.n || 0} 冊を削除しました`);
+      if (r.errors && r.errors.length) toast('⚠️ ' + r.errors.join(' / '), 'err');
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  document.addEventListener('click', (e) => {
+    const sb = e.target.closest('.selb'); if (sb) { e.preventDefault(); e.stopPropagation(); return selStart(sb.dataset.selk); }
+    if (!SEL.kind) return;
+    const c = e.target.closest(SEL.kind === 'book' ? '#libGrid .bk[data-k^="book:"]' : '#bmRow .bmc[data-bmgo]');
+    if (!c) return;
+    e.preventDefault(); e.stopPropagation();   // 選ぶ間は 本を開かない
+    const id = selId(c);
+    if (SEL.ids.has(id)) SEL.ids.delete(id); else SEL.ids.add(id);
+    selPaint();
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SEL.kind && !S.book) selEnd(); });
   function undoToast(msg, undo) {
     const t = document.createElement('div'); t.className = 'toast undo';
     t.innerHTML = `<span></span><button>↺ 元に戻す</button>`;
@@ -3508,8 +3588,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-142035"></script>
+<script src="emoji.js?v=20261209-143426"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-142035"></script>
+<script src="mobile.js?v=20261209-143426"></script>
 </body>
 </html>

@@ -247,12 +247,17 @@
     return library();
   }
   async function shelfTrash(b) {
-    const id = String(b.id || ''), bk = await MDB.get('books', id);
-    if (!bk) throw new Error('本が見つかりません（移動・削除された可能性があります）');
-    await MDB.del('files', id); swDrop(id);
-    if (bk.cloud) { bk.local = false; await MDB.put('books', bk); }      // Drive の本: iPhone の中のファイルだけ消す（☁️ に戻る・Drive と PC はそのまま）
-    else await MDB.del('books', id);
-    return Object.assign(await library(), { deleted: bk.path });
+    const ids = Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')];   // ☑️ まとめて削除 = ids
+    let last = '', n = 0;
+    for (const id of ids) {
+      const bk = await MDB.get('books', id);
+      if (!bk) { if (ids.length === 1) throw new Error('本が見つかりません（移動・削除された可能性があります）'); continue; }
+      await MDB.del('files', id); swDrop(id);
+      if (bk.cloud) { bk.local = false; await MDB.put('books', bk); }      // Drive の本: iPhone の中のファイルだけ消す（☁️ に戻る・Drive と PC はそのまま）
+      else await MDB.del('books', id);
+      last = bk.path; n++;
+    }
+    return Object.assign(await library(), { deleted: last, n, errors: [] });
   }
 
   /* ---------- 📖 読んだ位置（reading.json と同じ形） ---------- */
@@ -341,15 +346,15 @@
     });
   }
   function bookmarkDelete(b) {
-    const bid = String(b.id || '');
+    const want = new Set(Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')]);   // ☑️ まとめて削除 = ids
     return lock(async () => {
-      const d = await bmLoad(), gone = d.items.find((x) => x.id === bid);
-      if (!gone) throw new Error('しおりが見つかりません');
-      d.items = d.items.filter((x) => x.id !== bid);
+      const d = await bmLoad(), gone = d.items.filter((x) => want.has(x.id));
+      if (!gone.length) throw new Error('しおりが見つかりません');
+      d.items = d.items.filter((x) => !want.has(x.id));
       await bmWrite(d);
-      await syncMark((s) => { delete s.dirty[bid]; if (s.seen.includes(bid)) s.dels.push({ id: bid, t: Date.now() }); });
+      await syncMark((s) => { for (const { id: bid } of gone) { delete s.dirty[bid]; if (s.seen.includes(bid)) s.dels.push({ id: bid, t: Date.now() }); } });
       changed('bm');
-      return { deleted: gone, items: d.items, cats: d.cats };
+      return { deleted: gone[0], n: gone.length, items: d.items, cats: d.cats };
     });
   }
   function bookmarkCats(b) {

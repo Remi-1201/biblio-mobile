@@ -1617,5 +1617,16 @@ TB_I18N.load({
 "名前を変えられません（ファイルを開いていませんか？）: {0}": "Could not rename (is a file open?): {0}",
 "フォルダを削除できませんでした（ファイルを開いていませんか？）": "Could not delete the folder (is a file open?)",
 "持ち主（Rema）だけが変更できます": "Only the owner (Rema) can change this",
-"ユーザーが見つかりません": "User not found"
+"ユーザーが見つかりません": "User not found",
+"🗑️ {0} 冊のファイルを削除しますか？全員の本棚から消えます（Google ドライブのごみ箱から 30 日間は戻せます）。": "🗑️ Delete {0} files? They disappear from everyone's shelf (you can restore them from the Google Drive trash for 30 days).",
+"☑️ 選ぶ": "☑️ Select",
+"✕ やめる": "✕ Done",
+"本を選んで まとめて削除": "Select books and delete them together",
+"しおりを選んで まとめて削除": "Select bookmarks and delete them together",
+"✅ 全部選ぶ": "✅ Select all",
+"◻️ 全部はずす": "◻️ Clear all",
+"🗑️ 削除": "🗑️ Delete",
+"やめる（Esc）": "Cancel (Esc)",
+"🗑️ {0} 冊を削除しました": "🗑️ Deleted {0} books",
+"🔖 しおりを {0} 件 外しました": "🔖 Removed {0} bookmarks"
 });
