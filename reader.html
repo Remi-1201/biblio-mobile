@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-115856';</script>
+<script>window.MB_VER = '20261209-130742';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-115856"></script>
-<script src="backend.js?v=20261209-115856"></script>
-<script src="i18n.js?v=20261209-115856"></script>
+<script src="shared.js?v=20261209-130742"></script>
+<script src="backend.js?v=20261209-130742"></script>
+<script src="i18n.js?v=20261209-130742"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -692,8 +692,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-115856">
-<link rel="stylesheet" href="mobile.css?v=20261209-115856">
+<link rel="stylesheet" href="theme.css?v=20261209-130742">
+<link rel="stylesheet" href="mobile.css?v=20261209-130742">
 </head>
 <body>
 <header class="top">
@@ -3081,12 +3081,14 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   /* ---------- 📖 章送り ----------
      PC（ホイール）: 章の最後まで読んだあと、さらに下へ回す → 次の章の頭へ。最後に着いた勢い（慣性スクロール）では進まない:
          いったん止まってから もう一度下へ回すと 下の吹き出しの輪 がたまって次の章へ。↓ / PageDown / Space は章の最後で 2 回。
-     タッチ（iPhone）: 指を右へ払う → 次の章の頭、左へ払う → 前の章の頭。
-         直前に払った向きと逆へ払う → 払う前に読んでいた章の、その位置へ戻る（続けて払った分だけ さかのぼれる）。 */
-  const SWIPE_NEXT = 1;                       // 指を右へ = 次の章（-1 にすると逆向き）
+     タッチ（iPhone）: 指を左へ払う → 次の章の頭、右へ払う → 前の章の頭（本のページをめくる向き）。
+         直前に払った向きと逆へ払う → 払う前に読んでいた章の、その位置へ戻る（続けて払った分だけ さかのぼれる）。
+         章の最後まで読んだら、指を離して もう一度 上へなぞる（さらに下を読む動き）→ 下の吹き出しの輪 がたまって次の章へ。 */
+  const SWIPE_NEXT = -1;                      // 指を左へ = 次の章（1 にすると逆向き）
   const NX_NEED = 320;                        // 次の章へ進むのに要るスクロール量（px。マウスなら 3 目盛りほど）
+  const PULL_NEED = () => Math.min(140, Math.max(80, innerHeight * 0.12));   // 指で: 章の最後から さらに上へなぞる長さ
   const NX = { acc: 0, last: 0, armed: false, t: null };
-  const SW = { on: false, h: false, x: 0, y: 0, t: 0, w: 0, d: null, stack: [], ft: null };
+  const SW = { on: false, h: false, v: false, end: false, x: 0, y: 0, t: 0, w: 0, d: null, stack: [], ft: null };
   const chCount = () => (!S.book ? 0 : S.mode === 'epub' ? S.book.spine.length : S.mode === 'live' && S.liveData ? S.liveData.chapters.length : 0);
   function chName(i) {
     if (S.mode === 'live') { const c = S.liveData.chapters[i]; return c ? `${c.no}. ${c.title_vi || c.title}` : ''; }
@@ -3161,21 +3163,27 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const i = S.idx + dir, n = chCount();
     if (i < 0) return { none: true, icon: '⏮', text: '最初の章です', sub: '' };
     if (i >= n) return { none: true, icon: '🏁', text: '最後の章です', sub: '' };
-    return { to: i, icon: dir === SWIPE_NEXT ? '▶' : '◀', text: dir > 0 ? '次の章' : '前の章', sub: chName(i) };
+    return { to: i, icon: dir > 0 ? '▶' : '◀', text: dir > 0 ? '次の章' : '前の章', sub: chName(i) };
   }
   function swStart(e) {
     SW.on = false;
     if (e.touches.length !== 1 || !chCount() || (window.visualViewport && visualViewport.scale > 1.05)) return;   // 2 本指・拡大中は払わない
     const p = e.touches[0], d = e.target.ownerDocument || document;
     if (selTxt(d) || hScroll(e.target)) return;
-    Object.assign(SW, { on: true, h: false, x: p.clientX, y: p.clientY, t: Date.now(), w: (d.defaultView || window).innerWidth, d });
+    // end = 指を置いた時点で もう章の最後（読み終わってから新しくなぞった。最後に着いた勢いでは進まない）
+    Object.assign(SW, { on: true, h: false, v: false, end: chAtEnd(), x: p.clientX, y: p.clientY, t: Date.now(), w: (d.defaultView || window).innerWidth, d });
   }
+  function pullP(dy) { return Math.max(0, Math.min(1, -dy / PULL_NEED())); }
   function swMove(e) {
     if (!SW.on) return;
     if (e.touches.length !== 1) return swCancel();
     const p = e.touches[0], dx = p.clientX - SW.x, dy = p.clientY - SW.y;
+    if (SW.v) return pullShow(dy);
     if (!SW.h) {
-      if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) { SW.on = false; return; }   // 縦のスクロール
+      if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {   // 縦のスクロール
+        if (SW.end && dy < 0 && !selTxt(SW.d)) { SW.v = true; return pullShow(dy); }   // 章の最後から さらに下へ → 次の章の準備
+        SW.on = false; return;
+      }
       if (Math.abs(dx) < 14 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
       SW.h = true;
     }
@@ -3185,10 +3193,26 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     hintSet(el, plan.icon, plan.text, plan.sub, plan.none ? 0 : Math.min(1, Math.abs(dx) / swMin()));
     el.style.setProperty('--dx', Math.max(-50, Math.min(50, dx * 0.3)) + 'px');
   }
-  function swCancel() { SW.on = false; clearTimeout(SW.ft); const el = $('swHint'); if (el) el.classList.remove('show'); }
+  function swCancel() { SW.on = false; clearTimeout(SW.ft); const el = $('swHint'); if (el) el.classList.remove('show'); if (SW.v) { SW.v = false; nxReset(); } }
+  /* --- 指で: 章の最後から さらに上へなぞる → 次の章 --- */
+  function pullShow(dy) {
+    if (NX.lock) return;
+    const n = chCount(), el = hintEl('chGo'); clearTimeout(NX.t);
+    if (S.idx >= n - 1) return hintSet(el, '🏁', 'おわり', '', 0);
+    hintSet(el, '⬇', '次の章へ', chName(S.idx + 1), pullP(dy));
+  }
+  function pullEnd(dy) {
+    SW.v = false;
+    if (NX.lock) return;
+    if (pullP(dy) < 1 || S.idx >= chCount() - 1) { NX.t = setTimeout(nxReset, S.idx >= chCount() - 1 ? 900 : 250); return; }
+    const i = S.idx + 1;
+    SW.stack.push({ dir: 1, i: S.idx, y: curPct()[0], k: bookKey(), to: i });   // 右へ払えば 読み終えた所へ戻れる
+    S.pendingAt = null; S.restoreY = 0; NX.lock = true; setTimeout(() => chGoTo(i), 120);
+  }
   function swEnd(e) {
     if (!SW.on) return; SW.on = false;
     const p = e.changedTouches[0], dx = p.clientX - SW.x, dy = p.clientY - SW.y;
+    if (SW.v) return pullEnd(dy);
     if (!SW.h || Math.abs(dx) < swMin() || Math.abs(dx) < 1.6 * Math.abs(dy) || Date.now() - SW.t > 1500 || selTxt(SW.d)) return swCancel();
     swGo(dx > 0 ? SWIPE_NEXT : -SWIPE_NEXT);
   }
@@ -3346,8 +3370,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-115856"></script>
+<script src="emoji.js?v=20261209-130742"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-115856"></script>
+<script src="mobile.js?v=20261209-130742"></script>
 </body>
 </html>
