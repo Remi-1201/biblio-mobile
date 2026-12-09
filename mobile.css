@@ -101,13 +101,13 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmcur .bh b { font-size: 12px; }
   /* 🔽 全部見せる: 分類 / フォルダの先頭（横に滑らせても左に残る）。押すと折り返して全部並ぶ */
   .cfall { display: inline-grid; place-items: center; flex: none; position: sticky; left: 0; z-index: 2; width: 34px; height: 30px; padding: 0;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer;
+    border: 1px solid var(--nd-line); border-radius: 999px; background: var(--nd-surface); color: var(--nd-ink); font-size: 14px; cursor: pointer;
     box-shadow: 6px 0 6px -2px var(--bg); transition: transform .15s; }
   .bmcur.cfopen .cfall { transform: rotate(180deg); box-shadow: none; }
   .bmcur.cfopen { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; }
   .bmcur.cfopen .cfil { flex: 1 0 100%; flex-wrap: wrap; overflow: visible; row-gap: 6px; }   /* 本の名前の下に 全幅で 横並び → 折り返し */
   .libbar .bmtop { font-size: 0; min-width: 40px; padding: 6px 10px; }   /* ▲ だけ（フォルダに幅をゆずる） */
-  .libbar .bmtop::before { content: "▲"; font-size: 14px; }
+  .libbar .bmtop::before { content: ""; display: block; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6 -6l6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6 -6l6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
   .bmbar.stuck:has(.bmcur:not([hidden])) { box-shadow: none; }
   /* 📚 本棚のバー: iPhone は 1 行目 = 🔍 書名で探す、2 行目 = フォルダ（横に滑らせる）+ ▲ 閉じる */
   .libbar .bmcur { position: static; padding: 0; box-shadow: none; background: none; flex: 1 1 0; }

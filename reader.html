@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-160337';</script>
+<script>window.MB_VER = '20261209-161209';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-160337"></script>
-<script src="backend.js?v=20261209-160337"></script>
-<script src="i18n.js?v=20261209-160337"></script>
+<script src="shared.js?v=20261209-161209"></script>
+<script src="backend.js?v=20261209-161209"></script>
+<script src="i18n.js?v=20261209-161209"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -759,11 +759,26 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .inb .b { display: flex; gap: 6px; flex: none; }
 .inb .xb.ok { background: var(--accent); color: #fff; border-color: transparent; }
 .inb .xb.sure { color: var(--err); border-color: currentColor; }
+
+/* 🌿 北欧の色（サイドバーと チップ だけ）*/
+:root { --nd-bg: #efebe4; --nd-surface: #fcfbf8; --nd-line: #ddd6ca; --nd-ink: #3a3f47; --nd-mute: #7c8087; --nd-accent: #5c7f61; --nd-weak: #e4ebdf; --nd-on: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nd-bg: #24282c; --nd-surface: #2c3135; --nd-line: #3b4146; --nd-ink: #e6e3dc; --nd-mute: #9a9d9f; --nd-accent: #9db89a; --nd-weak: #2b3a2d; --nd-on: #1c1f22; } }
+:root[data-theme="dark"] { --nd-bg: #24282c; --nd-surface: #2c3135; --nd-line: #3b4146; --nd-ink: #e6e3dc; --nd-mute: #9a9d9f; --nd-accent: #9db89a; --nd-weak: #2b3a2d; --nd-on: #1c1f22; }
+
+.ti { width: 1.2em; height: 1.2em; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fchip, .cf, .fops button, .cfedb { background: var(--nd-surface); border-color: var(--nd-line); color: var(--nd-ink); }
+.fchip.mkc { color: var(--nd-mute); }
+.fchip:hover, .cf:hover, .fops button:hover, .cfedb:hover { border-color: var(--nd-accent); }
+.fchip.on, .cf.on, .cfil.pan .cf.on { background: var(--nd-accent); border-color: var(--nd-accent); color: var(--nd-on); }
+.fchip.mkc:hover { color: var(--nd-accent); border-color: var(--nd-accent); }
+.fops button, .cfedb { display: inline-grid; place-items: center; }
+.fops button .ti { width: 16px; height: 16px; } .cfedb .ti { width: 15px; height: 15px; }
+.fchip.mkc .ti { margin-right: 2px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-160337">
-<link rel="stylesheet" href="mobile.css?v=20261209-160337">
+<link rel="stylesheet" href="theme.css?v=20261209-161209">
+<link rel="stylesheet" href="mobile.css?v=20261209-161209">
 </head>
 <body>
 <header class="top">
@@ -902,6 +917,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  const TI = {down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
   const esc = (s) => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rd_' + k)); localStorage.setItem('rd_' + k, JSON.stringify(v)); } catch { return null; } };
   async function api(path, body) {
@@ -1003,11 +1019,11 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('filters').innerHTML = list.map(([k, l, n]) => (S.renF && k === 'Ebook/' + S.renF
       ? `<span class="fchip mkd"><input id="rnfIn" maxlength="60" value="${esc(S.renF)}" autocomplete="off"><button data-rn="ok" title="名前を変える">✓</button><button data-rn="x" title="やめる">✕</button></span>`
       : `<button class="fchip ${S.folder === k ? 'on' : ''}" data-f="${esc(k)}">${esc(l === 'RAW' ? '📥 RAW' : l)} <small>${n}</small></button>`
-        + (S.folder === k && own(k) ? `<span class="fops"><button data-fop="ren" title="フォルダの名前を変える（Google ドライブも）">✏️</button><button data-fop="del" title="フォルダを 中の本ごと ごみ箱へ（Google ドライブも）">🗑️</button></span>` : ''))).join('')
+        + (S.folder === k && own(k) ? `<span class="fops"><button data-fop="ren" title="フォルダの名前を変える（Google ドライブも）">${TI.pencil}</button><button data-fop="del" title="フォルダを 中の本ごと ごみ箱へ（Google ドライブも）">${TI.trash}</button></span>` : ''))).join('')
       + (S.mkdir ? `<span class="fchip mkd"><input id="mkdIn" maxlength="60" placeholder="📁 フォルダ名" autocomplete="off"><button data-mk="ok" title="作る">✓</button><button data-mk="x" title="やめる">✕</button></span>`
-        : `<button class="fchip mkc" data-mk="open" title="共有ライブラリ（Ebook）に新しいフォルダを作る">＋ 📁 フォルダ</button>`)
+        : `<button class="fchip mkc" data-mk="open" title="共有ライブラリ（Ebook）に新しいフォルダを作る">${TI.folderPlus} フォルダ</button>`)
       + (nHid ? `<button class="fchip hidc ${S.folder === HID ? 'on' : ''}" data-f="${HID}" title="自分の本棚から隠した本">🙈 隠した本 <small>${nHid}</small></button>` : '')
-      + `<label class="search">🔎<input id="q" placeholder="書名で探す" value="${esc(S.q)}"></label>`;
+      + `<label class="search">${TI.search}<input id="q" placeholder="書名で探す" value="${esc(S.q)}"></label>`;
     $('filters').querySelectorAll('.fchip[data-f]').forEach((b) => b.onclick = () => { S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); });
     $('filters').querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => (b.dataset.mk === 'ok' ? makeFolder() : (S.mkdir = b.dataset.mk === 'open', renderFilters())));
     $('filters').querySelectorAll('[data-fop]').forEach((b) => b.onclick = () => {
@@ -1560,9 +1576,9 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   function setData(r) { if (r.items) S.bms = r.items; if (r.cats) S.cats = r.cats; }
   // 選んでいる分類チップの右に 別の 🗑️ ボタン（チップと重ねない = 押しまちがえない）。
   // 1 回目で「削除する？」に変わり、3 秒以内にもう 1 回で削除 → トーストの「↺ 元に戻す」で復活。しおりは消えず 未分類 へ
-  const cfDel = (id) => `<button type="button" class="cfdelb" data-cfdel="${esc(id)}" title="この分類を削除">🗑️</button>`;
+  const cfDel = (id) => `<button type="button" class="cfdelb" data-cfdel="${esc(id)}" title="この分類を削除">${TI.trash}</button>`;
   const cfMk = () => `<button type="button" class="cfedb cfmkb" data-cfmk title="未分類のしおりを 新しい分類にまとめる">➕ 分類にする</button>`;
-  const cfAct = (id) => `<button type="button" class="cfedb" data-cfed="${esc(id)}" title="名前・アイコンを変える">✏️</button>` + cfDel(id);
+  const cfAct = (id) => `<button type="button" class="cfedb" data-cfed="${esc(id)}" title="名前・アイコンを変える">${TI.pencil}</button>` + cfDel(id);
   document.addEventListener('click', (e) => {
     const x = e.target.closest && e.target.closest('[data-cfdel]'); if (!x) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -2519,7 +2535,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     c.appendChild(bh);
     if (row) {
       const f = document.createElement('div'); f.className = 'cfil'; f.dataset.rowk = k;
-      const all = document.createElement('button'); all.type = 'button'; all.className = 'cfall'; all.dataset.cfall = '1'; all.title = '全部見せる'; all.textContent = '🔽'; f.appendChild(all);   // iPhone: 🔽 = 分類を全部見せる（折り返して並べる）
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'cfall'; all.dataset.cfall = '1'; all.title = '全部見せる'; all.innerHTML = TI.down; f.appendChild(all);   // iPhone: 🔽 = 分類を全部見せる（折り返して並べる）
       row.querySelectorAll(':scope > [data-cf]').forEach((x) => f.appendChild(x.cloneNode(true)));
       c.appendChild(f);
       const on = f.querySelector('.on');   // 選んでいる分類が見えるように
@@ -2549,7 +2565,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
       bar._src = first; bar.hidden = false;
       const c = $('libCur'); c.innerHTML = ''; c.classList.remove('cfopen');
       const f = document.createElement('div'); f.className = 'cfil';
-      const all = document.createElement('button'); all.type = 'button'; all.className = 'cfall'; all.dataset.cfall = '1'; all.title = '全部見せる'; all.textContent = '🔽'; f.appendChild(all);   // iPhone: 🔽 = フォルダを全部見せる
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'cfall'; all.dataset.cfall = '1'; all.title = '全部見せる'; all.innerHTML = TI.down; f.appendChild(all);   // iPhone: 🔽 = フォルダを全部見せる
       $('filters').querySelectorAll(':scope > .fchip[data-f]').forEach((x) => f.appendChild(x.cloneNode(true)));
       c.appendChild(f);
       const o = f.querySelector('.on');
@@ -3623,8 +3639,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-160337"></script>
+<script src="emoji.js?v=20261209-161209"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-160337"></script>
+<script src="mobile.js?v=20261209-161209"></script>
 </body>
 </html>
