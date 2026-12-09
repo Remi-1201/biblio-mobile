@@ -42,7 +42,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 /* ☁️ まだ iPhone に入っていない本（Google ドライブにある）・⬇️ ダウンロード中 */
 .bk.mbcloud .cv::after { content: "☁️"; position: absolute; left: 8px; bottom: 11px; z-index: 3; width: 30px; height: 30px; display: grid; place-items: center; font-size: 16px;
   border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(43,42,61,.28); }
-.bk.mbcloud .cv img { opacity: .78; }
+.bk.mbcloud .cv > img:not(.nemo) { opacity: .78; }
 #mbDl { position: fixed; left: 12px; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 200; padding: 12px 14px 10px; border-radius: 14px;
   background: #2B2A3D; color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 10px 30px rgba(20,20,40,.35); }
 #mbDl span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

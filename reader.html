@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-100353';</script>
+<script>window.MB_VER = '20261209-102752';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-100353"></script>
-<script src="backend.js?v=20261209-100353"></script>
-<script src="i18n.js?v=20261209-100353"></script>
+<script src="shared.js?v=20261209-102752"></script>
+<script src="backend.js?v=20261209-102752"></script>
+<script src="i18n.js?v=20261209-102752"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -83,7 +83,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .cv { position: relative; aspect-ratio: 2 / 2.9; border-radius: 4px 12px 12px 4px; overflow: hidden; color: #fff; box-shadow: var(--shadow);
   background: linear-gradient(150deg, var(--c1, #5b4ff0), var(--c2, #b03ff0)); display: flex; align-items: flex-end; padding: 10px 10px 12px 15px; transition: transform .18s; }
 .cv::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: rgba(0,0,0,.25); z-index: 2; }
-.cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: var(--surface-2); }
+.cv > img:not(.nemo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: var(--surface-2); }
 .cv .ph { position: relative; font-weight: 800; font-size: 12.5px; line-height: 1.3; text-shadow: 0 1px 4px rgba(0,0,0,.35); overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .bk:hover .cv { transform: translateY(-4px) rotate(-1deg); }
@@ -145,7 +145,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .live .b.quote { margin-left: 1.4em; font-style: italic; }
 .live .b.dateline .en { font-style: italic; }
 .live .b.image { text-align: center; }
-.live .b.image img { max-width: 100%; border-radius: 6px; }
+.live .b.image img:not(.nemo) { max-width: 100%; border-radius: 6px; }
 .live.en-only .vi, .live.vi-only .en { display: none !important; }
 .live.vi-only .b .vi { color: var(--rfg); border-left: 0; padding-left: 0; margin: 0; }
 .live.vi-only .b .vi.none { display: block !important; }
@@ -289,7 +289,7 @@ body.bmdrag iframe { pointer-events: none; }
 .bmfi:hover, .bmfi.on { background: var(--surface-2); }
 .bmfi.pin { box-shadow: inset 3px 0 0 var(--accent); }
 .bmfi .mc { position: relative; width: 24px; height: 34px; flex: none; border-radius: 2px 5px 5px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
-.bmfi .mc img { width: 100%; height: 100%; object-fit: cover; }
+.bmfi .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; }
 .bmfi b { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmfi .n { flex: none; font-size: 12px; color: var(--muted); }
 .bmfe { padding: 12px; color: var(--muted); font-size: 13px; text-align: center; }
@@ -310,7 +310,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmg-cats { margin: 0; gap: 6px; }
 .bmg-cats .cf { font-size: 12.5px; padding: 4px 11px; }
 .bmg-h .mc { position: relative; width: 24px; height: 34px; flex: none; border-radius: 2px 5px 5px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); box-shadow: var(--shadow); }
-.bmg-h .mc img { width: 100%; height: 100%; object-fit: cover; }
+.bmg-h .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; }
 .bmg-h b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmg-h .n { font-size: 11.5px; color: var(--muted); flex: none; }
 .bmg-h:hover b { color: var(--accent); }
@@ -320,18 +320,18 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .bmc:hover .del, .bmc:focus-within .del { opacity: 1; }
 .bmc .del:hover { background: var(--err); border-color: var(--err); }
 @media (hover: none) { .bmc .del { opacity: .85; } }
-.bmc .shr { position: absolute; top: 6px; right: 38px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
+.bmc .shr { position: absolute; top: 6px; right: 46px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
 .bmc:hover .shr, .bmc:focus-within .shr { opacity: 1; }
 .bmc .shr:hover { background: var(--accent); border-color: var(--accent); }
 @media (hover: none) { .bmc .shr { opacity: .85; } }
-.bmc .t small:first-of-type { padding-right: 60px !important; }
-.bmc .t > .cc:first-child { max-width: calc(100% - 64px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.bmc .t small:first-of-type { padding-right: 86px !important; }
+.bmc .t > .cc:first-child { max-width: calc(100% - 90px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 .xb.bmg-sh { padding: 3px 10px; font-size: 13px; border-radius: 8px; }
 /* 📤 送る: 本を選ぶ（ホームの「📤 送る」で本が 2 冊以上のとき） */
 .shbks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .shbk { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 3px 10px 3px 4px; cursor: pointer; font: inherit; font-size: 12px; color: var(--text); }
 .shbk .mc { width: 16px; height: 22px; flex: none; border-radius: 2px 4px 4px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
-.shbk .mc img { width: 100%; height: 100%; object-fit: cover; }
+.shbk .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; }
 .shbk span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shbk.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-weight: 700; }
 .toast.undo { display: flex; align-items: center; gap: 12px; }
@@ -339,17 +339,19 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .toast.undo button { border: 0; border-radius: 8px; padding: 5px 11px; font: inherit; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; }
 .bmc:hover { border-color: var(--accent); }
 .bmc .mc { position: relative; width: 46px; height: 66px; flex: none; border-radius: 3px 8px 8px 3px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
-.bmc .mc img { width: 100%; height: 100%; object-fit: cover; }
+.bmc .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; }
 .bmc .mc .rib { position: absolute; top: -2px; right: 5px; margin: 0; }
 .bmc .t { min-width: 0; flex: 1; }
 .bmc b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmc small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmc q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-family: var(--bmf, "Noto Serif", "Times New Roman", serif); margin-top: 3px; quotes: "“" "”"; }
 .bmc .note { font-size: 11.5px; color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+/* 表紙の上の 🗑️ / 👁️: 白い枠は付けない（絵だけ + 影で どの表紙の上でも見える） */
 .bkx { position: absolute; right: 6px; bottom: 8px; z-index: 4; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px;
-  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; opacity: 0; transition: opacity .15s; cursor: pointer; }
+  background: none; border: 0; font-size: 16px; opacity: 0; transition: opacity .15s, transform .15s; cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(0,0,0,.35)); }
 .bk:hover .bkx, .bk:focus-visible .bkx, .bkx.show { opacity: 1; }
-.bkx:hover { border-color: var(--accent); transform: scale(1.08); }
+.bkx:hover { transform: scale(1.15); }
 @media (hover: none) { .bkx { opacity: .9; } }
 .addbk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 2 / 3; border: 2px dashed var(--line); border-radius: 4px 10px 10px 4px;
   color: var(--muted); cursor: pointer; background: var(--surface); }
@@ -437,7 +439,8 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .ttsbar select { max-width: 150px; border: 0; border-radius: 8px; padding: 5px 4px; background: rgba(255,255,255,.12); color: #fff; font: inherit; cursor: pointer; }
 .ttsbar select option { color: #1b2232; }
 .ttsbar .vn { padding: 0 8px; opacity: .8; font-size: 12px; white-space: nowrap; }
-.bmbadge { position: absolute; top: 6px; left: 12px; z-index: 3; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #f0a73a; color: #fff; }
+.bmbadge { position: absolute; top: 6px; left: 12px; z-index: 3; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: rgba(28,28,40,.62); color: #fff;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }   /* 🔖（橙色の絵）が埋もれないよう 暗いすりガラス */
 
 .xm { position: fixed; inset: 0; z-index: 90; background: rgba(10,14,22,.5); display: grid; place-items: center; padding: 16px; }
 .xs { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: var(--shadow-lg); }
@@ -449,7 +452,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .xbk:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .xbk input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 .xbk .mc { width: 30px; height: 42px; border-radius: 2px 6px 6px 2px; overflow: hidden; flex: none; background: linear-gradient(150deg, var(--c1), var(--c2)); }
-.xbk .mc img { width: 100%; height: 100%; object-fit: cover; }
+.xbk .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; }
 .xbk span.t { flex: 1; min-width: 0; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xbk small { color: #c97a06; font-weight: 800; flex: none; }
 .xrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -583,7 +586,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cap .go:hover, :root:not([data-theme="light"]) .bk:focus-visible .cap .go { color: #16161F; } }
 .pbar { height: 7px; } .pbar i { background: var(--lime); }
 .badge { font-size: 11px; padding: 3px 8px; }
-.bkx { width: 34px; height: 34px; font-size: 15px; opacity: 1; right: 7px; bottom: 11px; border-radius: 10px; }
+.bkx { width: 34px; height: 34px; font-size: 19px; opacity: 1; right: 7px; bottom: 11px; border-radius: 10px; }
 .addbk { border-color: var(--faint); color: var(--accent); gap: 8px; }
 .addbk .pl { font-size: 40px; } .addbk b { font-size: 16px; } .addbk small { font-size: 13px; color: var(--muted); }
 .filters { gap: 10px; margin-bottom: 22px; }
@@ -621,6 +624,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .bmg-h b { font-size: 16px; } .bmg-h .n { font-size: 13px; }
 .bmc b { font-size: 14px; } .bmc small { font-size: 12.5px; } .bmc q { font-size: 14px; } .bmc .vi { font-size: 13.5px; } .bmc .note { font-size: 13px; }
 .bmc .del { opacity: 1; width: 32px; height: 32px; }
+.bmc .shr { width: 32px; height: 32px; }   /* 📤 と 🗑️ は 8px あけて押し間違いを防ぐ（🗑️ は 6〜38px、📤 は 46〜78px） */
 /* 本を読む画面のバー */
 .rbar { padding: 9px 16px; gap: 9px; }
 .rb { padding: 8px 13px; font-size: 14.5px; border-radius: 11px; }
@@ -642,7 +646,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .inb { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); }
 .inb.off { border-left-color: var(--line); opacity: .75; }
 .inb .mc { width: 40px; height: 56px; border-radius: 2px 6px 6px 2px; overflow: hidden; flex: none; background: linear-gradient(150deg, var(--c1), var(--c2)); }
-.inb .mc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inb .mc img:not(.nemo) { width: 100%; height: 100%; object-fit: cover; display: block; }
 .inb .t { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .inb .t b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inb small { color: var(--muted); font-size: 12.5px; }
@@ -654,8 +658,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-100353">
-<link rel="stylesheet" href="mobile.css?v=20261209-100353">
+<link rel="stylesheet" href="theme.css?v=20261209-102752">
+<link rel="stylesheet" href="mobile.css?v=20261209-102752">
 </head>
 <body>
 <header class="top">
@@ -3124,8 +3128,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-100353"></script>
+<script src="emoji.js?v=20261209-102752"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-100353"></script>
+<script src="mobile.js?v=20261209-102752"></script>
 </body>
 </html>
