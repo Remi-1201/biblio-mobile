@@ -57,6 +57,11 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .rb { padding: 7px 10px !important; min-height: 38px; font-size: 14px; }
   #rdBack { font-size: 0; } #rdBack::before { content: "←"; font-size: 17px; }
   .rsel { order: 9; flex: 1 1 100%; max-width: 100%; }
+  /* 上の帯は 2 段: 1 段目 = ← 本の題名（省略）+ 章（省略）、2 段目 = ボタン */
+  html body .rbar:not(.bottom) .rtitle { flex: 1 1 30%; } html body .rbar:not(.bottom) .rtitle small { display: none; }
+  html body .rbar:not(.bottom) .rtitle b { font-size: 14px; }
+  html body .rbar:not(.bottom) .rsel { order: 1; flex: 1 1 50%; max-width: none; min-width: 0; text-overflow: ellipsis; }
+  html body .rbar:not(.bottom) .rtools { order: 5; }
   /* フォント・レイアウトの小窓: 画面の下から出す */
   .fontpop { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(64px + env(safe-area-inset-bottom)) !important;
     width: auto !important; max-height: 62dvh !important; }
