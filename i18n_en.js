@@ -1632,5 +1632,7 @@ TB_I18N.load({
 "🔖 しおりを {0} 件 外しました": "🔖 Removed {0} bookmarks",
 "分類と並べ替えの 2 行を 隠す / 見せる": "Hide / show the category and sort rows",
 "分類と並べ替えの 2 行を 隠す": "Hide the category and sort rows",
-"分類と並べ替えを 見せる": "Show the category and sort rows"
+"分類と並べ替えを 見せる": "Show the category and sort rows",
+"全文を見せる": "Show full text",
+"短く（もう一度）": "Show short (press again)"
 });

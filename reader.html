@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-170413';</script>
+<script>window.MB_VER = '20261209-170950';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-170413"></script>
-<script src="backend.js?v=20261209-170413"></script>
-<script src="i18n.js?v=20261209-170413"></script>
+<script src="shared.js?v=20261209-170950"></script>
+<script src="backend.js?v=20261209-170950"></script>
+<script src="i18n.js?v=20261209-170950"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -265,7 +265,7 @@ body.bmdrag iframe { pointer-events: none; }
   background: var(--rbar); color: var(--rfg); border-left: 1px solid var(--rline); box-shadow: -12px 0 32px rgba(0,0,0,.16); }
 .bmp-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--rline); }
 .bmp-h b { font-size: 15px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bmp-h > * { flex-shrink: 0; } .bmp-h > b { flex-shrink: 1; } .bmp-h { gap: 4px; }   /* ボタンが増えても ✕ が はみ出さない */
+.bmp-h > * { flex-shrink: 0; } .bmp-h > b { flex-shrink: 1; } .bmp-h { gap: 2px; padding: 10px 8px; } .bmp-h .ib { padding: 3px 4px; } .bmp-h .rb { padding: 5px 9px; margin: 0 2px; } .bmp-h > span:first-child { margin-right: 4px; }   /* ボタンが増えても ✕ が はみ出さない */
 .bmp-l { overflow-y: auto; padding: 10px; display: grid; gap: 10px; align-content: start; flex: 1; grid-auto-rows: max-content; }
 .bmp-f { padding: 8px 12px; border-top: 1px solid var(--rline); font-size: 11.5px; color: var(--rmuted); }
 .bmi { border: 1px solid var(--rline); border-radius: 12px; background: var(--rbg); overflow: hidden; }
@@ -562,7 +562,7 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .bmsort button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 #bmList.bmsz .bmi q { font-size: calc(var(--bmq) * .92); line-height: 1.5; } #bmList.bmsz .bmi .vi { font-size: calc(var(--bmv) * .92); line-height: 1.5; }   /* 本文と同じ大きさ（bmBookSize）より ほんの少し小さく（濃い色・狭い行間で 同じ数字でも 大きく見えるため） */
 #bmPanel.bmtl #bmCats, #bmPanel.bmtl #bmSort { display: none !important; }
-#bmTools.on { background: var(--accent); color: #fff; }   /* 本文と同じ大きさ（bmBookSize） */
+#bmTools.on, #bmFullP.on { background: var(--accent); color: #fff; }   /* 本文と同じ大きさ（bmBookSize） */
 .bmf .bmi .vi, .bmf .bmc .vi { font-family: var(--bmfv, var(--bmf)); }   /* しおりの文も 本文と同じ字体で（Aa で選んだ字体 / 「本のまま」なら その本の英語・ベトナム語の字体） */
 .bmsay { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--rline); border-radius: 999px;
   font-size: calc(12px * var(--bmz, 1)); font-weight: 700; color: var(--rfg); background: transparent; cursor: pointer; }
@@ -571,8 +571,6 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .bmc .bmsay { border: 1px solid var(--line); color: var(--text); background: var(--surface); }   /* ホームのカード: ホームの色で（--rline は本の中だけ） */
 .bmc .bmsay:hover { border-color: var(--accent); color: var(--accent); }
 .bmsay.on, .bmc .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.bmsort .bmsfull { flex: none; margin-left: 6px; position: relative; }
-.bmsort .bmsfull::before { content: ""; position: absolute; left: -6px; top: 4px; bottom: 4px; border-left: 1px solid var(--rline); }   /* 並べ替え と 見せ方 の区切り */
 .cf { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; font-family: inherit; }
 .cfil.pan .cf { border-color: var(--rline); background: transparent; color: var(--rfg); }
 .cf.on, .cfil.pan .cf.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -784,8 +782,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-170413">
-<link rel="stylesheet" href="mobile.css?v=20261209-170413">
+<link rel="stylesheet" href="theme.css?v=20261209-170950">
+<link rel="stylesheet" href="mobile.css?v=20261209-170950">
 </head>
 <body>
 <header class="top">
@@ -860,9 +858,9 @@ html body .bmfind input { padding-left: 32px; }
     <div class="vswrap" id="vsWrap" aria-hidden="true"><div class="vspill vstop" id="vsTop"></div><div class="vsbar" id="vsBar"><div class="vstrack"><i id="vsFill"></i></div><div class="vstip" id="vsTip" hidden></div></div><div class="vspill vsbot" id="vsBot"></div></div>
     <aside class="bmp hidden" id="bmPanel">
       <div class="bmgrip" id="bmGrip" role="separator" aria-orientation="vertical" tabindex="0" title="ドラッグで幅を変える（ダブルクリックで元に戻す）"></div>
-      <div class="bmp-h"><span style="font-size:20px">🔖</span><b>しおり</b><button class="rb" id="bmAdd" title="いま読んでいる所に挟む（B）">＋ ここに挟む</button><button class="ib" id="bmShare" title="この本のしおりをほかの人に送る">📤</button><button class="ib" id="bmExp" title="この本のしおりを EPUB に書き出す">📗</button><button class="ib" id="bmTools" title="分類と並べ替えの 2 行を 隠す / 見せる"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg></button><button class="ib" id="bmClose" title="閉じる">✕</button></div>
+      <div class="bmp-h"><span style="font-size:20px">🔖</span><b>しおり</b><button class="rb" id="bmAdd" title="いま読んでいる所に挟む（B）">＋ ここに挟む</button><button class="ib" id="bmFullP" title="しおりの文を 全部見せる（もう一度押すと 短く）"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></svg></button><button class="ib" id="bmShare" title="この本のしおりをほかの人に送る">📤</button><button class="ib" id="bmExp" title="この本のしおりを EPUB に書き出す">📗</button><button class="ib" id="bmTools" title="分類と並べ替えの 2 行を 隠す / 見せる"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg></button><button class="ib" id="bmClose" title="閉じる">✕</button></div>
       <div class="cfil pan" id="bmCats"></div>
-      <div class="bmsort" id="bmSort" role="group" aria-label="並べ替え"><span title="並べ替え">↕️</span><button data-sort="new">🕘 新しい順</button><button data-sort="old">🕰️ 古い順</button><button data-sort="pos">📖 本の順</button><button type="button" class="bmsfull" data-full title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button></div>
+      <div class="bmsort" id="bmSort" role="group" aria-label="並べ替え"><span title="並べ替え">↕️</span><button data-sort="new">🕘 新しい順</button><button data-sort="old">🕰️ 古い順</button><button data-sort="pos">📖 本の順</button></div>
       <div class="pdfmark hidden" id="bmPdf"><span>📄 ページ</span><input type="number" min="1" id="bmPage"><button class="rb" id="bmPdfAdd">🔖 挟む</button></div>
       <div class="bmp-l" id="bmList"></div>
       <div class="bmp-f">💾 しおりは <code>reader_bookmarks.json</code> に保存（Google ドライブで同期）</div>
@@ -2166,15 +2164,14 @@ html body .bmfind input { padding-left: 32px; }
       : all ? `<div class="bmempty"><div class="big">🗂️</div>この分類のしおりはありません</div>` : `<div class="bmempty"><div class="big">🔖</div>まだしおりがありません<br>${S.mode === 'pdf' ? '📄 ページ番号を入れて 🔖 挟む' : '読んでいる所で <b>🔖</b> か <b>B</b> キー'}</div>`;
     if (S.editing) { const ta = $('bmNote'); if (ta && document.activeElement !== ta && !(document.activeElement || {}).classList?.contains('newcat')) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
   }
+  $('bmFullP').onclick = () => {   // 全文 ⇄ 短く（ホームの しおり欄と同じ設定）。読んでいたしおりを 同じ高さに保つ
+    const L = $('bmList'), lt = L.getBoundingClientRect().top;
+    const a = [...L.querySelectorAll('.bmi')].find((x) => x.getBoundingClientRect().bottom > lt + 4), t0 = a ? a.getBoundingClientRect().top : 0;
+    LS('bmFull', LS('bmFull') ? 0 : 1); bmFold();
+    if (a) L.scrollTop += a.getBoundingClientRect().top - t0;
+  };
   S.bmSort = ['new', 'old', 'pos'].includes(LS('bmSort')) ? LS('bmSort') : 'pos';
   $('bmSort').onclick = (e) => {
-    if (e.target.closest('[data-full]')) {   // 📄 全文 ⇄ 短く（ホームの しおり欄と同じ設定）。読んでいたしおりを 同じ高さに保つ
-      const L = $('bmList'), lt = L.getBoundingClientRect().top;
-      const a = [...L.querySelectorAll('.bmi')].find((x) => x.getBoundingClientRect().bottom > lt + 4), t0 = a ? a.getBoundingClientRect().top : 0;
-      LS('bmFull', LS('bmFull') ? 0 : 1); bmFold();
-      if (a) L.scrollTop += a.getBoundingClientRect().top - t0;
-      return;
-    }
     const b = e.target.closest('[data-sort]'); if (!b) return;
     S.bmSort = b.dataset.sort; LS('bmSort', S.bmSort); renderMarks(); $('bmList').scrollTop = 0;
   };
@@ -2380,7 +2377,7 @@ html body .bmfind input { padding-left: 32px; }
     S.bmOpen = S.bmOpen || {};
     const mb = !!window.MB_VER, hz = mb && LS('bmLay') === 'h';   // iPhone: ↔️ 横 = 1 冊 1 行に並べて 指で横に滑らせる
     $('bmLay').hidden = !mb; $('bmRow').classList.toggle('bmh', hz);
-    const full = !!LS('bmFull'); document.documentElement.classList.toggle('bmfull', full); $('bmFull').classList.toggle('on', full); $('bmSort').querySelector('[data-full]').classList.toggle('on', full);
+    const full = !!LS('bmFull'); document.documentElement.classList.toggle('bmfull', full); $('bmFull').classList.toggle('on', full); $('bmFullP').classList.toggle('on', full); $('bmFullP').title = full ? '短く（もう一度）' : '全文を見せる';
     $('bmLay').querySelectorAll('[data-lay]').forEach((x) => x.classList.toggle('on', x.dataset.lay === (hz ? 'h' : 'v')));
     const w = $('bmRow').clientWidth, cols = Math.max(1, Math.floor((w + 10) / 310)), lim = hz ? Infinity : mb ? 1 : Math.max(3, cols);   // 310 = 300px（最小の幅）+ すき間
     const bkf = fontOf(S.font).stack ? {} : (LS('bkFont') || {});   // 「本のまま」: 本ごとの字体
@@ -3650,8 +3647,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-170413"></script>
+<script src="emoji.js?v=20261209-170950"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-170413"></script>
+<script src="mobile.js?v=20261209-170950"></script>
 </body>
 </html>
