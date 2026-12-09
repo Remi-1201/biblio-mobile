@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-155114';</script>
+<script>window.MB_VER = '20261209-160337';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-155114"></script>
-<script src="backend.js?v=20261209-155114"></script>
-<script src="i18n.js?v=20261209-155114"></script>
+<script src="shared.js?v=20261209-160337"></script>
+<script src="backend.js?v=20261209-160337"></script>
+<script src="i18n.js?v=20261209-160337"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -117,6 +117,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .rb:hover { border-color: var(--accent); }
 .rb:disabled { opacity: .35; cursor: default; }
 .rb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rtools { display: contents; }
 .rtitle { min-width: 0; flex: 1; }
 .rtitle b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
 .rtitle small { display: block; color: var(--rmuted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -625,6 +626,7 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .search { margin-left: 0; width: 100%; } .search input { width: 100%; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 12px; }
   .rbar { flex-wrap: wrap; } .rsel { max-width: 100%; flex: 1 1 100%; order: 9; }
+  .rtools { display: flex; flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; order: 5; }
   .rprog { min-width: 0; flex: 1; }
   .live .page { padding-top: 20px; }
 }
@@ -760,8 +762,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-155114">
-<link rel="stylesheet" href="mobile.css?v=20261209-155114">
+<link rel="stylesheet" href="theme.css?v=20261209-160337">
+<link rel="stylesheet" href="mobile.css?v=20261209-160337">
 </head>
 <body>
 <header class="top">
@@ -820,6 +822,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     <button class="rb" id="rdBack" title="本棚へ（Esc）">← 本棚</button>
     <div class="rtitle"><b id="rdTitle"></b><small id="rdSub"></small></div>
     <select class="rsel" id="rdToc" title="目次"></select>
+    <div class="rtools">
     <div class="seg hidden" id="rdView" title="表示する言語"><button data-v="both" class="on">EN＋VI</button><button data-v="en">EN</button><button data-v="vi">VI</button></div>
     <button class="rb" id="rdSmaller" title="文字を小さく">A−</button>
     <button class="rb" id="rdBigger" title="文字を大きく">A＋</button>
@@ -828,6 +831,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     <span class="fontwrap"><button class="rb" id="rdFont" title="フォント">Aa</button><div class="fontpop hidden" id="fontPop"></div></span>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
     <button class="rb" id="rdMarks" title="しおりの一覧（M）">📑 <span class="cnt" id="rdMarkN">0</span></button>
+    </div>
   </div>
   <div class="bmwrap">
     <div id="rdBody"></div>
@@ -3619,8 +3623,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-155114"></script>
+<script src="emoji.js?v=20261209-160337"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-155114"></script>
+<script src="mobile.js?v=20261209-160337"></script>
 </body>
 </html>
