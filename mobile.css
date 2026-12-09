@@ -120,8 +120,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmbar:not(.libbar) .bmtop.on { order: 4; }
   .bmfind { order: 3; flex: 1 1 0; min-width: 96px; margin-left: 0; }
   .libbar .bmfind { order: -1; flex: 1 0 100%; }
-  .bmbar:not(.libbar) .bmfind input { padding-left: 10px; }
-  .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; }
+  html body .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; padding-left: 32px; }
   .bmfx { right: 2px; font-size: 16px; min-width: 36px; min-height: 36px; }
   .bmfl { right: 0; width: auto; max-height: 55vh; }
   .bmfi { padding: 8px; min-height: 48px; }

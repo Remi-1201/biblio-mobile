@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-161209';</script>
+<script>window.MB_VER = '20261209-162913';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-161209"></script>
-<script src="backend.js?v=20261209-161209"></script>
-<script src="i18n.js?v=20261209-161209"></script>
+<script src="shared.js?v=20261209-162913"></script>
+<script src="backend.js?v=20261209-162913"></script>
+<script src="i18n.js?v=20261209-162913"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -81,15 +81,15 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .bk { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; width: 124px; flex: none; position: relative; }
 .grid .bk { width: auto; }
 .cv { position: relative; aspect-ratio: 2 / 2.9; border-radius: 4px 12px 12px 4px; overflow: hidden; color: var(--ink, #fff); box-shadow: var(--shadow);
-  background: linear-gradient(150deg, var(--c1, #466A5A), var(--c2, #345244)); display: flex; align-items: flex-end; padding: 10px 10px 12px 15px; transition: transform .18s; }
+  background: linear-gradient(150deg, var(--c1, #5c7f61), var(--c2, #345244)); display: flex; align-items: flex-end; padding: 10px 10px 12px 15px; transition: transform .18s; }
 .cv::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: rgba(0,0,0,.25); z-index: 2; }
 .cv > img:not(.nemo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: var(--surface-2); }
 .cv .ph { position: relative; font-weight: 800; font-size: 12.5px; line-height: 1.3; text-shadow: var(--tsh, 0 1px 4px rgba(0,0,0,.35)); overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .bk:hover .cv { transform: translateY(-4px) rotate(-1deg); }
 .badge { position: absolute; top: 6px; right: 6px; z-index: 3; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; }
-.badge.epub { background: #A0C1B9; color: #1F3A2F; } .badge.pdf { background: #E6B0AA; color: #5A2420; }
-.badge.live { background: #FDCB6E; color: #3D2E08; animation: pulse 1.4s ease-in-out infinite; font-size: 11px; }
+.badge.epub { background: #8fae92; color: #1F3A2F; } .badge.pdf { background: #E6B0AA; color: #5A2420; }
+.badge.live { background: #e3c98b; color: #3D2E08; animation: pulse 1.4s ease-in-out infinite; font-size: 11px; }
 @keyframes pulse { 50% { opacity: .55; } }
 .pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0,0,0,.35); z-index: 3; }
 .pbar i { display: block; height: 100%; background: linear-gradient(90deg, #3ccf7f, #9be15d); }
@@ -256,7 +256,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .bmgrip { position: absolute; top: 0; bottom: 0; left: -7px; width: 14px; z-index: 9; cursor: col-resize; touch-action: none; display: none; }
 .bmgrip::after { content: ""; position: absolute; top: 50%; left: 4px; width: 6px; height: 56px; margin-top: -28px; border-radius: 99px;
   background: var(--rline); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); transition: background .15s, height .15s, margin .15s; }
-.bmgrip:hover::after, .bmgrip:focus-visible::after, .bmgrip.drag::after { background: var(--accent, #466A5A); height: 88px; margin-top: -44px; }
+.bmgrip:hover::after, .bmgrip:focus-visible::after, .bmgrip.drag::after { background: var(--accent, #5c7f61); height: 88px; margin-top: -44px; }
 .bmgrip:focus-visible { outline: none; }
 @media (min-width: 900px) { .bmgrip { display: block; } }
 body.bmdrag, body.bmdrag * { cursor: col-resize !important; user-select: none !important; }
@@ -575,10 +575,10 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .cf.on, .cfil.pan .cf.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cf small { font-weight: 400; opacity: .75; }
 /* 🗑️ 分類を削除: チップの右に離して置く別のボタン（1 回目 = 「削除する？」、2 回目 = 削除） */
-.cfdelb { flex: none; margin-left: 4px; border: 1px dashed color-mix(in srgb, var(--err, #C94A33) 55%, transparent); background: transparent; color: var(--err, #C94A33);
+.cfdelb { flex: none; margin-left: 4px; border: 1px dashed color-mix(in srgb, var(--err, #ae5f52) 55%, transparent); background: transparent; color: var(--err, #ae5f52);
   border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.cfdelb:hover { background: color-mix(in srgb, var(--err, #C94A33) 10%, transparent); }
-.cfdelb.sure { border-style: solid; border-color: var(--err, #C94A33); background: var(--err, #C94A33); color: #fff; }
+.cfdelb:hover { background: color-mix(in srgb, var(--err, #ae5f52) 10%, transparent); }
+.cfdelb.sure { border-style: solid; border-color: var(--err, #ae5f52); background: var(--err, #ae5f52); color: #fff; }
 .catpop .cfdelb { font-size: 14px; padding: 7px 12px; }
 .bmg-cats .cfdelb { font-size: 12.5px; padding: 4px 11px; }
 /* ✏️ 分類の名前・アイコンを変える（🗑️ と同じく チップの右に離して置く） */
@@ -710,7 +710,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 /* 🔖 ホームのしおりカード: 本のページのような見た目（白い紙・大きい “・英文は明朝・訳は淡い地の箱・下に細い進み具合）。ボタンの場所は そのまま */
 .bmc { border: 1px solid transparent; border-radius: 22px; padding: 16px 18px 12px; background: var(--surface);
   box-shadow: 0 1px 0 rgba(43, 50, 54, .06), 0 14px 30px -16px rgba(43, 50, 54, .26); }
-.bmc { --mint: #A0C1B9; --mint-ink: #2F4A3D; }   /* 目にやさしい 冷たい色（セージ）: 記号・ボタン・進み具合 */
+.bmc { --mint: #8fae92; --mint-ink: #2F4A3D; }   /* 目にやさしい 冷たい色（セージ）: 記号・ボタン・進み具合 */
 .bmc:hover { border-color: color-mix(in srgb, var(--mint) 50%, transparent); }
 .bmc .ccb:not(.none) { background: color-mix(in srgb, var(--mint) 15%, var(--surface)); color: color-mix(in srgb, var(--mint-ink) 80%, var(--text)); }
 .bmc .ccb { font-size: 12.5px; padding: 3px 11px; }
@@ -736,7 +736,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .rprog { font-size: 14px; } .rprog .bar { height: 7px; }
 .toast { font-size: 15px; }
 /* 📤 しおりの共有 */
-.cc.fr { background: color-mix(in srgb, #FDCB6E 38%, transparent); color: inherit; }
+.cc.fr { background: color-mix(in srgb, #e3c98b 38%, transparent); color: inherit; }
 .xbk.off { opacity: .55; cursor: not-allowed; }
 .xbk .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 17px; flex: none; }
 .xbk small.why { color: var(--muted); font-weight: 600; font-size: 11.5px; }
@@ -760,10 +760,10 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .inb .xb.ok { background: var(--accent); color: #fff; border-color: transparent; }
 .inb .xb.sure { color: var(--err); border-color: currentColor; }
 
-/* 🌿 北欧の色（サイドバーと チップ だけ）*/
-:root { --nd-bg: #efebe4; --nd-surface: #fcfbf8; --nd-line: #ddd6ca; --nd-ink: #3a3f47; --nd-mute: #7c8087; --nd-accent: #5c7f61; --nd-weak: #e4ebdf; --nd-on: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nd-bg: #24282c; --nd-surface: #2c3135; --nd-line: #3b4146; --nd-ink: #e6e3dc; --nd-mute: #9a9d9f; --nd-accent: #9db89a; --nd-weak: #2b3a2d; --nd-on: #1c1f22; } }
-:root[data-theme="dark"] { --nd-bg: #24282c; --nd-surface: #2c3135; --nd-line: #3b4146; --nd-ink: #e6e3dc; --nd-mute: #9a9d9f; --nd-accent: #9db89a; --nd-weak: #2b3a2d; --nd-on: #1c1f22; }
+/* 🌿 北欧: サイドバー・チップ用の色 = テーマの色の別名 */
+:root { --nd-bg: var(--surface-2); --nd-surface: var(--surface); --nd-line: var(--line); --nd-ink: var(--text); --nd-mute: var(--muted); --nd-accent: var(--accent); --nd-weak: var(--accent-weak); --nd-on: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nd-on: #1c1f22; } }
+:root[data-theme="dark"] { --nd-on: #1c1f22; }
 
 .ti { width: 1.2em; height: 1.2em; vertical-align: -.22em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .fchip, .cf, .fops button, .cfedb { background: var(--nd-surface); border-color: var(--nd-line); color: var(--nd-ink); }
@@ -774,20 +774,24 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .fops button, .cfedb { display: inline-grid; place-items: center; }
 .fops button .ti { width: 16px; height: 16px; } .cfedb .ti { width: 15px; height: 15px; }
 .fchip.mkc .ti { margin-right: 2px; }
+.bmfind::before { content: ""; position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); background: var(--muted); pointer-events: none; z-index: 1; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0' /%3E %3Cpath d='M21 21l-6 -6' /%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0' /%3E %3Cpath d='M21 21l-6 -6' /%3E%3C/svg%3E") center / contain no-repeat; }
+html body .bmfind input { padding-left: 32px; }
+:root[data-theme="dark"] .bmc { --mint-ink: #d5e6d8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bmc { --mint-ink: #d5e6d8; } }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-161209">
-<link rel="stylesheet" href="mobile.css?v=20261209-161209">
+<link rel="stylesheet" href="theme.css?v=20261209-162913">
+<link rel="stylesheet" href="mobile.css?v=20261209-162913">
 </head>
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-    <path d="M24 13 C18 9 10 9 4 11 v26 c6 -2 14 -2 20 2z" fill="#466A5A"/>
+    <path d="M24 13 C18 9 10 9 4 11 v26 c6 -2 14 -2 20 2z" fill="#5c7f61"/>
     <path d="M24 13 C30 9 38 9 44 11 v26 c-6 -2 -14 -2 -20 2z" fill="#E17055"/>
     <path d="M24 13 v26" stroke="#fff" stroke-width="1.6"/>
     <path d="M8 17 h11 M8 21 h11 M8 25 h9 M29 17 h11 M29 21 h11 M29 25 h9" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
-    <path d="M38 2 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#FDCB6E"/>
+    <path d="M38 2 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#e3c98b"/>
   </svg>
   <div class="ttl">
     <h1 translate="no">Biblio</h1>
@@ -931,7 +935,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('toasts').appendChild(t); setTimeout(() => t.remove(), 4000);
   }
   const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const PAL = [['#A0C1B9', '#86AAA0', '#1F3A2F'], ['#E6B0AA', '#D4938B', '#4F1F1A'], ['#466A5A', '#345244'], ['#E17055', '#CC5A40', '#2B1A14'], ['#FDCB6E', '#F0B547', '#3D2E08'], ['#636E72', '#4B5558']];
+  const PAL = [['#8fae92', '#86AAA0', '#1F3A2F'], ['#E6B0AA', '#D4938B', '#4F1F1A'], ['#5c7f61', '#345244'], ['#E17055', '#CC5A40', '#2B1A14'], ['#e3c98b', '#F0B547', '#3D2E08'], ['#636E72', '#4B5558']];
   const grad = (s) => { const c = PAL[hue(s) % PAL.length]; return `--c1:${c[0]};--c2:${c[1]}${c[2] ? `;--ink:${c[2]};--tsh:none` : ''}`; };   // 明るい表紙は 濃い文字・影なし
 
   const S = { lib: [], live: [], folder: LS('folder') || '', q: '', book: null, mode: null, idx: 0, liveData: null, fs: LS('fs') || 100, rt: LS('rt') || 'light', view: LS('view') || 'both' };
@@ -3639,8 +3643,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-161209"></script>
+<script src="emoji.js?v=20261209-162913"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-161209"></script>
+<script src="mobile.js?v=20261209-162913"></script>
 </body>
 </html>
