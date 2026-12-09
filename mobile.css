@@ -104,8 +104,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer;
     box-shadow: 6px 0 6px -2px var(--bg); transition: transform .15s; }
   .bmcur.cfopen .cfall { transform: rotate(180deg); box-shadow: none; }
-  .bmcur.cfopen .cfil { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
-  .bmcur.cfopen { align-items: flex-start; }
+  .bmcur.cfopen { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; }
+  .bmcur.cfopen .cfil { flex: 1 0 100%; flex-wrap: wrap; overflow: visible; row-gap: 6px; }   /* 本の名前の下に 全幅で 横並び → 折り返し */
   .libbar .bmtop { font-size: 0; min-width: 40px; padding: 6px 10px; }   /* ▲ だけ（フォルダに幅をゆずる） */
   .libbar .bmtop::before { content: "▲"; font-size: 14px; }
   .bmbar.stuck:has(.bmcur:not([hidden])) { box-shadow: none; }
