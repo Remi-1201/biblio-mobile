@@ -635,7 +635,6 @@ TB_I18N.load({
 "モデルを確認 · $1 = ¥": "models checked · $1 = ¥",
 "モデルを選ぶ": "Choose a model",
 "モデルを選ぶ{0}": "Choose a model{0}",
-"ユーザーが見つかりません": "User not found",
 "ユーティリティ・デバッグ": "Utilities and debugging",
 "ライト / ダーク": "Light / Dark",
 "ライブラリが見つかりません": "Library not found",
@@ -1606,5 +1605,17 @@ TB_I18N.load({
 "🗂️ 分類を作れませんでした": "🗂️ Could not create the category",
 "➕ 分類「{0}」を作り、しおり {1} 件を移しました": "➕ Created category “{0}” and moved {1} bookmarks into it",
 "⚠️ 名前が空のあいだは保存しません": "⚠️ Not saved while the name is empty",
-"✏️ 分類を変えました「{0}」→「{1}」": "✏️ Category changed “{0}” → “{1}”"
+"✏️ 分類を変えました「{0}」→「{1}」": "✏️ Category changed “{0}” → “{1}”",
+"✏️ 「{0}」→「{1}」に変えました": "✏️ Renamed “{0}” → “{1}”",
+"🗑️ フォルダ「{0}」と 中の本 {1} 冊を ごみ箱へ移します。全員の本棚から消えます（Google ドライブのごみ箱から戻せます）。よろしいですか？": "🗑️ Move the folder “{0}” and the {1} books in it to the trash? They disappear from everyone's shelf (you can restore them from the Google Drive trash).",
+"🗑️ フォルダ「{0}」を ごみ箱へ移します。よろしいですか？": "🗑️ Move the folder “{0}” to the trash?",
+"🗑️ フォルダ「{0}」を ごみ箱へ移しました": "🗑️ Moved the folder “{0}” to the trash",
+"フォルダの名前を変える（Google ドライブも）": "Rename this folder (also on Google Drive)",
+"フォルダを 中の本ごと ごみ箱へ（Google ドライブも）": "Move this folder and its books to the trash (also on Google Drive)",
+"名前を変える": "Rename",
+"フォルダの名前変更・削除は 持ち主（Rema）だけができます": "Only the owner (Rema) can rename or delete folders",
+"名前を変えられません（ファイルを開いていませんか？）: {0}": "Could not rename (is a file open?): {0}",
+"フォルダを削除できませんでした（ファイルを開いていませんか？）": "Could not delete the folder (is a file open?)",
+"持ち主（Rema）だけが変更できます": "Only the owner (Rema) can change this",
+"ユーザーが見つかりません": "User not found"
 });

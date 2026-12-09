@@ -296,6 +296,10 @@
   .tbset .tbdel button.del:disabled { opacity: .4; cursor: not-allowed; }
   .tbset .tbdel button { border: 1px solid var(--line, #dce2ec); background: var(--surface, #fff); color: inherit; border-radius: 10px; padding: 7px 14px; cursor: pointer; font-weight: 700; }
   .tbset .tbdel button.del { background: #e0453a; border-color: #e0453a; color: #fff; }
+  .tbset .tbacc { display: flex; flex-direction: column; gap: 6px; }
+  .tbset .tbacc button { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 12px; border: 2px solid var(--line, #dce2ec); background: var(--surface-2, #f0f3f9); color: inherit; cursor: pointer; font: inherit; text-align: left; }
+  .tbset .tbacc button b { flex: 1; font-size: 14px; } .tbset .tbacc button span { font-size: 16px; }
+  .tbset .tbacc button.on { border-color: var(--accent, #5b4ff0); background: var(--accent-weak, #eeecfe); }
   .tbset-btn .nm { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }`;
 
   function h(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -324,6 +328,8 @@
         </div></div>
       ${document.getElementById('themeBtn') ? `<div class="sec"><b>🌓 ${L('テーマ', 'Theme')}</b>
         <div class="langs"><button class="lang" data-theme><span class="f">☀️🌙</span>${L('明るい / 暗い を切り替え', 'Switch light / dark')}</button></div></div>` : ''}
+      ${u.owner ? `<div class="sec"><b>🧰 ${L('工房を使える人（対訳・三言語・PDF → EPUB・ランチャー）', 'Who can use the studios (Bilingual, Trilingual, PDF → EPUB, Launcher)')}</b>
+        <div class="tbacc">${(u.access || []).map((x) => `<button class="${x.studio ? 'on' : ''}" data-acc="${h(x.name)}">${avatar(x.name, 26)}<b>${h(x.name)}</b><span>${x.studio ? '✅' : '🚫'}</span></button>`).join('') || `<div class="st">${L('ほかのユーザーはいません', 'No other users')}</div>`}</div></div>` : ''}
       <div class="sec"><b>📚 ${L('共有ライブラリ（Ebook フォルダ）', 'Shared library (Ebook folder)')}</b>
         <div class="row"><input id="tbsLib" spellcheck="false" placeholder="${h(u.defaults.library_dir)}" value="${h(u.settings.library_dir)}">
           <button data-pick="tbsLib" title="${L('フォルダを選ぶ', 'Choose folder')}">📂</button></div>
@@ -360,7 +366,11 @@
     bg.addEventListener('click', async (ev) => {
       const t = ev.target.closest('button');
       if (!t) return;
-      if (t.hasAttribute('data-theme')) {
+      if (t.dataset.acc) {
+        const on = !t.classList.contains('on');
+        try { const d = await post('/api/access', { name: t.dataset.acc, studio: on }); user = d; t.classList.toggle('on', on); t.querySelector('span').textContent = on ? '✅' : '🚫'; }
+        catch (e) { alert('⚠️ ' + e.message); }
+      } else if (t.hasAttribute('data-theme')) {
         const tb = document.getElementById('themeBtn'); if (tb) tb.click();
       } else if (t.dataset.lang) {
         if (t.dataset.lang === lang && !first) return;
