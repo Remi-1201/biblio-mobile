@@ -7,14 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Biblio">
-<meta name="theme-color" content="#F1F1F6">
+<meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-152532';</script>
+<script>window.MB_VER = '20261209-155114';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-152532"></script>
-<script src="backend.js?v=20261209-152532"></script>
-<script src="i18n.js?v=20261209-152532"></script>
+<script src="shared.js?v=20261209-155114"></script>
+<script src="backend.js?v=20261209-155114"></script>
+<script src="i18n.js?v=20261209-155114"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -80,16 +80,16 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 22px 18px; }
 .bk { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; width: 124px; flex: none; position: relative; }
 .grid .bk { width: auto; }
-.cv { position: relative; aspect-ratio: 2 / 2.9; border-radius: 4px 12px 12px 4px; overflow: hidden; color: #fff; box-shadow: var(--shadow);
-  background: linear-gradient(150deg, var(--c1, #5b4ff0), var(--c2, #b03ff0)); display: flex; align-items: flex-end; padding: 10px 10px 12px 15px; transition: transform .18s; }
+.cv { position: relative; aspect-ratio: 2 / 2.9; border-radius: 4px 12px 12px 4px; overflow: hidden; color: var(--ink, #fff); box-shadow: var(--shadow);
+  background: linear-gradient(150deg, var(--c1, #466A5A), var(--c2, #345244)); display: flex; align-items: flex-end; padding: 10px 10px 12px 15px; transition: transform .18s; }
 .cv::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: rgba(0,0,0,.25); z-index: 2; }
 .cv > img:not(.nemo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: var(--surface-2); }
-.cv .ph { position: relative; font-weight: 800; font-size: 12.5px; line-height: 1.3; text-shadow: 0 1px 4px rgba(0,0,0,.35); overflow-wrap: anywhere;
+.cv .ph { position: relative; font-weight: 800; font-size: 12.5px; line-height: 1.3; text-shadow: var(--tsh, 0 1px 4px rgba(0,0,0,.35)); overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .bk:hover .cv { transform: translateY(-4px) rotate(-1deg); }
 .badge { position: absolute; top: 6px; right: 6px; z-index: 3; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; }
-.badge.epub { background: #1f9d6a; } .badge.pdf { background: #d9473b; }
-.badge.live { background: #f0a73a; animation: pulse 1.4s ease-in-out infinite; font-size: 11px; }
+.badge.epub { background: #A0C1B9; color: #1F3A2F; } .badge.pdf { background: #E6B0AA; color: #5A2420; }
+.badge.live { background: #FDCB6E; color: #3D2E08; animation: pulse 1.4s ease-in-out infinite; font-size: 11px; }
 @keyframes pulse { 50% { opacity: .55; } }
 .pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0,0,0,.35); z-index: 3; }
 .pbar i { display: block; height: 100%; background: linear-gradient(90deg, #3ccf7f, #9be15d); }
@@ -255,7 +255,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .bmgrip { position: absolute; top: 0; bottom: 0; left: -7px; width: 14px; z-index: 9; cursor: col-resize; touch-action: none; display: none; }
 .bmgrip::after { content: ""; position: absolute; top: 50%; left: 4px; width: 6px; height: 56px; margin-top: -28px; border-radius: 99px;
   background: var(--rline); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); transition: background .15s, height .15s, margin .15s; }
-.bmgrip:hover::after, .bmgrip:focus-visible::after, .bmgrip.drag::after { background: var(--accent, #555686); height: 88px; margin-top: -44px; }
+.bmgrip:hover::after, .bmgrip:focus-visible::after, .bmgrip.drag::after { background: var(--accent, #466A5A); height: 88px; margin-top: -44px; }
 .bmgrip:focus-visible { outline: none; }
 @media (min-width: 900px) { .bmgrip { display: block; } }
 body.bmdrag, body.bmdrag * { cursor: col-resize !important; user-select: none !important; }
@@ -650,7 +650,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .row { gap: 22px; padding: 4px 6px 14px; }
 .grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 30px 22px; }
 .bk { width: 156px; }
-.cv { box-shadow: 4px 4px 0 #2B2A3D; border-radius: 4px 10px 10px 4px; }
+.cv { box-shadow: 4px 4px 0 #2B3236; border-radius: 4px 10px 10px 4px; }
 .bk:hover .cv { transform: translateY(-3px); }
 .cv .ph { font-size: 14px; }
 .cap { padding-top: 10px; }
@@ -677,7 +677,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 /* 続きから読む（大きいカード） */
 .hero { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
   padding: 24px 28px; box-shadow: var(--shadow); margin-bottom: 20px; }
-.hero .cv { width: 150px; flex: none; cursor: pointer; box-shadow: 6px 6px 0 #2B2A3D; }
+.hero .cv { width: 150px; flex: none; cursor: pointer; box-shadow: 6px 6px 0 #2B3236; }
 .hero .hi { flex: 1 1 360px; min-width: 0; display: grid; gap: 12px; justify-items: start; }
 .hero .tag { display: inline-flex; gap: 6px; align-items: center; padding: 4px 12px; border-radius: 999px; background: var(--warm-weak); color: var(--warm-ink); font-weight: 700; font-size: 14px; }
 .hero h3 { margin: 0; font-size: 26px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -707,12 +707,12 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .bmc .shr { width: 32px; height: 32px; }   /* 📤 と 🗑️ は 8px あけて押し間違いを防ぐ（🗑️ は 6〜38px、📤 は 46〜78px） */
 /* 🔖 ホームのしおりカード: 本のページのような見た目（白い紙・大きい “・英文は明朝・訳は淡い地の箱・下に細い進み具合）。ボタンの場所は そのまま */
 .bmc { border: 1px solid transparent; border-radius: 22px; padding: 16px 18px 12px; background: var(--surface);
-  box-shadow: 0 1px 0 rgba(85, 86, 134, .06), 0 14px 30px -16px rgba(40, 40, 90, .28); }
-.bmc { --mint: #2FA593; --mint-ink: #17695B; }   /* 目にやさしい 冷たい色（ミント）: 記号・ボタン・進み具合 */
+  box-shadow: 0 1px 0 rgba(43, 50, 54, .06), 0 14px 30px -16px rgba(43, 50, 54, .26); }
+.bmc { --mint: #A0C1B9; --mint-ink: #2F4A3D; }   /* 目にやさしい 冷たい色（セージ）: 記号・ボタン・進み具合 */
 .bmc:hover { border-color: color-mix(in srgb, var(--mint) 50%, transparent); }
 .bmc .ccb:not(.none) { background: color-mix(in srgb, var(--mint) 15%, var(--surface)); color: color-mix(in srgb, var(--mint-ink) 80%, var(--text)); }
 .bmc .ccb { font-size: 12.5px; padding: 3px 11px; }
-.bmc .bmqm { display: block; height: 24px; margin-top: 6px; font-family: "Noto Serif", Georgia, serif; font-size: 58px; line-height: .8; color: var(--mint); opacity: .55; }
+.bmc .bmqm { display: block; height: 24px; margin-top: 6px; font-family: "Noto Serif", Georgia, serif; font-size: 58px; line-height: .8; color: var(--mint); opacity: .95; }
 .bmc q { font-size: 17px; line-height: 1.55; margin-top: 2px; color: var(--text); }
 .bmc .vi { font-size: 14.5px; line-height: 1.6; margin-top: 10px; padding: 0; border: solid color-mix(in srgb, var(--mint) 9%, var(--surface)); border-width: 9px 12px; border-radius: 14px; background: color-mix(in srgb, var(--mint) 9%, var(--surface));   /* 余白は枠で（padding だと 省略した次の行が のぞく） */
   color: color-mix(in srgb, var(--text) 80%, var(--muted)); }
@@ -734,7 +734,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .rprog { font-size: 14px; } .rprog .bar { height: 7px; }
 .toast { font-size: 15px; }
 /* 📤 しおりの共有 */
-.cc.fr { background: color-mix(in srgb, #BDC360 32%, transparent); color: inherit; }
+.cc.fr { background: color-mix(in srgb, #FDCB6E 38%, transparent); color: inherit; }
 .xbk.off { opacity: .55; cursor: not-allowed; }
 .xbk .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 17px; flex: none; }
 .xbk small.why { color: var(--muted); font-weight: 600; font-size: 11.5px; }
@@ -760,17 +760,17 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-152532">
-<link rel="stylesheet" href="mobile.css?v=20261209-152532">
+<link rel="stylesheet" href="theme.css?v=20261209-155114">
+<link rel="stylesheet" href="mobile.css?v=20261209-155114">
 </head>
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-    <path d="M24 13 C18 9 10 9 4 11 v26 c6 -2 14 -2 20 2z" fill="#555686"/>
-    <path d="M24 13 C30 9 38 9 44 11 v26 c-6 -2 -14 -2 -20 2z" fill="#DC5B43"/>
+    <path d="M24 13 C18 9 10 9 4 11 v26 c6 -2 14 -2 20 2z" fill="#466A5A"/>
+    <path d="M24 13 C30 9 38 9 44 11 v26 c-6 -2 -14 -2 -20 2z" fill="#E17055"/>
     <path d="M24 13 v26" stroke="#fff" stroke-width="1.6"/>
     <path d="M8 17 h11 M8 21 h11 M8 25 h9 M29 17 h11 M29 21 h11 M29 25 h9" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
-    <path d="M38 2 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#BDC360"/>
+    <path d="M38 2 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#FDCB6E"/>
   </svg>
   <div class="ttl">
     <h1 translate="no">Biblio</h1>
@@ -911,8 +911,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('toasts').appendChild(t); setTimeout(() => t.remove(), 4000);
   }
   const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const PAL = [['#555686', '#3E3F66'], ['#C94A33', '#9E3A27'], ['#6B7028', '#4F531C'], ['#6E6F9E', '#4B4C78'], ['#2B2A3D', '#45435E'], ['#B4482F', '#7E3322']];
-  const grad = (s) => { const c = PAL[hue(s) % PAL.length]; return `--c1:${c[0]};--c2:${c[1]}`; };
+  const PAL = [['#A0C1B9', '#86AAA0', '#1F3A2F'], ['#E6B0AA', '#D4938B', '#4F1F1A'], ['#466A5A', '#345244'], ['#E17055', '#CC5A40', '#2B1A14'], ['#FDCB6E', '#F0B547', '#3D2E08'], ['#636E72', '#4B5558']];
+  const grad = (s) => { const c = PAL[hue(s) % PAL.length]; return `--c1:${c[0]};--c2:${c[1]}${c[2] ? `;--ink:${c[2]};--tsh:none` : ''}`; };   // 明るい表紙は 濃い文字・影なし
 
   const S = { lib: [], live: [], folder: LS('folder') || '', q: '', book: null, mode: null, idx: 0, liveData: null, fs: LS('fs') || 100, rt: LS('rt') || 'light', view: LS('view') || 'both' };
 
@@ -3619,8 +3619,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-152532"></script>
+<script src="emoji.js?v=20261209-155114"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-152532"></script>
+<script src="mobile.js?v=20261209-155114"></script>
 </body>
 </html>

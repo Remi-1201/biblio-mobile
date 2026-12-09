@@ -711,7 +711,7 @@
       + '.ctx{margin:.2em 0;color:#555;font-size:.95em}.vi{color:#8a3b2e;margin:.1em 0 .5em}'
       + '.note{background:#fdf3e1;border-radius:6px;padding:.3em .8em;margin:.5em 0 0;font-family:sans-serif;font-size:.9em}'
       + '.note p{margin:.2em 0}.nl{color:#c97a06;font-weight:bold}.img{text-align:center}.img img{max-width:100%}'
-      + 'h2.grp{font-family:sans-serif;font-size:1.05em;color:#555686;border-bottom:2px solid #dedee8;padding-bottom:.25em;margin:1.8em 0 .9em}h2.grp small{color:#999;font-weight:normal;font-size:.8em}'
+      + 'h2.grp{font-family:sans-serif;font-size:1.05em;color:#466A5A;border-bottom:2px solid #dde3e5;padding-bottom:.25em;margin:1.8em 0 .9em}h2.grp small{color:#999;font-weight:normal;font-size:.8em}'
       + 'h2.bk{font-family:sans-serif;font-size:1em;color:#444;border-bottom:1px solid #ddd;padding-bottom:.2em;margin:1.6em 0 .8em}h2.bk small{color:#888;font-weight:normal}'
       + '.tp{text-align:center;margin-top:30%}.tp .big{font-size:3em;margin:0}.tp h1{font-size:1.6em}.tp p{color:#666}';
     const xhtml = (t, b) => '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'

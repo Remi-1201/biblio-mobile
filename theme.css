@@ -1,43 +1,44 @@
 /* TranslateBooks 共通テーマ — 全ページの <head> の最後で読み込む（各ページの :root を上書き）。
-   色: 寒色 = 枠・背景（#555686 系）、暖色 = ボタン（コーラル #C94A33 / ライム #BDC360）。
+   色: 深いグリーン #466A5A = 枠・選択、暖色 = ボタン（テラコッタ #B8472F / 黄 #FDCB6E）。
    文字: ラテン・ベトナム語 = Be Vietnam Pro、日本語 = BIZ UDPGothic（ユニバーサルデザイン）。オフライン時は Segoe UI / Yu Gothic UI。 */
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=BIZ+UDPGothic:wght@400;700&display=swap");
 
+/* 色（2026-12 Nordic × Botanical）: 構造・選択 = 深いグリーン #466A5A、暖色ボタン = テラコッタ、成功 = 黄色 #FDCB6E、薄いセージ / ダスティローズは 英語・ベトナム語の色分け・バッジ */
 :root {
-  --bg: #F9F9FC; --surface: #FFFFFF; --surface-2: #F1F1F7; --surface-3: #DEDEE8; --line: #DEDEE8; --border: #DEDEE8;
-  --text: #2B2A3D; --muted: #5E5B6E; --faint: #8A88A0;
-  --accent: #2B7F70; --accent-2: #4FA898; --accent-hover: #20665A; --accent-weak: #E3F2EF;
-  --warm: #C94A33; --warm-h: #B03E29; --warm-weak: #FBE3DC; --warm-ink: #A63A26;
-  --lime: #BDC360; --lime-h: #AEB44F; --lime-weak: #EEF0D2; --lime-ink: #4A4E1A;
-  --ok: #6B7028; --ok-weak: #EEF0D2; --warn: #B7791F; --warn-weak: #FFF3DD; --err: #B3261E; --err-weak: #FBE3DC;
+  --bg: #F6F8F8; --surface: #FFFFFF; --surface-2: #EEF2F2; --surface-3: #DDE3E5; --line: #DDE3E5; --border: #DDE3E5;
+  --text: #2B3236; --muted: #636E72; --faint: #8A969B;
+  --accent: #466A5A; --accent-2: #A0C1B9; --accent-hover: #345244; --accent-weak: #E4EEEB;
+  --warm: #B8472F; --warm-h: #9C3A25; --warm-weak: #F8E3E0; --warm-ink: #8E3524;
+  --lime: #FDCB6E; --lime-h: #F0B955; --lime-weak: #FFF1D2; --lime-ink: #5A430A;
+  --ok: #466A5A; --ok-weak: #E4EEEB; --warn: #B7791F; --warn-weak: #FFF3DD; --err: #B3261E; --err-weak: #FBE3DC;
   --danger: #B3261E; --danger-weak: #FBE3DC;
-  --en: #2B7F70; --en-weak: #E3F2EF; --vi: #C94A33; --vi-weak: #FBE3DC;
-  --shadow: 0 1px 2px rgba(43,42,61,.06), 0 6px 18px rgba(43,42,61,.07);
-  --shadow-lg: 0 20px 60px rgba(43,42,61,.25);
+  --en: #466A5A; --en-weak: #DCE9E5; --vi: #B8472F; --vi-weak: #F8E3E0;
+  --shadow: 0 1px 2px rgba(43,50,54,.06), 0 6px 18px rgba(43,50,54,.07);
+  --shadow-lg: 0 20px 60px rgba(43,50,54,.25);
   --sans: "Be Vietnam Pro", "BIZ UDPGothic", "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #16161F; --surface: #1F1F2E; --surface-2: #272739; --surface-3: #303045; --line: #34344A; --border: #34344A;
-    --text: #ECECF4; --muted: #A9A8C0; --faint: #75748C;
-    --accent: #7CCDBB; --accent-2: #9DE0D1; --accent-hover: #9DE0D1; --accent-weak: #1D3A35;
-    --warm-weak: #3F2620; --warm-ink: #F09A86; --lime-weak: #2E3118; --lime-ink: #D6DB8C;
-    --ok: #BDC360; --ok-weak: #2E3118; --err: #F0806B; --err-weak: #3F2620; --danger: #F0806B; --danger-weak: #3F2620;
-    --en: #7CCDBB; --en-weak: #1D3A35; --vi: #F0806B; --vi-weak: #3F2620;
+    --bg: #161B1A; --surface: #1F2625; --surface-2: #272F2E; --surface-3: #313A39; --line: #333D3C; --border: #333D3C;
+    --text: #ECF1F0; --muted: #A7B3B1; --faint: #75827F;
+    --accent: #A0C1B9; --accent-2: #BCD7D0; --accent-hover: #BCD7D0; --accent-weak: #25342F;
+    --warm-weak: #3F2620; --warm-ink: #F09A86; --lime-weak: #3A3118; --lime-ink: #FDCB6E;
+    --ok: #A0C1B9; --ok-weak: #25342F; --err: #F0806B; --err-weak: #3F2620; --danger: #F0806B; --danger-weak: #3F2620;
+    --en: #A0C1B9; --en-weak: #25342F; --vi: #F0806B; --vi-weak: #3F2620;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #16161F; --surface: #1F1F2E; --surface-2: #272739; --surface-3: #303045; --line: #34344A; --border: #34344A;
-  --text: #ECECF4; --muted: #A9A8C0; --faint: #75748C;
-  --accent: #7CCDBB; --accent-2: #9DE0D1; --accent-hover: #9DE0D1; --accent-weak: #1D3A35;
-  --warm-weak: #3F2620; --warm-ink: #F09A86; --lime-weak: #2E3118; --lime-ink: #D6DB8C;
-  --ok: #BDC360; --ok-weak: #2E3118; --err: #F0806B; --err-weak: #3F2620; --danger: #F0806B; --danger-weak: #3F2620;
-  --en: #7CCDBB; --en-weak: #1D3A35; --vi: #F0806B; --vi-weak: #3F2620;
+  --bg: #161B1A; --surface: #1F2625; --surface-2: #272F2E; --surface-3: #313A39; --line: #333D3C; --border: #333D3C;
+  --text: #ECF1F0; --muted: #A7B3B1; --faint: #75827F;
+  --accent: #A0C1B9; --accent-2: #BCD7D0; --accent-hover: #BCD7D0; --accent-weak: #25342F;
+  --warm-weak: #3F2620; --warm-ink: #F09A86; --lime-weak: #3A3118; --lime-ink: #FDCB6E;
+  --ok: #A0C1B9; --ok-weak: #25342F; --err: #F0806B; --err-weak: #3F2620; --danger: #F0806B; --danger-weak: #3F2620;
+  --en: #A0C1B9; --en-weak: #25342F; --vi: #F0806B; --vi-weak: #3F2620;
 }
 
-/* 選択中（チップ・セグメント）は寒色のまま。暗い色の上の白文字は濃い色で */
-:root[data-theme="dark"] .fchip.on, :root[data-theme="dark"] .seg button.on, :root[data-theme="dark"] .rb.on, :root[data-theme="dark"] .cf.on, :root[data-theme="dark"] .bmsort button.on { color: #16161F; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fchip.on, :root:not([data-theme="light"]) .seg button.on, :root:not([data-theme="light"]) .rb.on, :root:not([data-theme="light"]) .cf.on, :root:not([data-theme="light"]) .bmsort button.on { color: #16161F; } }
+/* 選択中（チップ・セグメント）は深いグリーンのまま。暗い色の上の白文字は濃い色で */
+:root[data-theme="dark"] .fchip.on, :root[data-theme="dark"] .seg button.on, :root[data-theme="dark"] .rb.on, :root[data-theme="dark"] .cf.on, :root[data-theme="dark"] .bmsort button.on { color: #161B1A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fchip.on, :root:not([data-theme="light"]) .seg button.on, :root:not([data-theme="light"]) .rb.on, :root:not([data-theme="light"]) .cf.on, :root:not([data-theme="light"]) .bmsort button.on { color: #161B1A; } }
 
 /* 主なボタン = コーラル（暖色） */
 html body .btn.go, html body .btn.primary, html body .btn.claude, html body .xgo, html body .tbset .ok, html body .tblog .go {
@@ -45,7 +46,7 @@ html body .btn.go, html body .btn.primary, html body .btn.claude, html body .xgo
 html body .btn.go:hover:not(:disabled), html body .btn.primary:hover:not(:disabled), html body .btn.claude:hover:not(:disabled),
 html body .xgo:hover, html body .tbset .ok:hover, html body .tblog .go:hover { background: var(--warm-h) !important; filter: none; }
 /* 成功ボタン = ライム（暗い文字） */
-html body .btn.ok { background: var(--lime) !important; border-color: var(--lime) !important; color: #2B2A3D !important; }
+html body .btn.ok { background: var(--lime) !important; border-color: var(--lime) !important; color: #2B3236 !important; }
 html body .btn.ok:hover { background: var(--lime-h) !important; filter: none; }
 
 /* グラデーションのバーは単色に */
