@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-112336';</script>
+<script>window.MB_VER = '20261209-114553';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-112336"></script>
-<script src="backend.js?v=20261209-112336"></script>
-<script src="i18n.js?v=20261209-112336"></script>
+<script src="shared.js?v=20261209-114553"></script>
+<script src="backend.js?v=20261209-114553"></script>
+<script src="i18n.js?v=20261209-114553"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -176,7 +176,20 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .rb .cnt { font-size: 11px; background: var(--rline); color: var(--rfg); border-radius: 99px; padding: 0 6px; }
 .rb.on .cnt { background: rgba(255,255,255,.3); color: #fff; }
 .barw { position: relative; flex: 1; min-width: 80px; display: flex; align-items: center; }
-.barw .bar { flex: 1; }
+.barw .bar { flex: 1; transition: height .12s; }
+/* 進み具合バーをドラッグ → 好きな所へ（つかみやすいよう 上下に見えない当たり判定を広げる） */
+.barw.scrub { cursor: pointer; touch-action: none; }
+.barw.scrub::before { content: ""; position: absolute; left: -6px; right: -6px; top: -12px; bottom: -12px; }
+.barw.scrub .knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; opacity: 0; transition: opacity .12s; }
+.barw.scrub:hover .knob, .barw.drag .knob { opacity: 1; }
+.barw.drag .bar { height: 9px; }
+.barw.drag .bar i { transition: none; }
+.barw .sctip { position: absolute; bottom: calc(100% + 14px); z-index: 41; transform: translateX(-50%); max-width: min(320px, 80vw); padding: 6px 12px; border-radius: 12px;
+  background: rgba(28,28,40,.9); color: #fff; font-size: 12.5px; line-height: 1.35; text-align: center; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.barw .sctip b { display: block; font-size: 14px; }
+.barw .sctip span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.barw .sctip[hidden] { display: none; }
 /* しおりの印は進み具合バーの「上」に。近いものは 1 つにまとめて数を出す（押すと一覧） */
 .tick { position: absolute; top: 50%; width: 10px; height: 13px; margin: -19px 0 0; transform: translateX(-50%); border: 0; padding: 0; cursor: pointer;
   background: var(--bmc, #f0a73a); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); transition: transform .12s; }
@@ -679,8 +692,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-112336">
-<link rel="stylesheet" href="mobile.css?v=20261209-112336">
+<link rel="stylesheet" href="theme.css?v=20261209-114553">
+<link rel="stylesheet" href="mobile.css?v=20261209-114553">
 </head>
 <body>
 <header class="top">
@@ -762,7 +775,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   </div>
   <div class="rbar bottom" id="rdFoot">
     <button class="rb" id="rdPrev" title="前の章（←）">◀ 前</button>
-    <div class="rprog"><span id="rdPos"></span><div class="barw"><div class="bar"><i id="rdBar" style="width:0"></i></div><div id="rdTicks"></div></div><span id="rdPct"></span></div>
+    <div class="rprog"><span id="rdPos"></span><div class="barw scrub" id="rdBarW" title="ドラッグで 好きな所へ"><div class="bar"><i id="rdBar" style="width:0"></i></div><i class="knob" id="rdKnob"></i><div class="sctip" id="rdScTip" hidden></div><div id="rdTicks"></div></div><span id="rdPct"></span></div>
     <button class="rb" id="rdNext" title="次の章（→）">次 ▶</button>
   </div>
 </div>
@@ -1246,9 +1259,56 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     else if (e.key === 'Escape') { if (!$('catModal').classList.contains('hidden')) $('catModal').classList.add('hidden'); else if (!$('expModal').classList.contains('hidden')) $('expModal').classList.add('hidden'); else if (!$('bmPanel').classList.contains('hidden')) openPanel(false); else closeReader(); }
   }
   document.addEventListener('keydown', keyNav);
+  /* ---- 進み具合バーをドラッグ → 指を離した所の章・位置へ（ドラッグ中は 章の名前と % を吹き出しに） ---- */
+  const SC = { on: false, pct: 0, id: null };
+  const scN = () => (S.mode === 'epub' && S.book && S.book.spine ? S.book.spine.length : S.mode === 'live' && S.liveData ? S.liveData.chapters.length : 0);
+  function scLabel(i) {   // i 番目の章の名前（目次のうち、その章までで最後のもの）
+    if (S.mode === 'live') { const c = S.liveData.chapters[i]; return c ? `${c.no}. ${c.title_vi || c.title || ''}` : ''; }
+    let lab = '';
+    for (const t of S.toc || []) { const j = S.book.spine.indexOf(t.href); if (j >= 0 && j <= i) lab = t.label || lab; }
+    return lab;
+  }
+  function scAt(e) {
+    const w = $('rdBarW'), r = w.getBoundingClientRect(), n = scN();
+    const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    SC.pct = pct;
+    const i = Math.min(n - 1, Math.floor(pct * n));
+    $('rdBar').style.width = (pct * 100).toFixed(1) + '%'; $('rdKnob').style.left = (pct * 100).toFixed(1) + '%';
+    $('rdPct').textContent = Math.round(pct * 100) + '%'; $('rdPos').textContent = `${i + 1} / ${n}`;
+    const tip = $('rdScTip'), lab = scLabel(i);
+    tip.innerHTML = `<b>${Math.round(pct * 100)}%</b>${lab ? `<span translate="no">${esc(lab)}</span>` : ''}`;
+    tip.hidden = false;
+    const half = Math.min(tip.offsetWidth / 2, r.width / 2 + 40);
+    tip.style.left = Math.max(half - 40, Math.min(r.width - half + 40, pct * r.width)) + 'px';
+  }
+  $('rdBarW').addEventListener('pointerdown', (e) => {
+    if (e.button || e.target.closest('.tick, #tickPop') || !scN()) return;
+    e.preventDefault(); closeTickPop();
+    SC.on = true; SC.id = e.pointerId; $('rdBarW').classList.add('drag');
+    try { $('rdBarW').setPointerCapture(e.pointerId); } catch { /* 古いブラウザ */ }
+    scAt(e);
+  });
+  $('rdBarW').addEventListener('pointermove', (e) => { if (SC.on && e.pointerId === SC.id) scAt(e); });
+  function scEnd(e, go) {
+    if (!SC.on || (e && e.pointerId !== SC.id)) return;
+    SC.on = false; $('rdBarW').classList.remove('drag'); $('rdScTip').hidden = true;
+    const n = scN();
+    if (!go || !n) { saveNow(); return; }   // やめた → 今の位置の表示に戻す
+    const x = Math.min(n - 1e-6, SC.pct * n), i = Math.floor(x), y = x - i;
+    if (i === S.idx) {   // 同じ章の中 → その割合の所までスクロール
+      const sc = S.mode === 'live' ? $('liveBox') : (frameDoc() || {}).scrollingElement;
+      if (sc) sc.scrollTop = y * (sc.scrollHeight - sc.clientHeight);
+      setProg(i, n, y); saveSoon(); return;
+    }
+    S.pendingAt = null; S.restoreY = y;
+    if (S.mode === 'live') goLive(i); else goEpub(i);
+  }
+  $('rdBarW').addEventListener('pointerup', (e) => scEnd(e, true));
+  $('rdBarW').addEventListener('pointercancel', (e) => scEnd(e, false));
   function setProg(i, n, y) {
     const pct = n ? Math.min(1, (i + (y || 0)) / n) : 0;
-    $('rdBar').style.width = (pct * 100).toFixed(1) + '%';
+    if (SC.on) return pct;   // ドラッグ中は 指の位置を出す
+    $('rdBar').style.width = (pct * 100).toFixed(1) + '%'; $('rdKnob').style.left = (pct * 100).toFixed(1) + '%';
     $('rdPct').textContent = Math.round(pct * 100) + '%';
     $('rdPos').textContent = `${i + 1} / ${n}`;
     $('rdPrev').disabled = i <= 0; $('rdNext').disabled = i >= n - 1;
@@ -3256,8 +3316,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-112336"></script>
+<script src="emoji.js?v=20261209-114553"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-112336"></script>
+<script src="mobile.js?v=20261209-114553"></script>
 </body>
 </html>
