@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-114553';</script>
+<script>window.MB_VER = '20261209-115856';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-114553"></script>
-<script src="backend.js?v=20261209-114553"></script>
-<script src="i18n.js?v=20261209-114553"></script>
+<script src="shared.js?v=20261209-115856"></script>
+<script src="backend.js?v=20261209-115856"></script>
+<script src="i18n.js?v=20261209-115856"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -692,8 +692,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-114553">
-<link rel="stylesheet" href="mobile.css?v=20261209-114553">
+<link rel="stylesheet" href="theme.css?v=20261209-115856">
+<link rel="stylesheet" href="mobile.css?v=20261209-115856">
 </head>
 <body>
 <header class="top">
@@ -1261,6 +1261,27 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   document.addEventListener('keydown', keyNav);
   /* ---- 進み具合バーをドラッグ → 指を離した所の章・位置へ（ドラッグ中は 章の名前と % を吹き出しに） ---- */
   const SC = { on: false, pct: 0, id: null };
+  /* 本全体の何 % か = 章の数ではなく 文章の量で割る（表紙・目次だけの小さい章で 2/4 = 50% にならない）
+     EPUB: 章のファイルの大きさ（sizes）、翻訳中の本: 章の段落の数。分からなければ 章 1 つ = 同じ重さ */
+  const PW = { src: null, w: [], cum: [0], tot: 1 };
+  function pw() {
+    const src = S.mode === 'live' ? S.liveData : S.mode === 'epub' ? S.book : null;
+    if (PW.src === src) return PW;
+    let w = [];
+    if (S.mode === 'live' && src) w = src.chapters.map((c) => Math.max(1, c.blocks || 0));
+    else if (src && src.spine) w = src.spine.map((_, i) => (src.sizes ? Math.max(1, src.sizes[i] || 0) : 1));
+    const cum = [0]; for (const x of w) cum.push(cum[cum.length - 1] + x);
+    return Object.assign(PW, { src, w, cum, tot: Math.max(1, cum[cum.length - 1]) });
+  }
+  function bookPct(i, y) { const p = pw(); if (!p.w.length) return 0; i = Math.max(0, Math.min(p.w.length - 1, i || 0)); return Math.min(1, (p.cum[i] + Math.max(0, Math.min(1, y || 0)) * p.w[i]) / p.tot); }
+  function pctPos(f) {   // 本全体の割合 → { i: 章, y: 章の中の割合 }
+    const p = pw(), n = p.w.length; if (!n) return { i: 0, y: 0 };
+    const t = Math.max(0, Math.min(1, f)) * p.tot; let i = 0;
+    while (i < n - 1 && p.cum[i + 1] <= t) i++;
+    return { i, y: Math.max(0, Math.min(1, (t - p.cum[i]) / p.w[i])) };
+  }
+  // しおりの位置（%）: 開いている本なら 章＋章の中の位置 から計算し直す（前に保存した % は章の数で割っていた）
+  const mPct = (m) => (m && S.book && m.k === bookKey() && m.i != null && S.mode !== 'pdf' ? bookPct(m.i, m.y) : (m.pct || 0));
   const scN = () => (S.mode === 'epub' && S.book && S.book.spine ? S.book.spine.length : S.mode === 'live' && S.liveData ? S.liveData.chapters.length : 0);
   function scLabel(i) {   // i 番目の章の名前（目次のうち、その章までで最後のもの）
     if (S.mode === 'live') { const c = S.liveData.chapters[i]; return c ? `${c.no}. ${c.title_vi || c.title || ''}` : ''; }
@@ -1272,7 +1293,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const w = $('rdBarW'), r = w.getBoundingClientRect(), n = scN();
     const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
     SC.pct = pct;
-    const i = Math.min(n - 1, Math.floor(pct * n));
+    const { i } = pctPos(pct);
     $('rdBar').style.width = (pct * 100).toFixed(1) + '%'; $('rdKnob').style.left = (pct * 100).toFixed(1) + '%';
     $('rdPct').textContent = Math.round(pct * 100) + '%'; $('rdPos').textContent = `${i + 1} / ${n}`;
     const tip = $('rdScTip'), lab = scLabel(i);
@@ -1294,10 +1315,10 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     SC.on = false; $('rdBarW').classList.remove('drag'); $('rdScTip').hidden = true;
     const n = scN();
     if (!go || !n) { saveNow(); return; }   // やめた → 今の位置の表示に戻す
-    const x = Math.min(n - 1e-6, SC.pct * n), i = Math.floor(x), y = x - i;
+    const { i, y } = pctPos(SC.pct);
     if (i === S.idx) {   // 同じ章の中 → その割合の所までスクロール
       const sc = S.mode === 'live' ? $('liveBox') : (frameDoc() || {}).scrollingElement;
-      if (sc) sc.scrollTop = y * (sc.scrollHeight - sc.clientHeight);
+      if (S.mode !== 'live' && sc) holdFrac(frameDoc(), sc, y); else if (sc) sc.scrollTop = y * (sc.scrollHeight - sc.clientHeight);
       setProg(i, n, y); saveSoon(); return;
     }
     S.pendingAt = null; S.restoreY = y;
@@ -1306,7 +1327,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   $('rdBarW').addEventListener('pointerup', (e) => scEnd(e, true));
   $('rdBarW').addEventListener('pointercancel', (e) => scEnd(e, false));
   function setProg(i, n, y) {
-    const pct = n ? Math.min(1, (i + (y || 0)) / n) : 0;
+    const pct = n ? bookPct(i, y) : 0;
     if (SC.on) return pct;   // ドラッグ中は 指の位置を出す
     $('rdBar').style.width = (pct * 100).toFixed(1) + '%'; $('rdKnob').style.left = (pct * 100).toFixed(1) + '%';
     $('rdPct').textContent = Math.round(pct * 100) + '%';
@@ -1623,8 +1644,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     $('rdMark').title = on ? 'このしおりを外す（B）' : 'ここにしおりを挟む（B）';
   }
   function curPct() {
-    if (S.mode === 'live') { const el = $('liveBox'); const y = el ? el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight) : 0; return [y, (S.idx + y) / S.liveData.chapters.length]; }
-    const y = frameY(); return [y, (S.idx + y) / S.book.spine.length];
+    if (S.mode === 'live') { const el = $('liveBox'); const y = el ? el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight) : 0; return [y, bookPct(S.idx, y)]; }
+    const y = frameY(); return [y, bookPct(S.idx, y)];
   }
   async function saveMark(item, quiet) {
     try {
@@ -1927,7 +1948,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     setTimeout(() => { try { ttsMarkBtns(); } catch { /* 読み上げの準備前 */ } }, 0);
     $('bmList').innerHTML = list.length ? list.map((m) => `<div class="bmi ${m.id === S.editing ? 'hl' : ''}" data-id="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
         <button class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
-          <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small>
+          <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round(mPct(m) * 100)}%`}</small>
           ${m.snip ? `<q>${esc(srcSnip(m))}</q>${m.page ? '' : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
           ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></button>
         ${m.id === S.editing ? `<div class="ed"><div class="cpick">🗂️ <button class="cf ${!S.editCat ? 'on' : ''}" data-pcat="">📂 なし</button>${bookCats().map((c) => `<button class="cf ${S.editCat === c.id ? 'on' : ''}" data-pcat="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}<input class="newcat" placeholder="＋ 新しい分類" maxlength="40"></div>
@@ -1988,7 +2009,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const W = box.parentElement.clientWidth;
     if (!list.length || !W) { box.innerHTML = ''; S.tickGroups = []; return; }
     const GAP = 28;   // 印の中心どうしがこれより近ければ 1 つにまとめる（数字の丸が重ならない間隔）
-    const pts = list.map((m) => ({ m, x: Math.max(0, Math.min(1, m.pct || 0)) * W })).sort((a, b) => a.x - b.x);
+    const pts = list.map((m) => ({ m, x: Math.max(0, Math.min(1, mPct(m))) * W })).sort((a, b) => a.x - b.x);
     const groups = [];
     for (const p of pts) {
       const g = groups[groups.length - 1];
@@ -2018,7 +2039,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     pop.className = 'tickpop'; pop.id = 'tickPop';
     pop.style.left = Math.max(-140, Math.min(W - 180, x - 160)) + 'px';
     pop.innerHTML = `<div class="tp-h">🔖 このあたりのしおり ${ms.length} 件</div>` + ms.map((m) => `<button data-bm="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
-        <i class="tp-r"></i><small translate="no">📍 ${esc(m.ch || '')}${m.pct != null ? ` ・ ${Math.round(m.pct * 100)}%` : ''}</small>
+        <i class="tp-r"></i><small translate="no">📍 ${esc(m.ch || '')}${m.pct != null ? ` ・ ${Math.round(mPct(m) * 100)}%` : ''}</small>
         <span class="tp-s" translate="no">${esc(srcSnip(m).slice(0, 140))}</span></button>`).join('');
     bw.appendChild(pop);
   }
@@ -3018,6 +3039,15 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     if (!en) { L.classList.remove('bmsz'); return; }
     L.style.setProperty('--bmq', en); L.style.setProperty('--bmv', vi); L.classList.add('bmsz');
   }
+  // 章の中の割合 y の所へ。字体の読み込み・画像で高さが変わっても 2 秒ほどは同じ割合に合わせ直す（読む人が動かしたらやめる）
+  function holdFrac(d, se, y) {
+    let h = 0, n = 0, stop = false; const g = (S.hfGen = (S.hfGen || 0) + 1);
+    const quit = () => { stop = true; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((t) => d.addEventListener(t, quit, { once: true, passive: true }));
+    const set = () => { h = se.scrollHeight; se.scrollTop = y * (h - se.clientHeight); };
+    const tick = () => { if (stop || ++n > 20 || frameDoc() !== d || S.hfGen !== g) return; if (se.scrollHeight !== h) set(); setTimeout(tick, 100); };
+    set(); setTimeout(tick, 100);
+  }
   function onFrame() {
     const d = frameDoc(); if (!d) return;
     // đồng bộ chương khi người đọc bấm liên kết bên trong sách
@@ -3027,7 +3057,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
     const se = d.scrollingElement;
     markRibbons();
     if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => scrollToMark(at), 80); }
-    else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => { se.scrollTop = y * (se.scrollHeight - se.clientHeight); }, 60); }
+    else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => holdFrac(d, se, y), 60); }
     else if (!S.pendingFrag && se) se.scrollTop = 0;
     S.pendingFrag = '';
     d.addEventListener('keydown', keyNav);
@@ -3316,8 +3346,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-114553"></script>
+<script src="emoji.js?v=20261209-115856"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-114553"></script>
+<script src="mobile.js?v=20261209-115856"></script>
 </body>
 </html>

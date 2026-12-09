@@ -147,8 +147,10 @@
         const nm = byTag(ncx, 'navMap')[0]; if (nm) walk(nm, 0);
       } catch { toc.length = 0; }
     }
-    return { title, authors, spine, toc, cover: cover ? cover.href : null };
+    return { title, authors, spine, toc, cover: cover ? cover.href : null, sizes: spineSizes(zip, spine) };
   }
+  // 章ごとの大きさ（展開後のバイト数）: 進み具合バーを「章の数」ではなく「文章の量」で割るため
+  const spineSizes = (zip, spine) => spine.map((h) => { const e = zip.entries.get(h); return e ? e.usize : 0; });
 
   /* ---------- 📚 本棚 ---------- */
   async function libItems() {
@@ -178,7 +180,10 @@
     let b = await MDB.get('books', id);
     if (!b) throw new Error('本が見つかりません（移動・削除された可能性があります）');
     if (isCloudOnly(b)) { await cloudFetch(b); b = await MDB.get('books', id); }
-    return { id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null };
+    if (!b.sizes && b.spine && b.spine.length) {   // 前に入れた本 → 1 回だけ測って覚える
+      try { const f = await MDB.get('files', id); if (f) { b.sizes = spineSizes(await ZipRead.open(f), b.spine); await MDB.put('books', b); } } catch { /* 測れなくても読める */ }
+    }
+    return { id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null, sizes: b.sizes || null };
   }
   /* EPUB を iPhone の中に入れる（file = File / Blob、fn = ファイル名、label = 本棚のフォルダ表示） */
   async function importEpub(file, fn, label) {
@@ -190,7 +195,7 @@
     if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover));
     const prev = await MDB.get('books', id);
     const rec = { id, fn, name: fn.replace(/\.epub$/i, ''), ext: 'epub', path: label + '/' + fn, folder: label, size: file.size, mtime: now(), local: true,
-      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, coverPath: info.cover, cover };
+      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover };
     if (prev && prev.cloud) Object.assign(rec, { cloud: prev.cloud, meta: true, folder: prev.folder, path: prev.path, mtime: prev.mtime });   // Drive の本 → 本棚の場所はそのまま
     await MDB.put('files', file, id);
     await MDB.put('books', rec);

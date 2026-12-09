@@ -336,7 +336,7 @@
         } catch (e) { if (netErr(e)) return; bad = true; }
         const b = await MDB.get('books', b0.id);
         if (!b || b.local || !b.cloud || b.cloud.id !== b0.cloud.id) return;
-        if (bad) b.meta = 'ng'; else Object.assign(b, { title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, coverPath: info.cover, cover, meta: true });
+        if (bad) b.meta = 'ng'; else Object.assign(b, { title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover, meta: true });
         await MDB.put('books', b);
         if (++n % 6 === 0 && self.MB_refresh) self.MB_refresh();
       };
