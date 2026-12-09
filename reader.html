@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F1F1F6">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-135814';</script>
+<script>window.MB_VER = '20261209-140053';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-135814"></script>
-<script src="backend.js?v=20261209-135814"></script>
-<script src="i18n.js?v=20261209-135814"></script>
+<script src="shared.js?v=20261209-140053"></script>
+<script src="backend.js?v=20261209-140053"></script>
+<script src="i18n.js?v=20261209-140053"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -321,7 +321,7 @@ body.bmdrag iframe { pointer-events: none; }
 .bmfx { position: absolute; right: 4px; display: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 7px; border-radius: 999px; cursor: pointer; }
 .bmfind.has .bmfx { display: block; }
 .bmfx:hover { background: var(--surface-2); color: var(--text); }
-.bmfl { position: absolute; z-index: 40; left: 0; top: calc(100% + 6px); width: max(100%, 340px); max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 24, 40, .18); }
+.bmfl { position: absolute; z-index: 40; right: 0;   /* 探す欄が右端にあるので 右を揃えて 左へ広げる */ top: calc(100% + 6px); width: max(100%, 340px); max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 24, 40, .18); }
 .bmfl[hidden] { display: none; }
 .bmfi { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; padding: 6px 8px; cursor: pointer; }
 .bmfi:hover, .bmfi.on { background: var(--surface-2); }
@@ -715,8 +715,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-135814">
-<link rel="stylesheet" href="mobile.css?v=20261209-135814">
+<link rel="stylesheet" href="theme.css?v=20261209-140053">
+<link rel="stylesheet" href="mobile.css?v=20261209-140053">
 </head>
 <body>
 <header class="top">
@@ -3468,8 +3468,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-135814"></script>
+<script src="emoji.js?v=20261209-140053"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-135814"></script>
+<script src="mobile.js?v=20261209-140053"></script>
 </body>
 </html>
