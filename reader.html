@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261210-113321';</script>
+<script>window.MB_VER = '20261210-113911';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261210-113321"></script>
-<script src="backend.js?v=20261210-113321"></script>
-<script src="i18n.js?v=20261210-113321"></script>
+<script src="shared.js?v=20261210-113911"></script>
+<script src="backend.js?v=20261210-113911"></script>
+<script src="i18n.js?v=20261210-113911"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -803,8 +803,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261210-113321">
-<link rel="stylesheet" href="mobile.css?v=20261210-113321">
+<link rel="stylesheet" href="theme.css?v=20261210-113911">
+<link rel="stylesheet" href="mobile.css?v=20261210-113911">
 </head>
 <body>
 <header class="top">
@@ -3387,7 +3387,13 @@ html body .bmfind input { padding-left: 32px; }
       body * { color: inherit; } a { color: ${c[2]} !important; }
       ${fnt.stack ? `body, body :not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.stack} !important; }` : ''}
       img, svg, video { max-width: 100% !important; height: auto; max-height: 92vh; object-fit: contain; }
-      ${rt === 'dark' ? 'img { opacity: .92; }' : ''}
+      ${rt === 'dark' ? `img { opacity: .92; }
+      /* 対訳ブックの EN / VI の色・引用の薄い背景は、本のCSSが上書きするので、夜テーマでは明るい色に直す */
+      .en, .en-title { color: #9cc4e8 !important; }
+      .vi, .vi-title { color: #e6e9ef !important; }
+      .section-break, .pair.caption, .pair.note { color: #9aa3b5 !important; }
+      .pair.quote { background: rgba(255,255,255,.06) !important; }
+      .pair:not(.quote):not(.caption):not(.subhead):not(.dateline) { border-left-color: #4b5568 !important; }` : ''}
       [data-rdbm] { position: relative; }
       [data-rdbm]::before { cursor: pointer; content: ""; position: absolute; left: -18px; top: .15em; width: 12px; height: 1.4em; background: var(--bmc, #f0a73a);
         clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
@@ -3741,8 +3747,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261210-113321"></script>
+<script src="emoji.js?v=20261210-113911"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261210-113321"></script>
+<script src="mobile.js?v=20261210-113911"></script>
 </body>
 </html>
