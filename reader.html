@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261210-093938';</script>
+<script>window.MB_VER = '20261210-094949';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261210-093938"></script>
-<script src="backend.js?v=20261210-093938"></script>
-<script src="i18n.js?v=20261210-093938"></script>
+<script src="shared.js?v=20261210-094949"></script>
+<script src="backend.js?v=20261210-094949"></script>
+<script src="i18n.js?v=20261210-094949"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -572,6 +572,8 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .bmsay { display: flex; margin-left: auto; }   /* 🔊 は右に寄せる（英文の終わりのそば・指の届く側） */
 .bmc .bmsay { border: 1px solid var(--line); color: var(--text); background: var(--surface); }   /* ホームのカード: ホームの色で（--rline は本の中だけ） */
 .bmc .bmsay:hover { border-color: var(--accent); color: var(--accent); }
+.nott .bmc q, .nott .bmc .vi, .nott .bmi q, .nott .bmi .vi { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; cursor: text; }   /* iPhone: 文を指で選んで「読み上げ」 */
+.nott .bmi div.go { cursor: default; }
 .bmsay.on, .bmc .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cf { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; font-family: inherit; }
 .cfil.pan .cf { border-color: var(--rline); background: transparent; color: var(--rfg); }
@@ -784,8 +786,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261210-093938">
-<link rel="stylesheet" href="mobile.css?v=20261210-093938">
+<link rel="stylesheet" href="theme.css?v=20261210-094949">
+<link rel="stylesheet" href="mobile.css?v=20261210-094949">
 </head>
 <body>
 <header class="top">
@@ -924,6 +926,10 @@ html body .bmfind input { padding-left: 32px; }
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  // iPhone / iPad: 🔊 読み上げは使わない（声が悪い）。しおりの文は指で選んで iPhone の「読み上げ」で聞く → カードは 📍 ボタンでだけ移動
+  const NOTTS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (NOTTS) document.documentElement.classList.add('nott');
+  const BMJ = (m, t) => `<span class="bmsay bmjump" role="button" tabindex="0" data-jump="${m.id}" title="${t}">📍 ページへ</span>`;
   const TI = {down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
   const esc = (s) => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rd_' + k)); localStorage.setItem('rd_' + k, JSON.stringify(v)); } catch { return null; } };
@@ -2153,10 +2159,10 @@ html body .bmfind input { padding-left: 32px; }
     else if (so === 'old') list.sort((a, b) => (a.t || 0) - (b.t || 0));
     setTimeout(() => { try { ttsMarkBtns(); } catch { /* 読み上げの準備前 */ } }, 0);
     $('bmList').innerHTML = list.length ? list.map((m) => `<div class="bmi ${m.id === S.editing ? 'hl' : ''}" data-id="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
-        <button class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
+        <${NOTTS && m.snip && !m.page ? 'div' : 'button'} class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
           <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round(mPct(m) * 100)}%`}</small>
-          ${m.snip ? `<q>${esc(srcSnip(m))}</q>${m.page ? '' : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
-          ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></button>
+          ${m.snip ? `<q>${esc(srcSnip(m))}</q>${m.page ? '' : NOTTS ? BMJ(m, 'このしおりの所へ移動') : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
+          ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></${NOTTS && m.snip && !m.page ? 'div' : 'button'}>
         ${m.id === S.editing ? `<div class="ed"><div class="cpick">🗂️ <button class="cf ${!S.editCat ? 'on' : ''}" data-pcat="">📂 なし</button>${bookCats().map((c) => `<button class="cf ${S.editCat === c.id ? 'on' : ''}" data-pcat="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}<input class="newcat" placeholder="＋ 新しい分類" maxlength="40"></div>
           <textarea id="bmNote" placeholder="📝 メモ（思ったこと・調べたい言葉など）">${esc(S.noteDraft ?? m.note ?? '')}</textarea>
           <div class="cols">${BM_COLORS.map((c) => `<span class="cdot ${c === (m.color || BM_COLORS[0]) ? 'on' : ''}" style="--c:${c}" data-col="${c}" title="色"></span>`).join('')}
@@ -2268,6 +2274,9 @@ html body .bmfind input { padding-left: 32px; }
   $('bmList').onclick = async (e) => {
     const sy = e.target.closest('[data-say]');   // 🔊 読む / ⏹ 停止（移動はしない）
     if (sy) { e.preventDefault(); e.stopPropagation(); ttsMark(sy.dataset.say); return; }
+    const jp = e.target.closest('[data-jump]');   // 📍 ページへ（iPhone: 文を押しても移動しない → 指で選んで「読み上げ」できる）
+    if (jp && !S.editing) { const m = S.bms.find((x) => x.id === jp.dataset.jump); if (m) { goMark(m); if (innerWidth < 760) openPanel(false); } return; }
+    if (NOTTS && e.target.closest('div.go')) return;
     const g = e.target.closest('.go'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), col = e.target.closest('[data-col]');
     if (g && !S.editing) { const m = S.bms.find((x) => x.id === g.dataset.bm); if (m) { goMark(m); if (innerWidth < 760) openPanel(false); } }
     else if (e.target.closest('[data-share]')) openShare(e.target.closest('[data-share]').dataset.share);
@@ -2366,7 +2375,7 @@ html body .bmfind input { padding-left: 32px; }
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
           <span class="t">${cardCat(m)}${frHtml(m)}
-            ${m.snip && !m.page ? `<span class="bmqm" aria-hidden="true">“</span><q translate="no">${esc(srcSnip(m))}</q><span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}
+            ${m.snip && !m.page ? `<span class="bmqm" aria-hidden="true">“</span><q translate="no">${esc(srcSnip(m))}</q>${NOTTS ? BMJ(m, 'この本を しおりの所で開く') : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}
             ${m.page ? '' : `<span class="bmpg"><i style="width:${Math.round((m.pct || 0) * 100)}%"></i></span>`}<small class="bmch" translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small></span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
@@ -2508,7 +2517,10 @@ html body .bmfind input { padding-left: 32px; }
     if (s1) { e.stopPropagation(); const m = S.bms.find((x) => x.id === s1.dataset.bmshr); if (m) openShare(m.id, m.k); return; }
     const sb = e.target.closest('[data-bmshare]');   // 📤 この本のしおりを送る
     if (sb) { e.stopPropagation(); openShare(null, sb.dataset.bmshare); return; }
+    const jp = e.target.closest('[data-jump]');   // 📍 ページへ（iPhone: 文のあるカードは このボタンでだけ開く）
+    if (jp) { e.stopPropagation(); const m = S.bms.find((x) => x.id === jp.dataset.jump); if (m) goMark(m); return; }
     const b = e.target.closest('[data-bmgo]');
+    if (b && NOTTS && b.querySelector('[data-jump]')) return;
     if (b) { const m = S.bms.find((x) => x.id === b.dataset.bmgo); if (m) goMark(m); return; }
     const h = e.target.closest('[data-bmbook]');
     if (h) { const m = S.bms.filter((x) => x.k === h.dataset.bmbook).sort((a, b) => (b.edited || b.t) - (a.edited || a.t))[0]; if (m) goMark(m); }
@@ -2712,7 +2724,7 @@ html body .bmfind input { padding-left: 32px; }
   $('bmFindList').addEventListener('mousedown', (e) => e.preventDefault());   // 押しても 入力欄から離れない
   $('bmFindList').onclick = (e) => { const b = e.target.closest('[data-findk]'); if (b) bmPick(b.dataset.findk); };
   $('bmFindX').onclick = () => { bmFindClose(); bmUnpin(); };
-  $('bmRow').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-bmgo], [data-say]')) { e.preventDefault(); e.target.click(); } };
+  $('bmRow').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-bmgo], [data-say], [data-jump]')) { e.preventDefault(); e.target.click(); } };
   S.rowCat = {};
   $('bmRow').addEventListener('click', (e) => {   // 段の先頭の分類チップ → その本の段だけ絞り込む
     const c = e.target.closest('.bmg-cats [data-cf]'); if (!c) return;
@@ -3230,8 +3242,10 @@ html body .bmfind input { padding-left: 32px; }
     const regs = new Set(L.map(voiceReg)), short = (v) => voiceShort(v) + (voiceQ(v) ? ' ' + voiceQ(v) : '') + (regs.size > 1 && voiceReg(v) ? ` · ${voiceReg(v)}` : '');   // Samantha · US / Daniel · UK、✨ = 拡張・プレミアム
     b.classList.toggle('on', TTS.speaking);
     const sb = !TTS.speaking && S.mode !== 'pdf' ? selBlock() : null, marked = sb && markHere(sb);
-    b.innerHTML = (sb ? (marked ? `<button data-t="bm" class="bm" title="この段落のしおりを外す">🔖 外す</button>`
-        : `<button data-t="bm" class="bm" title="選んだ段落にしおりを挟む">🔖 しおり</button>`) : '')
+    const bm = sb ? (marked ? `<button data-t="bm" class="bm" title="この段落のしおりを外す">🔖 外す</button>`
+        : `<button data-t="bm" class="bm" title="選んだ段落にしおりを挟む">🔖 しおり</button>`) : '';
+    if (NOTTS) { b.innerHTML = bm; if (!bm) b.hidden = true; return; }   // iPhone: 🔊 はなし（🔖 だけ）
+    b.innerHTML = bm
       + (TTS.speaking
       ? `<button data-t="stop" title="読み上げを止める">⏹ 停止</button><button data-t="pause" title="${TTS.paused ? '再開' : '一時停止'}">${TTS.paused ? '▶' : '⏸'}</button>`
       : `<button data-t="read" class="main" title="選んだ文章を読み上げる">🔊 読む</button>`)
@@ -3274,7 +3288,8 @@ html body .bmfind input { padding-left: 32px; }
       const r = sel.getRangeAt(0).getBoundingClientRect();
       const off = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
       TTS.text = t; TTS.lang = ttsLang(t);
-      const b = ttsBar(); ttsRender(); b.hidden = false;
+      const b = ttsBar(); ttsRender(); b.hidden = !b.innerHTML;
+      if (b.hidden) return;
       if (TTS.speaking) return;             // 読んでいる間は下に固定
       const w = b.offsetWidth, h = b.offsetHeight;
       const x = Math.max(8, Math.min(innerWidth - w - 8, off.left + r.left + r.width / 2 - w / 2));
@@ -3658,8 +3673,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261210-093938"></script>
+<script src="emoji.js?v=20261210-094949"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261210-093938"></script>
+<script src="mobile.js?v=20261210-094949"></script>
 </body>
 </html>

@@ -1636,5 +1636,8 @@ TB_I18N.load({
 "全文を見せる": "Show full text",
 "短く（もう一度）": "Show short (press again)",
 "カードを 並べる列の数（最大 4）": "Number of columns for the cards (max 4)",
-"自動": "Auto"
+"自動": "Auto",
+"📍 ページへ": "📍 Go to page",
+"このしおりの所へ移動": "Go to this bookmark",
+"この本を しおりの所で開く": "Open the book at this bookmark"
 });
