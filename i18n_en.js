@@ -1636,5 +1636,9 @@ TB_I18N.load({
 "全文を見せる": "Show full text",
 "短く（もう一度）": "Show short (press again)",
 "カードを 並べる列の数（最大 4）": "Number of columns for the cards (max 4)",
+"選ぶ": "Select",
+"文を選ぶ → iPhone の「読み上げ」で Siri の声で聞ける（もう一度押すと ベトナム語）": "Select the sentence → tap “Speak” in the iPhone menu to hear the Siri voice (press again for Vietnamese)",
+"🇻🇳 ベトナム語の文を選びました → 出てきたメニューの「読み上げ」": "🇻🇳 Vietnamese sentence selected → tap “Speak” in the menu",
+"🇬🇧 英語の文を選びました → 出てきたメニューの「読み上げ」（もう一度 選ぶ → ベトナム語）": "🇬🇧 English sentence selected → tap “Speak” in the menu (Select again → Vietnamese)",
 "自動": "Auto"
 });

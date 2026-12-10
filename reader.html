@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261209-174050';</script>
+<script>window.MB_VER = '20261210-092533';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261209-174050"></script>
-<script src="backend.js?v=20261209-174050"></script>
-<script src="i18n.js?v=20261209-174050"></script>
+<script src="shared.js?v=20261210-092533"></script>
+<script src="backend.js?v=20261210-092533"></script>
+<script src="i18n.js?v=20261210-092533"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -572,6 +572,11 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .bmsay { display: flex; margin-left: auto; }   /* 🔊 は右に寄せる（英文の終わりのそば・指の届く側） */
 .bmc .bmsay { border: 1px solid var(--line); color: var(--text); background: var(--surface); }   /* ホームのカード: ホームの色で（--rline は本の中だけ） */
 .bmc .bmsay:hover { border-color: var(--accent); color: var(--accent); }
+.bmsayw { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.bmsayw .bmsay { margin-left: 0; }
+.bmsel { display: inline-flex; align-items: center; gap: 4px; margin: 5px 0 2px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; }
+.selq q, .selq .vi { -webkit-line-clamp: unset !important; display: block !important; overflow: visible !important; white-space: pre-line; }
+.selq q, .selq .vi, .bmc q, .bmc .vi, .bmi q, .bmi .vi { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 .bmsay.on, .bmc .bmsay.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .cf { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; font-family: inherit; }
 .cfil.pan .cf { border-color: var(--rline); background: transparent; color: var(--rfg); }
@@ -784,8 +789,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261209-174050">
-<link rel="stylesheet" href="mobile.css?v=20261209-174050">
+<link rel="stylesheet" href="theme.css?v=20261210-092533">
+<link rel="stylesheet" href="mobile.css?v=20261210-092533">
 </head>
 <body>
 <header class="top">
@@ -924,7 +929,8 @@ html body .bmfind input { padding-left: 32px; }
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TI = {down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
+  const IOSD = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPhone / iPad
+  const TI = {cursor: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"/><path d="M9 4a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3"/><path d="M15 4a3 3 0 0 0 -3 3v10a3 3 0 0 0 3 3"/></svg>', down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
   const esc = (s) => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rd_' + k)); localStorage.setItem('rd_' + k, JSON.stringify(v)); } catch { return null; } };
   async function api(path, body) {
@@ -2155,7 +2161,7 @@ html body .bmfind input { padding-left: 32px; }
     $('bmList').innerHTML = list.length ? list.map((m) => `<div class="bmi ${m.id === S.editing ? 'hl' : ''}" data-id="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
         <button class="go" data-bm="${m.id}" title="ここへ移動"><span class="rib"></span><span class="t">
           <small>${ccHtml(m)}${frHtml(m)}📍 ${m.page ? `${m.page} ページ` : `${esc(m.ch || '')} ・ ${Math.round(mPct(m) * 100)}%`}</small>
-          ${m.snip ? `<q>${esc(srcSnip(m))}</q>${m.page ? '' : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
+          ${m.snip ? `<q>${esc(srcSnip(m))}</q>${m.page ? '' : `<span class="bmsayw">${IOSD ? `<span class="bmsel" role="button" tabindex="0" data-selq="${m.id}" title="文を選ぶ → iPhone の「読み上げ」で Siri の声で聞ける（もう一度押すと ベトナム語）">${TI.cursor} 選ぶ</span>` : ''}<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span></span>`}` : ''}${m.vi ? `<div class="vi">${esc(m.vi)}</div>` : ''}
           ${m.note && m.id !== S.editing ? `<div class="note">📝 ${esc(m.note)}</div>` : ''}</span></button>
         ${m.id === S.editing ? `<div class="ed"><div class="cpick">🗂️ <button class="cf ${!S.editCat ? 'on' : ''}" data-pcat="">📂 なし</button>${bookCats().map((c) => `<button class="cf ${S.editCat === c.id ? 'on' : ''}" data-pcat="${c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}<input class="newcat" placeholder="＋ 新しい分類" maxlength="40"></div>
           <textarea id="bmNote" placeholder="📝 メモ（思ったこと・調べたい言葉など）">${esc(S.noteDraft ?? m.note ?? '')}</textarea>
@@ -2266,6 +2272,8 @@ html body .bmfind input { padding-left: 32px; }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('tickPop')) { e.stopImmediatePropagation(); closeTickPop(); S.tickPopFor = null; } }, true);
   new ResizeObserver(() => renderTicks()).observe($('rdTicks').parentElement);
   $('bmList').onclick = async (e) => {
+    const sq = e.target.closest('[data-selq]');   // 選ぶ: しおりの文を選ぶ（iPhone の「読み上げ」= Siri の声で聞くため）
+    if (sq) { e.preventDefault(); e.stopPropagation(); selQuote(sq); return; }
     const sy = e.target.closest('[data-say]');   // 🔊 読む / ⏹ 停止（移動はしない）
     if (sy) { e.preventDefault(); e.stopPropagation(); ttsMark(sy.dataset.say); return; }
     const g = e.target.closest('.go'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), col = e.target.closest('[data-col]');
@@ -2366,7 +2374,7 @@ html body .bmfind input { padding-left: 32px; }
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
           <span class="t">${cardCat(m)}${frHtml(m)}
-            ${m.snip && !m.page ? `<span class="bmqm" aria-hidden="true">“</span><q translate="no">${esc(srcSnip(m))}</q><span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}
+            ${m.snip && !m.page ? `<span class="bmqm" aria-hidden="true">“</span><q translate="no">${esc(srcSnip(m))}</q><span class="bmsayw">${IOSD ? `<span class="bmsel" role="button" tabindex="0" data-selq="${m.id}" title="文を選ぶ → iPhone の「読み上げ」で Siri の声で聞ける（もう一度押すと ベトナム語）">${TI.cursor} 選ぶ</span>` : ''}<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span></span>` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}
             ${m.page ? '' : `<span class="bmpg"><i style="width:${Math.round((m.pct || 0) * 100)}%"></i></span>`}<small class="bmch" translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small></span>
           <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
@@ -2487,6 +2495,8 @@ html body .bmfind input { padding-left: 32px; }
     $('toasts').appendChild(t); setTimeout(() => t.remove(), 7000);
   }
   $('bmRow').onclick = (e) => {
+    const sq = e.target.closest('[data-selq]');   // 選ぶ: しおりの文を選ぶ（iPhone の「読み上げ」= Siri の声で聞くため）
+    if (sq) { e.preventDefault(); e.stopPropagation(); selQuote(sq); return; }
     const sy = e.target.closest('[data-say]');   // 🔊 読む / ⏹ 停止（本は開かない）
     if (sy) { e.preventDefault(); e.stopPropagation(); ttsMark(sy.dataset.say); return; }
     const bc = e.target.closest('[data-bmcat]');   // 🗂️ 分類のチップ → 分類を変える（本は開かない）
@@ -3208,6 +3218,19 @@ html body .bmfind input { padding-left: 32px; }
     addEventListener('pagehide', away);
   }
   // 🔊 しおりの文を読む（しおり一覧の「🔊 読む」）。読んでいる間は ⏹ 停止 になる。下の黒いバーで ⏸・速さ・声
+  // 選ぶ: 1 回目 = 英語の文、2 回目 = ベトナム語の文 を選ぶ。選んでいる間は 文を全部見せる（3 行で切らない）
+  function selQuote(btn) {
+    const card = btn.closest('.bmc, .bmi'); if (!card) return;
+    const q = card.querySelector('q'), vi = card.querySelector('.vi'), sel = getSelection();
+    const cur = sel && sel.rangeCount ? sel.toString().trim() : '';
+    const el = q && vi && cur && cur === q.textContent.trim() ? vi : q || vi; if (!el) return;
+    document.querySelectorAll('.selq').forEach((x) => x.classList.remove('selq'));
+    card.classList.add('selq');
+    const r = document.createRange(); r.selectNodeContents(el);
+    sel.removeAllRanges(); sel.addRange(r);
+    toast(el === vi ? '🇻🇳 ベトナム語の文を選びました → 出てきたメニューの「読み上げ」' : '🇬🇧 英語の文を選びました → 出てきたメニューの「読み上げ」（もう一度 選ぶ → ベトナム語）');
+  }
+  document.addEventListener('selectionchange', () => { const s = getSelection(); if (!s || s.isCollapsed) document.querySelectorAll('.selq').forEach((x) => x.classList.remove('selq')); });
   function ttsMark(id) {
     if (!synth) return toast('🔊 このブラウザは読み上げができません', 'err');
     if (TTS.speaking && TTS.src === id) { ttsStop(); ttsHide(); return; }
@@ -3658,8 +3681,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261209-174050"></script>
+<script src="emoji.js?v=20261210-092533"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261209-174050"></script>
+<script src="mobile.js?v=20261210-092533"></script>
 </body>
 </html>
