@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261210-095637';</script>
+<script>window.MB_VER = '20261210-100913';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261210-095637"></script>
-<script src="backend.js?v=20261210-095637"></script>
-<script src="i18n.js?v=20261210-095637"></script>
+<script src="shared.js?v=20261210-100913"></script>
+<script src="backend.js?v=20261210-100913"></script>
+<script src="i18n.js?v=20261210-100913"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -233,7 +233,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
   .vspill { position: absolute; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 99px; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums;
     background: color-mix(in srgb, var(--rbar) 88%, transparent); color: var(--rmuted); border: 1px solid var(--rline); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     opacity: 0; transition: opacity .3s; }
-  .vstop { top: 8px; } .vsbot { bottom: 8px; }
+  .vstop, .vsbot { display: none; }   /* 数字は 下のバーの両側へ（本文に重ならない） */
   .vswrap.on .vstop.on, .vswrap.on .vsbot { opacity: 1; }
   .bmwrap:has(#chGo.show) .vsbot, .bmwrap:has(#swHint.show) .vsbot { opacity: 0 !important; }
   .vsbar { position: absolute; right: 0; top: 22%; height: 50%; width: 36px; touch-action: none; opacity: 0; transition: opacity .3s; }
@@ -786,8 +786,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261210-095637">
-<link rel="stylesheet" href="mobile.css?v=20261210-095637">
+<link rel="stylesheet" href="theme.css?v=20261210-100913">
+<link rel="stylesheet" href="mobile.css?v=20261210-100913">
 </head>
 <body>
 <header class="top">
@@ -1499,7 +1499,7 @@ html body .bmfind input { padding-left: 32px; }
     if (!info) return;
     if (VS.drag) {
       const at = vsPageAt(f, info);
-      $('vsBot').textContent = `${at.page} / ${info.total}`;
+      $('vsBot').textContent = `${at.page} / ${info.total}`; $('rdPos').textContent = `${at.page} / ${info.total}`;
       const tip = $('vsTip'); tip.hidden = false;
       tip.innerHTML = `<b translate="no">${esc(scLabel(at.i) || chName(at.i))}</b><span>${at.page} ページ目</span>`;
       tip.style.top = (f * 100).toFixed(2) + '%';
@@ -1544,8 +1544,18 @@ html body .bmfind input { padding-left: 32px; }
     $('rdBar').style.width = (pct * 100).toFixed(1) + '%'; $('rdKnob').style.left = (pct * 100).toFixed(1) + '%';
     $('rdPct').textContent = Math.round(pct * 100) + '%';
     $('rdPos').textContent = `${i + 1} / ${n}`;
+    vsFoot();
     $('rdPrev').disabled = i <= 0; $('rdNext').disabled = i >= n - 1;
     return pct;
+  }
+  // 📱 指の端末: 下のバーの両側の数字 = 「いま何ページ / 全部で何ページ」と「章は あと何ページ」（浮かぶ丸いラベルは出さない）
+  function vsFoot() {
+    if (!vsTouch.matches || S.mode === 'pdf' || SC.on) return;
+    try {
+      const info = vsInfo(); if (!info) return;
+      $('rdPos').textContent = `${info.page} / ${info.total}`;
+      $('rdPct').textContent = info.left ? `残り ${info.left}` : '最後';
+    } catch { /* 準備前 */ }
   }
   let saveT = null;
   function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveNow, 600); }
@@ -3673,8 +3683,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261210-095637"></script>
+<script src="emoji.js?v=20261210-100913"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261210-095637"></script>
+<script src="mobile.js?v=20261210-100913"></script>
 </body>
 </html>
