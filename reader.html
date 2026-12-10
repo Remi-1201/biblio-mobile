@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261210-100913';</script>
+<script>window.MB_VER = '20261210-101930';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261210-100913"></script>
-<script src="backend.js?v=20261210-100913"></script>
-<script src="i18n.js?v=20261210-100913"></script>
+<script src="shared.js?v=20261210-101930"></script>
+<script src="backend.js?v=20261210-101930"></script>
+<script src="i18n.js?v=20261210-101930"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -225,17 +225,11 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .chgo.swhint { top: 42%; bottom: auto; font-size: 15px; transition: opacity .18s; }
 .chgo.swhint .tx { flex-direction: column; align-items: flex-start; gap: 1px; }
 .chgo.swhint small { max-width: 100%; }
-/* 📱 右端の縦バー（指の端末だけ。スクロール中だけ出る）＋ 上「章は残り N ページです」・下「何ページ / 全部」 */
+/* 📱 右端の縦バー（指の端末だけ。スクロール中だけ出る）= この章の中の位置。なぞると その場でページ送り。数字は 下のバーの両側 */
 .vswrap { display: none; }
 @media (hover: none) and (pointer: coarse) {
   .vswrap { display: block; position: absolute; inset: 0; z-index: 7; pointer-events: none; }
   .bmwrap:has(> .bmp:not(.hidden)) > .vswrap { display: none; }
-  .vspill { position: absolute; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 99px; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums;
-    background: color-mix(in srgb, var(--rbar) 88%, transparent); color: var(--rmuted); border: 1px solid var(--rline); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    opacity: 0; transition: opacity .3s; }
-  .vstop, .vsbot { display: none; }   /* 数字は 下のバーの両側へ（本文に重ならない） */
-  .vswrap.on .vstop.on, .vswrap.on .vsbot { opacity: 1; }
-  .bmwrap:has(#chGo.show) .vsbot, .bmwrap:has(#swHint.show) .vsbot { opacity: 0 !important; }
   .vsbar { position: absolute; right: 0; top: 22%; height: 50%; width: 36px; touch-action: none; opacity: 0; transition: opacity .3s; }
   .vswrap.on .vsbar { opacity: 1; pointer-events: auto; }
   .vstrack { position: absolute; right: 6px; top: 0; bottom: 0; width: 7px; border-radius: 99px; background: var(--rline); overflow: hidden; transition: width .15s, right .15s; }
@@ -786,8 +780,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261210-100913">
-<link rel="stylesheet" href="mobile.css?v=20261210-100913">
+<link rel="stylesheet" href="theme.css?v=20261210-101930">
+<link rel="stylesheet" href="mobile.css?v=20261210-101930">
 </head>
 <body>
 <header class="top">
@@ -859,7 +853,7 @@ html body .bmfind input { padding-left: 32px; }
   </div>
   <div class="bmwrap">
     <div id="rdBody"></div>
-    <div class="vswrap" id="vsWrap" aria-hidden="true"><div class="vspill vstop" id="vsTop"></div><div class="vsbar" id="vsBar"><div class="vstrack"><i id="vsFill"></i></div><div class="vstip" id="vsTip" hidden></div></div><div class="vspill vsbot" id="vsBot"></div></div>
+    <div class="vswrap" id="vsWrap" aria-hidden="true"><div class="vsbar" id="vsBar"><div class="vstrack"><i id="vsFill"></i></div><div class="vstip" id="vsTip" hidden></div></div></div>
     <aside class="bmp hidden" id="bmPanel">
       <div class="bmgrip" id="bmGrip" role="separator" aria-orientation="vertical" tabindex="0" title="ドラッグで幅を変える（ダブルクリックで元に戻す）"></div>
       <div class="bmp-h"><span style="font-size:20px">🔖</span><b>しおり</b><button class="rb" id="bmAdd" title="いま読んでいる所に挟む（B）">＋ ここに挟む</button><button class="ib" id="bmFullP" title="しおりの文を 全部見せる（もう一度押すと 短く）"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></svg></button><button class="ib" id="bmShare" title="この本のしおりをほかの人に送る">📤</button><button class="ib" id="bmExp" title="この本のしおりを EPUB に書き出す">📗</button><button class="ib" id="bmTools" title="分類と並べ替えの 2 行を 隠す / 見せる"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg></button><button class="ib" id="bmClose" title="閉じる">✕</button></div>
@@ -1486,40 +1480,34 @@ html body .bmfind input { padding-left: 32px; }
     let total = start; for (let i = S.idx; i < p.w.length; i++) total += est(i);
     const inCh = Math.min(chP, Math.floor((sc.scrollTop + 4) / vh) + 1);
     const left = Math.max(0, Math.ceil((sc.scrollHeight - sc.scrollTop - vh - 4) / vh));
-    return { est, start, total, page: start + inCh, left };
+    return { est, start, total, page: start + inCh, left, chP };
   }
-  function vsPageAt(f, info) {   // 本全体の割合 f → { i, page }
-    const { i, y } = pctPos(f); let pg = 0;
-    for (let k = 0; k < i; k++) pg += info.est(k);
-    return { i, page: Math.min(info.total, pg + 1 + Math.floor(y * info.est(i) * 0.999)) };
-  }
+  // 右端の縦バー = この章の中の位置。指でなぞると その場で本文がスクロールする（章の中を ページ送り）
+  function vsDragNums(info, pg) { $('rdPos').textContent = `${info.start + pg} / ${info.total}`; $('rdPct').textContent = pg >= info.chP ? '最後' : `残り ${info.chP - pg}`; }
   function vsDraw(info) {
-    const f = VS.drag ? VS.f : bookPct(S.idx, S.mode === 'live' ? (() => { const b = $('liveBox'); return b.scrollTop / Math.max(1, b.scrollHeight - b.clientHeight); })() : frameY());
+    const sc = vsSc();
+    const f = VS.drag ? VS.f : sc ? Math.max(0, Math.min(1, sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight))) : 0;
     $('vsFill').style.height = (f * 100).toFixed(2) + '%';
     if (!info) return;
     if (VS.drag) {
-      const at = vsPageAt(f, info);
-      $('vsBot').textContent = `${at.page} / ${info.total}`; $('rdPos').textContent = `${at.page} / ${info.total}`;
+      const pg = Math.min(info.chP, 1 + Math.floor(f * info.chP * 0.999));
+      vsDragNums(info, pg);
       const tip = $('vsTip'); tip.hidden = false;
-      tip.innerHTML = `<b translate="no">${esc(scLabel(at.i) || chName(at.i))}</b><span>${at.page} ページ目</span>`;
+      tip.innerHTML = `<b translate="no">${esc(scLabel(S.idx) || chName(S.idx))}</b><span>${pg} / ${info.chP}</span>`;
       tip.style.top = (f * 100).toFixed(2) + '%';
-      $('vsTop').classList.remove('on');
-    } else {
-      $('vsBot').textContent = `${info.page} / ${info.total}`;
-      $('vsTop').textContent = info.left ? `章は残り ${info.left} ページです` : '章の最後のページです';
-      $('vsTop').classList.add('on'); $('vsTip').hidden = true;
-    }
+    } else $('vsTip').hidden = true;
   }
   function vsPing() {   // 本文がスクロールされた → 縦バーを出して、少ししたら消す
     if (!vsTouch.matches || !S.book || S.mode === 'pdf') return;
     const info = vsInfo(); if (!info) return;
     $('vsWrap').classList.add('on'); vsDraw(info);
-    clearTimeout(VS.t); if (!VS.drag) VS.t = setTimeout(vsHide, 1600);
+    clearTimeout(VS.t); if (!VS.drag) VS.t = setTimeout(vsHide, 2200);
   }
-  function vsHide() { if (VS.drag) return; $('vsWrap').classList.remove('on'); $('vsTop').classList.remove('on'); }
+  function vsHide() { if (VS.drag) return; $('vsWrap').classList.remove('on'); }
   function vsAt(e) {
     const r = $('vsBar').getBoundingClientRect();
     VS.f = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+    const sc = vsSc(); if (sc) sc.scrollTop = VS.f * Math.max(0, sc.scrollHeight - sc.clientHeight);   // その場で スクロール
     vsDraw(vsInfo());
   }
   $('vsBar').addEventListener('pointerdown', (e) => {
@@ -1533,8 +1521,7 @@ html body .bmfind input { padding-left: 32px; }
   function vsEnd(e, go) {
     if (!VS.drag || e.pointerId !== VS.id) return;
     VS.drag = false; $('vsWrap').classList.remove('drag'); $('vsTip').hidden = true;
-    if (go) goPct(VS.f);
-    clearTimeout(VS.t); VS.t = setTimeout(vsHide, 1600);
+    clearTimeout(VS.t); VS.t = setTimeout(vsHide, 2200); vsFoot();
   }
   $('vsBar').addEventListener('pointerup', (e) => vsEnd(e, true));
   $('vsBar').addEventListener('pointercancel', (e) => vsEnd(e, false));
@@ -1553,6 +1540,7 @@ html body .bmfind input { padding-left: 32px; }
     if (!vsTouch.matches || S.mode === 'pdf' || SC.on) return;
     try {
       const info = vsInfo(); if (!info) return;
+      if (VS.drag) return vsDragNums(info, Math.min(info.chP, 1 + Math.floor(VS.f * info.chP * 0.999)));   // 指でなぞっている間は 指の位置の数字
       $('rdPos').textContent = `${info.page} / ${info.total}`;
       $('rdPct').textContent = info.left ? `残り ${info.left}` : '最後';
     } catch { /* 準備前 */ }
@@ -3321,7 +3309,8 @@ html body .bmfind input { padding-left: 32px; }
     const c = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] }[S.rt];
     const fnt = fontOf(S.font), lay = layCss();
     if (fnt.stack) fontLink(d);
-    st.textContent = `html { background: ${c[0]} !important; }
+    st.textContent = `${vsTouch.matches ? 'html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }' : ''}
+      html { background: ${c[0]} !important; }
       body { background: ${c[0]} !important; color: ${c[1]} !important; max-width: ${lay.w} !important; margin: 0 ${lay.mr} 0 ${lay.ml} !important; padding: 26px ${lay.pad} 90px !important;
         font-size: ${S.fs}% !important; line-height: ${S.lay.lh || 1.7}; }
       ${S.lay.lh ? `body p, body li, body blockquote, body dd, body dt, body div, body span { line-height: ${S.lay.lh} !important; }` : ''}
@@ -3683,8 +3672,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261210-100913"></script>
+<script src="emoji.js?v=20261210-101930"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261210-100913"></script>
+<script src="mobile.js?v=20261210-101930"></script>
 </body>
 </html>
