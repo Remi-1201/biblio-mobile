@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261210-101930';</script>
+<script>window.MB_VER = '20261210-103210';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261210-101930"></script>
-<script src="backend.js?v=20261210-101930"></script>
-<script src="i18n.js?v=20261210-101930"></script>
+<script src="shared.js?v=20261210-103210"></script>
+<script src="backend.js?v=20261210-103210"></script>
+<script src="i18n.js?v=20261210-103210"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -208,6 +208,13 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .tickpop small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tickpop span.tp-s { font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 761px) { .rbar.bottom .rprog { flex: 0 1 620px; } }
+/* 📱 指の端末: 下のバーの上に 1 行「章は残り N ページです ／ 何ページ / 全部」（本文に重ならない） */
+.rinfo { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .rbar.bottom { flex-wrap: wrap; }
+  .rbar.bottom .rinfo { flex: 1 0 100%; order: -1; display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--rmuted); padding: 0 8px 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rbar.bottom .rinfo[hidden] { display: none; }
+}
 .bmwrap { position: relative; min-height: 0; }
 .bmwrap > #rdBody { position: relative; height: 100%; }
 /* 📖 章送り: 最後まで読んでさらに下へスクロール → 次の章（下の吹き出し） / 指で左右に払う → 章を移る（真ん中の吹き出し） */
@@ -780,8 +787,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261210-101930">
-<link rel="stylesheet" href="mobile.css?v=20261210-101930">
+<link rel="stylesheet" href="theme.css?v=20261210-103210">
+<link rel="stylesheet" href="mobile.css?v=20261210-103210">
 </head>
 <body>
 <header class="top">
@@ -865,6 +872,7 @@ html body .bmfind input { padding-left: 32px; }
     </aside>
   </div>
   <div class="rbar bottom" id="rdFoot">
+    <div class="rinfo" id="rdInfo" hidden><span id="rdLeft"></span><span id="rdBookPg"></span></div>
     <button class="rb" id="rdPrev" title="前の章（←）">◀ 前</button>
     <div class="rprog"><span id="rdPos"></span><div class="barw scrub" id="rdBarW" title="ドラッグで 好きな所へ"><div class="bar"><i id="rdBar" style="width:0"></i></div><i class="knob" id="rdKnob"></i><div class="sctip" id="rdScTip" hidden></div><div id="rdTicks"></div></div><span id="rdPct"></span></div>
     <button class="rb" id="rdNext" title="次の章（→）">次 ▶</button>
@@ -1483,7 +1491,7 @@ html body .bmfind input { padding-left: 32px; }
     return { est, start, total, page: start + inCh, left, chP };
   }
   // 右端の縦バー = この章の中の位置。指でなぞると その場で本文がスクロールする（章の中を ページ送り）
-  function vsDragNums(info, pg) { $('rdPos').textContent = `${info.start + pg} / ${info.total}`; $('rdPct').textContent = pg >= info.chP ? '最後' : `残り ${info.chP - pg}`; }
+  function vsDragNums(info, pg) { vsInfoLine(info.chP - pg, info.start + pg, info.total); }
   function vsDraw(info) {
     const sc = vsSc();
     const f = VS.drag ? VS.f : sc ? Math.max(0, Math.min(1, sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight))) : 0;
@@ -1536,13 +1544,17 @@ html body .bmfind input { padding-left: 32px; }
     return pct;
   }
   // 📱 指の端末: 下のバーの両側の数字 = 「いま何ページ / 全部で何ページ」と「章は あと何ページ」（浮かぶ丸いラベルは出さない）
+  function vsInfoLine(left, page, total) {
+    $('rdInfo').hidden = false;
+    $('rdLeft').textContent = left > 0 ? `章は残り ${left} ページです` : '章の最後のページです';
+    $('rdBookPg').textContent = `${page} / ${total}`;
+  }
   function vsFoot() {
-    if (!vsTouch.matches || S.mode === 'pdf' || SC.on) return;
+    if (!vsTouch.matches || S.mode === 'pdf' || SC.on) { $('rdInfo').hidden = true; return; }
     try {
       const info = vsInfo(); if (!info) return;
       if (VS.drag) return vsDragNums(info, Math.min(info.chP, 1 + Math.floor(VS.f * info.chP * 0.999)));   // 指でなぞっている間は 指の位置の数字
-      $('rdPos').textContent = `${info.page} / ${info.total}`;
-      $('rdPct').textContent = info.left ? `残り ${info.left}` : '最後';
+      vsInfoLine(info.left, info.page, info.total);
     } catch { /* 準備前 */ }
   }
   let saveT = null;
@@ -3672,8 +3684,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261210-101930"></script>
+<script src="emoji.js?v=20261210-103210"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261210-101930"></script>
+<script src="mobile.js?v=20261210-103210"></script>
 </body>
 </html>

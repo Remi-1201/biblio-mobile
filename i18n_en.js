@@ -1638,8 +1638,6 @@ TB_I18N.load({
 "カードを 並べる列の数（最大 4）": "Number of columns for the cards (max 4)",
 "自動": "Auto",
 "📍 ページへ": "📍 Go to page",
-"残り {0}": "{0} left",
-"最後": "End",
 "このしおりの所へ移動": "Go to this bookmark",
 "この本を しおりの所で開く": "Open the book at this bookmark"
 });
