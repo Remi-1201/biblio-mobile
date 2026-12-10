@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261210-103210';</script>
+<script>window.MB_VER = '20261210-113321';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261210-103210"></script>
-<script src="backend.js?v=20261210-103210"></script>
-<script src="i18n.js?v=20261210-103210"></script>
+<script src="shared.js?v=20261210-113321"></script>
+<script src="backend.js?v=20261210-113321"></script>
+<script src="i18n.js?v=20261210-113321"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -110,6 +110,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .rd { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--rbg, #fff); color: var(--rfg, #1b2232); }
 .rd[data-rt="light"] { --rbg: #ffffff; --rfg: #1b2232; --rbar: #fafbfd; --rline: #e6e9f0; --rmuted: #6a7387; }
 .rd[data-rt="sepia"] { --rbg: #f6efe2; --rfg: #3b2f22; --rbar: #ece2cf; --rline: #dccfb6; --rmuted: #7d6a52; }
+.rd[data-rt="mist"] { --rbg: #e8eeea; --rfg: #2c3a33; --rbar: #dde6e0; --rline: #c9d5cd; --rmuted: #5f7268; }
 .rd[data-rt="dark"] { --rbg: #15181f; --rfg: #d9dde6; --rbar: #1d212b; --rline: #2c3240; --rmuted: #8f98ab; }
 .rbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--rbar); border-bottom: 1px solid var(--rline); min-width: 0; }
 .rbar.bottom { border-bottom: 0; border-top: 1px solid var(--rline); justify-content: center; }
@@ -470,7 +471,22 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .abk .foot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .abk .go { border: 0; border-radius: 12px; padding: 10px 18px; background: var(--accent); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
 .abk .go:disabled { opacity: .45; cursor: default; }
-.fontwrap, .laywrap { position: relative; display: inline-flex; }
+.fontwrap, .laywrap, .thwrap { position: relative; display: inline-flex; }
+/* ☀ 表示（テーマ・明るさ・暖色・夜の自動） */
+.themepop { width: 300px; padding: 14px; display: grid; gap: 4px; overflow: visible; }
+.themepop .tp-c { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .06em; color: var(--muted); margin-top: 8px; }
+.themepop .tp-c:first-child { margin-top: 0; }
+.themepop .tp-c b { font-size: 12.5px; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.themepop .tp-sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+.themepop .tp-sw button { display: grid; justify-items: center; gap: 1px; width: auto; padding: 9px 0 6px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 10.5px; }
+.themepop .tp-sw button b { font: 400 19px Georgia, "Times New Roman", serif; }
+.themepop .tp-sw button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-weak); }
+.themepop input[type=range] { width: 100%; height: 26px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+.themepop .tp-r { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--text); margin-top: 6px; cursor: pointer; }
+.themepop .tp-tg { appearance: none; -webkit-appearance: none; flex: none; width: 36px; height: 21px; border-radius: 12px; background: var(--surface-3); position: relative; cursor: pointer; margin: 0; border: 0; transition: background .15s; }
+.themepop .tp-tg::after { content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s; }
+.themepop .tp-tg:checked { background: var(--accent); }
+.themepop .tp-tg:checked::after { left: 17.5px; }
 /* 📐 本文のレイアウト */
 .laypop { width: 330px; padding: 12px 14px 14px; display: grid; gap: 12px; }
 .laypop .lp-h { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; color: var(--text); }
@@ -787,8 +803,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261210-103210">
-<link rel="stylesheet" href="mobile.css?v=20261210-103210">
+<link rel="stylesheet" href="theme.css?v=20261210-113321">
+<link rel="stylesheet" href="mobile.css?v=20261210-113321">
 </head>
 <body>
 <header class="top">
@@ -851,7 +867,7 @@ html body .bmfind input { padding-left: 32px; }
     <div class="seg hidden" id="rdView" title="表示する言語"><button data-v="both" class="on">EN＋VI</button><button data-v="en">EN</button><button data-v="vi">VI</button></div>
     <button class="rb" id="rdSmaller" title="文字を小さく">A−</button>
     <button class="rb" id="rdBigger" title="文字を大きく">A＋</button>
-    <button class="rb" id="rdTheme" title="背景色">☀️</button>
+    <span class="thwrap" id="thWrap"><button class="rb" id="rdTheme" title="背景色・明るさ">☀️</button><div class="fontpop themepop hidden" id="themePop"></div></span>
     <span class="laywrap" id="layWrap"><button class="rb" id="rdLay" title="本文のレイアウト（幅・位置・余白・行間）">📐</button><div class="fontpop laypop hidden" id="layPop"></div></span>
     <span class="fontwrap"><button class="rb" id="rdFont" title="フォント">Aa</button><div class="fontpop hidden" id="fontPop"></div></span>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
@@ -1280,12 +1296,53 @@ html body .bmfind input { padding-left: 32px; }
     keepRead(() => { S.font = b.dataset.font; LS('font', S.font); renderFontPop(); setRT(); });
   };
   document.addEventListener('click', (e) => { if (!e.target.closest('.fontwrap')) $('fontPop').classList.add('hidden'); });
+  /* ---------- ☀ 表示: テーマ（雪・白樺・霧・夜）・明るさ・暖色・夜は自動で「夜」（この PC に保存） ---------- */
+  const THEMES = [['light', '雪', '#ffffff', '#1b2232'], ['sepia', '白樺', '#f6efe2', '#3b2f22'], ['mist', '霧', '#e8eeea', '#2c3a33'], ['dark', '夜', '#15181f', '#d9dde6']];
+  if (!THEMES.some((t) => t[0] === S.rt)) S.rt = 'light';
+  S.br = Math.min(100, Math.max(40, +LS('br') || 100)); S.warm = !!LS('warm'); S.autoN = !!LS('autoN');
+  const isNight = () => { const h = new Date().getHours(); return h >= 20 || h < 5; };
+  const curRT = () => (S.autoN && isNight() ? 'dark' : S.rt);   // 実際に使うテーマ
+  function applyLook() {   // 明るさ・暖色 = 読書画面ぜんたいに フィルター
+    $('rd').style.filter = [S.br < 100 ? `brightness(${S.br / 100})` : '', S.warm ? 'sepia(.22) saturate(1.05)' : ''].filter(Boolean).join(' ');
+  }
+  function renderThemePop() {
+    const cur = curRT();
+    $('themePop').innerHTML = `<div class="tp-c">テーマ</div>
+      <div class="tp-sw">${THEMES.map(([k, n, bg, fg]) => `<button data-th="${k}" class="${cur === k ? 'on' : ''}" style="background:${bg};color:${fg}"><b translate="no">Aa</b><span>${n}</span></button>`).join('')}</div>
+      <div class="tp-c">明るさ <b id="thBrv">${S.br}%</b></div>
+      <input type="range" id="thBr" min="40" max="100" step="5" value="${S.br}">
+      <label class="tp-r"><span>暖色（ブルーライト軽減）</span><input type="checkbox" class="tp-tg" data-tg="warm" ${S.warm ? 'checked' : ''}></label>
+      <label class="tp-r"><span>夜は自動で「夜」テーマ</span><input type="checkbox" class="tp-tg" data-tg="autoN" ${S.autoN ? 'checked' : ''}></label>`;
+  }
+  $('rdTheme').onclick = () => {
+    $('fontPop').classList.add('hidden'); $('layPop').classList.add('hidden');
+    if ($('themePop').classList.toggle('hidden')) return;
+    renderThemePop();
+  };
+  $('themePop').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-th]');
+    if (!t) return;
+    S.rt = t.dataset.th; LS('rt', S.rt);
+    if (S.autoN && isNight() && S.rt !== 'dark') { S.autoN = false; LS('autoN', false); }   // 夜に わざと別のテーマを選んだ = 自動は 切る
+    setRT(); renderThemePop();
+  });
+  $('themePop').addEventListener('input', (e) => {
+    if (e.target.id !== 'thBr') return;
+    S.br = +e.target.value; LS('br', S.br); $('thBrv').textContent = S.br + '%'; applyLook();
+  });
+  $('themePop').addEventListener('change', (e) => {
+    const g = e.target.dataset.tg; if (!g) return;
+    S[g] = e.target.checked; LS(g, S[g]); setRT(); renderThemePop();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.composedPath().some((n) => n.classList && n.classList.contains('thwrap'))) $('themePop').classList.add('hidden');
+  });
+  setInterval(() => { if (S.autoN && $('rd').dataset.rt !== curRT()) setRT(); }, 60000);
   function setRT() {
-    $('rd').dataset.rt = S.rt;
+    $('rd').dataset.rt = curRT(); applyLook();
     const f = fontOf(S.font);
     if (f.stack) { fontLink(document); $('rdBody').style.setProperty('--rdfont', f.stack); } else $('rdBody').style.removeProperty('--rdfont');
     bmFont();
-    $('rdTheme').textContent = { light: '☀️', sepia: '📜', dark: '🌙' }[S.rt];
     if (S.mode === 'epub') styleFrame(); else $('bmList').classList.remove('bmsz');   // EPUB 以外: 一覧の大きさは A− / A+ の割合で（--bmz）
     if (S.mode === 'live') $('rdBody').style.setProperty('--fs', (18 * S.fs / 100) + 'px');
     document.documentElement.style.setProperty('--bmz', S.fs / 100);   // しおり一覧の文字も A− / A+ に合わせる
@@ -1332,7 +1389,8 @@ html body .bmfind input { padding-left: 32px; }
     if ($('layPop').classList.toggle('hidden')) return;
     renderLayPop();
   };
-  $('rdFont').addEventListener('click', () => $('layPop').classList.add('hidden'));
+  $('rdFont').addEventListener('click', () => { $('layPop').classList.add('hidden'); $('themePop').classList.add('hidden'); });
+  $('rdLay').addEventListener('click', () => $('themePop').classList.add('hidden'));
   $('layPop').addEventListener('input', (e) => {
     const r = e.target.closest('[data-lay]'); if (!r) return;
     const row = LAY_ROWS.find((x) => x.k === r.dataset.lay), v = +r.value;
@@ -1347,7 +1405,6 @@ html body .bmfind input { padding-left: 32px; }
   document.addEventListener('click', (e) => {   // composedPath: 押したボタンが描き直されて外れていても「中」と判定
     if (!e.composedPath().some((n) => n.classList && n.classList.contains('laywrap'))) $('layPop').classList.add('hidden');
   });
-  $('rdTheme').onclick = () => { S.rt = { light: 'sepia', sepia: 'dark', dark: 'light' }[S.rt]; LS('rt', S.rt); setRT(); };
   $('rdSmaller').onclick = () => keepRead(() => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); });
   $('rdBigger').onclick = () => keepRead(() => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); });
   document.documentElement.style.setProperty('--bmz', S.fs / 100);
@@ -3067,12 +3124,12 @@ html body .bmfind input { padding-left: 32px; }
     openReader();
     if (b.kind === 'pdf') {
       $('rdToc').classList.add('hidden'); $('rdFoot').classList.add('hidden');
-      ['rdSmaller', 'rdBigger', 'rdTheme', 'rdMark'].forEach((x) => $(x).classList.add('hidden'));
+      ['rdSmaller', 'rdBigger', 'thWrap', 'rdMark'].forEach((x) => $(x).classList.add('hidden'));
       pdfGo(at && at.page);
       saveNow(); renderMarks(); return;
     }
     $('rdMark').classList.remove('hidden');
-    ['rdSmaller', 'rdBigger', 'rdTheme'].forEach((x) => $(x).classList.remove('hidden'));
+    ['rdSmaller', 'rdBigger', 'thWrap'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdToc').classList.remove('hidden'); $('rdFoot').classList.remove('hidden');
     if (!b.spine.length) { $('rdBody').innerHTML = '<div class="empty" style="margin:30px">⚠️ 本文が見つかりません</div>'; return; }
     const toc = b.toc && b.toc.length ? b.toc : b.spine.map((h, i) => ({ label: `${i + 1}. ${h.split('/').pop()}`, href: h, frag: '', depth: 0 }));
@@ -3318,7 +3375,7 @@ html body .bmfind input { padding-left: 32px; }
     const d = frameDoc(); if (!d || !d.head) return;
     let st = d.getElementById('rd-style');
     if (!st) { st = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); st.id = 'rd-style'; d.head.appendChild(st); }
-    const c = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] }[S.rt];
+    const rt = curRT(), c = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], mist: ['#e8eeea', '#2c3a33', '#3f6e5a'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] }[rt];
     const fnt = fontOf(S.font), lay = layCss();
     if (fnt.stack) fontLink(d);
     st.textContent = `${vsTouch.matches ? 'html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }' : ''}
@@ -3330,7 +3387,7 @@ html body .bmfind input { padding-left: 32px; }
       body * { color: inherit; } a { color: ${c[2]} !important; }
       ${fnt.stack ? `body, body :not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.stack} !important; }` : ''}
       img, svg, video { max-width: 100% !important; height: auto; max-height: 92vh; object-fit: contain; }
-      ${S.rt === 'dark' ? 'img { opacity: .92; }' : ''}
+      ${rt === 'dark' ? 'img { opacity: .92; }' : ''}
       [data-rdbm] { position: relative; }
       [data-rdbm]::before { cursor: pointer; content: ""; position: absolute; left: -18px; top: .15em; width: 12px; height: 1.4em; background: var(--bmc, #f0a73a);
         clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
@@ -3545,7 +3602,7 @@ html body .bmfind input { padding-left: 32px; }
     try { d = await api('/api/rd/live?key=' + encodeURIComponent(key)); } catch (e) { return toast(e.message, 'err'); }
     S.book = { key }; S.mode = 'live'; S.liveData = d; S.pendingAt = at || null;
     $('rdTitle').textContent = d.title; $('rdSub').textContent = d.author || '';
-    ['rdSmaller', 'rdBigger', 'rdTheme', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
+    ['rdSmaller', 'rdBigger', 'thWrap', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdView').classList.remove('hidden');
     $('rdView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view));
     openReader();
@@ -3684,8 +3741,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261210-103210"></script>
+<script src="emoji.js?v=20261210-113321"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261210-103210"></script>
+<script src="mobile.js?v=20261210-113321"></script>
 </body>
 </html>
