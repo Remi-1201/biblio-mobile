@@ -16,10 +16,10 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 #appTabs, .top .ttl .sub, #liveSec, #jobs, [data-folder], .xdir, .bmp-f, #bmGrip,
 .tbset .sec:has(#tbsLib), .tbset .sec:has(#tbsBm), .tbset .sec:has(#tblPw), .tbset [data-pw], #tbsPwBox { display: none !important; }
 
-/* 🔖🔊 文字を選んだときのバー: iPhone の「コピー / 調べる…」メニューは選んだ文字の上に出る → かぶらないよう画面の下に固定。
-   読み上げは PC と同じ（iPhone の Safari 対策は reader.html の 🔊 読み上げの所） */
-.ttsbar { left: 50% !important; top: auto !important; bottom: calc(66px + env(safe-area-inset-bottom)) !important; transform: translateX(-50%);
-  padding: 6px !important; gap: 4px !important; border-radius: 16px !important; max-width: calc(100vw - 16px); }
+/* 🔖 文字を選んだときのバー: ふつうは 選んだ文字の近く（iPhone のメニューの外側。位置は reader.html の ttsCheck = .near）。
+   近くに置けないときだけ 画面の下に固定 */
+.ttsbar:not(.near) { left: 50% !important; top: auto !important; bottom: calc(66px + env(safe-area-inset-bottom)) !important; transform: translateX(-50%); }
+.ttsbar { padding: 6px !important; gap: 4px !important; border-radius: 16px !important; max-width: calc(100vw - 16px); }
 .ttsbar button { font-size: 16px !important; padding: 10px 12px !important; border-radius: 12px !important; min-height: 42px; }
 .ttsbar select { font-size: 16px !important; max-width: 120px !important; min-height: 42px; }
 .ttsbar .vn { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
