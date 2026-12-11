@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261211-135604';</script>
+<script>window.MB_VER = '20261211-141937';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261211-135604"></script>
-<script src="backend.js?v=20261211-135604"></script>
-<script src="i18n.js?v=20261211-135604"></script>
+<script src="shared.js?v=20261211-141937"></script>
+<script src="backend.js?v=20261211-141937"></script>
+<script src="i18n.js?v=20261211-141937"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -379,6 +379,8 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px; padding-left: 40px; }
 .topfind::before { left: 15px; width: 18px; height: 18px; }
 .topfind .bmfl { width: max(100%, 400px); }
+.search { position: relative; }
+.search .recfl { width: max(100%, 400px); font-size: 15px; }   /* 本棚の 🔍: 最近読んだ 5 冊 */
 .bmfcap { padding: 6px 8px 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 /* 🧭 セクションへ移動: 各セクションのバー（見出し）の右端 → 押すと セクションの一覧（選ぶと その頭へ） */
 .sj { position: relative; flex: none; order: 99; display: inline-flex; }
@@ -837,8 +839,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261211-135604">
-<link rel="stylesheet" href="mobile.css?v=20261211-135604">
+<link rel="stylesheet" href="theme.css?v=20261211-141937">
+<link rel="stylesheet" href="mobile.css?v=20261211-141937">
 </head>
 <body>
 <header class="top">
@@ -2847,6 +2849,41 @@ html body .bmfind input { padding-left: 32px; }
   $('topFindList').addEventListener('mousedown', (e) => e.preventDefault());   // 押しても 入力欄から離れない
   $('topFindList').onclick = (e) => { const b = e.target.closest('[data-topk]'); if (b) topPick(b.dataset.topk); };
   $('topFindX').onclick = () => { $('topQ').value = ''; $('topFind').classList.remove('has'); $('topQ').focus(); topI = 0; topList(); };
+  /* 📚 本棚の「書名で探す」（#q・上に貼り付いたバーの #libQ）: 空のまま押すと 最近読んだ 5 冊 → 選ぶと 前に読んでいた所から開く。
+     打ち始めたら 一覧は閉じて、今までどおり 本棚を絞り込む */
+  const recL = document.createElement('div'); recL.className = 'bmfl recfl'; recL.hidden = true;
+  let recI = 0;
+  const recIn = (t) => t && (t.id === 'q' || t.id === 'libQ');
+  const recClose = () => { recL.hidden = true; };
+  function recShow(inp) {
+    if (inp.value.trim()) return recClose();
+    const hits = topHits(''); if (!hits.length) return recClose();
+    recI = Math.min(recI, hits.length - 1);
+    recL.innerHTML = '<div class="bmfcap">🕘 最近読んだ本</div>' + hits.map((h, i) => `<button type="button" class="bmfi${i === recI ? ' on' : ''}" data-reck="${esc(h.k)}">
+        <span class="mc" style="${grad(h.title)}"><img src="${bmCover(h.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
+        <b translate="no">${esc(h.title)}</b><span class="n">📍 ${Math.round((h.pct || 0) * 100)}%</span></button>`).join('');
+    const box = inp.closest('.search, .bmfind'); if (recL.parentNode !== box) box.appendChild(recL);
+    recL.hidden = false;
+  }
+  function recPick(k) {
+    const inp = document.activeElement; recClose(); if (recIn(inp)) inp.blur();
+    if (k.startsWith('live:')) openLive(k.slice(5)); else openBook(k.slice(5));   // 前に読んでいた所から
+  }
+  document.addEventListener('focusin', (e) => { if (recIn(e.target)) { recI = 0; recShow(e.target); } });
+  document.addEventListener('input', (e) => { if (recIn(e.target)) { recI = 0; recShow(e.target); } });
+  document.addEventListener('focusout', (e) => { if (recIn(e.target)) setTimeout(() => { if (!recIn(document.activeElement)) recClose(); }, 200); });
+  document.addEventListener('keydown', (e) => {   // 一覧が出ている間だけ ↑↓ / Enter / Esc を受け持つ（本棚の Enter より先）
+    if (!recIn(e.target) || recL.hidden) return;
+    const items = [...recL.querySelectorAll('[data-reck]')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); e.stopPropagation(); if (!items.length) return;
+      recI = (recI + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      items.forEach((x, i) => x.classList.toggle('on', i === recI)); items[recI].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (items[recI]) recPick(items[recI].dataset.reck); }
+    else if (e.key === 'Escape') { e.stopPropagation(); recClose(); }
+  }, true);
+  recL.addEventListener('mousedown', (e) => e.preventDefault());   // 押しても 入力欄から離れない
+  recL.onclick = (e) => { const b = e.target.closest('[data-reck]'); if (b) recPick(b.dataset.reck); };
   let stuckF = 0;
   addEventListener('scroll', () => { if (!stuckF) stuckF = requestAnimationFrame(() => { stuckF = 0; bmStuck(); libStuck(); topStuck(); }); }, { passive: true });
   addEventListener('resize', () => { bmStuck(); libStuck(); topStuck(); }); setTimeout(bmStuck, 500);
@@ -3920,8 +3957,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261211-135604"></script>
+<script src="emoji.js?v=20261211-141937"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261211-135604"></script>
+<script src="mobile.js?v=20261211-141937"></script>
 </body>
 </html>

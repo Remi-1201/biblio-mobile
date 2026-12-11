@@ -141,6 +141,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   html body .topfind input { min-height: 42px; border-width: 1px; padding-left: 36px; }
   .topfind::before { left: 12px; }
   .topfind .bmfl { left: 0; right: 0; width: auto; }
+  .search .recfl, .libbar .recfl { left: 0; right: 0; width: auto; }   /* 本棚の 🔍 → 最近読んだ 5 冊: 欄の幅いっぱい */
   .topchips { flex: 1 0 calc(100% + 2 * var(--mbx)); margin: 0 calc(-1 * var(--mbx)); padding: 2px var(--mbx); gap: 8px; scroll-padding-inline: var(--mbx); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .topchips::after { content: ""; flex: 0 0 1px; }
   .bmfi { padding: 8px; min-height: 48px; }
