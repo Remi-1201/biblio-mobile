@@ -26,16 +26,21 @@
     /* つなぎ直す（iPhone: アプリを裏に置いたあと、前の接続が 切れていたり 固まっていたりする） */
     reset() { const p = MDB._p; MDB._p = null; if (p) p.then((d) => { try { d.close(); } catch (e) { /* なし */ } }, () => {}); },
     async req(store, mode, fn, again) {
-      const db = await MDB.open();
-      try {
-        return await new Promise((res, rej) => {
+      const job = (async () => {
+        const db = await MDB.open();
+        return new Promise((res, rej) => {
           const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store));
           tx.oncomplete = () => res(q && 'result' in q ? q.result : undefined);
           tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('IndexedDB abort'));
         });
+      })();
+      // 読むだけ: iPhone では 接続が 返事をしないまま 固まることがある → 時間を切る（書き込みは 大きな EPUB で時間がかかるので 切らない）
+      const ro = mode === 'readonly';
+      try {
+        return await (ro ? Promise.race([job, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('IndexedDB timeout'), { name: 'TimeoutError' })), again ? 4000 : 2500))]) : job);
       } catch (e) {
-        // 接続が切れていた（InvalidStateError / UnknownError "Connection to Indexed Database server lost"）→ つなぎ直して 1 回だけ やり直す
-        if (!again && e && (/InvalidState|UnknownError/i.test(e.name || '') || /connection|closing|closed/i.test(e.message || ''))) { MDB.reset(); return MDB.req(store, mode, fn, true); }
+        // 接続が切れていた・固まっていた（InvalidStateError / UnknownError "Connection to Indexed Database server lost" / 時間切れ）→ つなぎ直して 1 回だけ やり直す
+        if (!again && e && (/InvalidState|UnknownError|Timeout/i.test(e.name || '') || /connection|closing|closed/i.test(e.message || ''))) { MDB.reset(); return MDB.req(store, mode, fn, true); }
         throw e;
       }
     },

@@ -935,6 +935,27 @@
     return u;
   }
 
+  /* ---------- 🖼️ 表紙が出ないときの守り ----------
+     表紙も Service Worker が iPhone の中から返す（api/rd/cover）。Service Worker が答えられないと 表紙が全部消える
+     → 読み込みに失敗した表紙は、このページが 自分で IndexedDB から出す（reader.html の onerror="this.remove()" より先に受ける） */
+  const COV = new Map();   // id → blob URL（'' = 表紙なし）
+  async function coverUrl(id) {
+    if (COV.has(id)) return COV.get(id);
+    let u = '';
+    try { const b = await MDB.get('books', id); if (b && b.cover && b.cover.size) u = URL.createObjectURL(b.cover); } catch { /* なし */ }
+    COV.set(id, u);
+    return u;
+  }
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || img.dataset.mbcv) return;
+    const m = /\/api\/rd\/cover\?id=([^&]+)/.exec(img.getAttribute('src') || '');
+    if (!m) return;
+    e.stopPropagation();                              // onerror="this.remove()" を止める
+    img.dataset.mbcv = '1';
+    coverUrl(decodeURIComponent(m[1])).then((u) => { if (u) img.src = u; else img.remove(); });
+  }, true);
+
   /* ---------- ⬇️ ダウンロード → 共有シート / ファイルに保存 ---------- */
   function saveFile(blob, name) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';
