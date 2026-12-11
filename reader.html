@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261211-120934';</script>
+<script>window.MB_VER = '20261211-130155';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261211-120934"></script>
-<script src="backend.js?v=20261211-120934"></script>
-<script src="i18n.js?v=20261211-120934"></script>
+<script src="shared.js?v=20261211-130155"></script>
+<script src="backend.js?v=20261211-130155"></script>
+<script src="i18n.js?v=20261211-130155"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -814,8 +814,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261211-120934">
-<link rel="stylesheet" href="mobile.css?v=20261211-120934">
+<link rel="stylesheet" href="theme.css?v=20261211-130155">
+<link rel="stylesheet" href="mobile.css?v=20261211-130155">
 </head>
 <body>
 <header class="top">
@@ -1067,7 +1067,7 @@ html body .bmfind input { padding-left: 32px; }
         : `<button class="fchip mkc" data-mk="open" title="共有ライブラリ（Ebook）に新しいフォルダを作る">${TI.folderPlus} フォルダ</button>`)
       + (nHid ? `<button class="fchip hidc ${S.folder === HID ? 'on' : ''}" data-f="${HID}" title="自分の本棚から隠した本">🙈 隠した本 <small>${nHid}</small></button>` : '')
       + `<label class="search">${TI.search}<input id="q" placeholder="書名で探す" value="${esc(S.q)}"></label>`;
-    $('filters').querySelectorAll('.fchip[data-f]').forEach((b) => b.onclick = () => { S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); });
+    $('filters').querySelectorAll('.fchip[data-f]').forEach((b) => b.onclick = () => { S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); libTop(); });   // どこまで下へ読んでいても 本棚の頭へ
     $('filters').querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => (b.dataset.mk === 'ok' ? makeFolder() : (S.mkdir = b.dataset.mk === 'open', renderFilters())));
     $('filters').querySelectorAll('[data-fop]').forEach((b) => b.onclick = () => {
       const name = S.folder.slice(6);
@@ -2690,7 +2690,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   const libTop = () => {   // 本棚の頭（フォルダの行が見える所）へ
     const sec = $('libStk').closest('section'), th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
-    scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + scrollY - th - 8), behavior: 'smooth' });
+    scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + scrollY - th - 16), behavior: 'smooth' });   // 見出し（📚 本棚・☑️ 選ぶ）が バーに隠れないように
   };
   $('libCur').addEventListener('click', (e) => {   // フォルダを選ぶ → 絞り込んで 本棚の頭へ
     const b = e.target.closest('[data-f]'); if (!b) return;
@@ -3840,8 +3840,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261211-120934"></script>
+<script src="emoji.js?v=20261211-130155"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261211-120934"></script>
+<script src="mobile.js?v=20261211-130155"></script>
 </body>
 </html>
