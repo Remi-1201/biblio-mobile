@@ -148,7 +148,6 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .sj > button { height: 42px; width: 46px; padding: 0; justify-content: center; border-width: 1px; }
   .sj > button .sjt { display: none; }
   .bmbar .sj > button { height: 34px; width: 40px; }
-  .sec-h .sj > button { height: 40px; width: 44px; }
   .topf .sj, .libbar .sj { order: -1; }
   .sji { min-height: 52px; font-size: 16.5px; }
   .sjc { font-size: 13.5px; }
