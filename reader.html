@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261211-130654';</script>
+<script>window.MB_VER = '20261211-131223';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261211-130654"></script>
-<script src="backend.js?v=20261211-130654"></script>
-<script src="i18n.js?v=20261211-130654"></script>
+<script src="shared.js?v=20261211-131223"></script>
+<script src="backend.js?v=20261211-131223"></script>
+<script src="i18n.js?v=20261211-131223"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -814,8 +814,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261211-130654">
-<link rel="stylesheet" href="mobile.css?v=20261211-130654">
+<link rel="stylesheet" href="theme.css?v=20261211-131223">
+<link rel="stylesheet" href="mobile.css?v=20261211-131223">
 </head>
 <body>
 <header class="top">
@@ -2688,10 +2688,19 @@ html body .bmfind input { padding-left: 32px; }
     if (document.activeElement !== $('libQ')) $('libQ').value = S.q;
     $('libLess').classList.toggle('on', !!S.showAll.shelf);
   }
-  const libTop = () => {   // 本棚の頭（フォルダの行が見える所）へ
-    const sec = $('libStk').closest('section'), th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
-    scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + scrollY - th - 16), behavior: 'smooth' });   // 見出し（📚 本棚・☑️ 選ぶ）が バーに隠れないように
+  /* 本棚の頭（見出し 📚 本棚・☑️ 選ぶ が バーに隠れない所）へ。
+     iPhone の Safari は なめらかなスクロールが 途中で止まる（本の並びを描き直した直後・横に滑る行を動かしたとき など）
+     → スマホは すぐ飛ぶ。そのあと 少しの間 ずれていないか確かめて 直す（指で動かしたら やめる） */
+  let libTopAt = 0;
+  const libTopY = () => { const sec = $('libStk').closest('section'), th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    return Math.max(0, Math.round(sec.getBoundingClientRect().top + scrollY - th - 16)); };
+  const libTop = () => {
+    if (!vsTouch.matches) return scrollTo({ top: libTopY(), behavior: 'smooth' });
+    const at = libTopAt = Date.now();
+    const go = () => { if (libTopAt !== at) return; const y = libTopY(); if (Math.abs(scrollY - y) > 2) scrollTo(0, y); };
+    go(); requestAnimationFrame(go); [120, 350, 800].forEach((ms) => setTimeout(go, ms));
   };
+  ['touchstart', 'wheel'].forEach((t) => addEventListener(t, () => { libTopAt = 0; }, { passive: true, capture: true }));
   $('libCur').addEventListener('click', (e) => {   // フォルダを選ぶ → 絞り込んで 本棚の頭へ
     const b = e.target.closest('[data-f]'); if (!b) return;
     S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); libTop();
@@ -3840,8 +3849,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261211-130654"></script>
+<script src="emoji.js?v=20261211-131223"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261211-130654"></script>
+<script src="mobile.js?v=20261211-131223"></script>
 </body>
 </html>
