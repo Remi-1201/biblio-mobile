@@ -786,7 +786,8 @@
       let box = $('mbSearch');
       if (!box) { box = document.createElement('div'); box.id = 'mbSearch'; f.before(box); }
       const old = box.querySelector('.search'), focused = old && old.contains(document.activeElement);
-      box.replaceChildren(s);
+      const sj = f.querySelector(':scope > .sj');   // 🧭 セクションへ移動（探す の右）
+      box.replaceChildren(...(sj ? [s, sj] : [s]));
       if (focused) { const q = s.querySelector('input'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     }
     document.querySelectorAll(ROWS).forEach((r) => {

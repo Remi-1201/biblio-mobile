@@ -122,7 +122,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .libbar .bmtop::before { content: ""; display: block; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6 -6l6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6 -6l6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
   .bmbar.stuck:has(.bmcur:not([hidden])) { box-shadow: none; }
   /* 📚 本棚のバー: iPhone は 1 行目 = 🔍 書名で探す、2 行目 = フォルダ（横に滑らせる）+ ▲ 閉じる */
-  .libbar .bmcur { position: static; padding: 0; box-shadow: none; background: none; flex: 1 1 0; }
+  .libbar .bmcur { position: static; padding: 0; box-shadow: none; background: none; flex: 1 0 calc(100% - 56px); }
   .bmbar.libbar.stuck:has(.bmcur) { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
   /* 🔍 本を探す: iPhone は 1 行目いっぱい（下に 縦/横・全文・⬆️）。16px 未満だと iPhone が拡大してしまう */
   .bmbar { flex-wrap: wrap; row-gap: 6px; }
@@ -131,19 +131,29 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmbar:not(.libbar) .bmtop:not(.on) { display: none; }
   .bmbar:not(.libbar) .bmtop.on { order: 4; }
   .bmfind { order: 3; flex: 1 1 0; min-width: 96px; margin-left: 0; }
-  .libbar .bmfind { order: -1; flex: 1 0 100%; }
+  .libbar .bmfind { order: -1; flex: 1 0 calc(100% - 56px); }
   html body .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; padding-left: 32px; }
   .bmfx { right: 2px; font-size: 16px; min-width: 36px; min-height: 36px; }
   .bmfl { right: 0; width: auto; max-height: 55vh; }
   /* 🔝 上のバー: iPhone は 1 行目 = 🔍 書名で探す、2 行目 = フォルダ（横に滑らせる・端まで） */
   .topf { flex-wrap: wrap; row-gap: 8px; margin: -6px calc(-1 * var(--mbx)) 10px; padding: 6px var(--mbx); }
-  .topfind { order: -1; flex: 1 0 100%; }
+  .topfind { order: -1; flex: 1 0 calc(100% - 62px); }
   html body .topfind input { min-height: 42px; border-width: 1px; padding-left: 36px; }
   .topfind::before { left: 12px; }
   .topfind .bmfl { left: 0; right: 0; width: auto; }
   .topchips { flex: 1 0 calc(100% + 2 * var(--mbx)); margin: 0 calc(-1 * var(--mbx)); padding: 2px var(--mbx); gap: 8px; scroll-padding-inline: var(--mbx); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .topchips::after { content: ""; flex: 0 0 1px; }
   .bmfi { padding: 8px; min-height: 48px; }
+  /* 🧭 セクションへ移動: iPhone はアイコンだけ（1 行目 = 🔍 探す の右）。一覧は ボタンのすぐ下（mobile でも 下から出さない） */
+  .sj > button { height: 42px; width: 46px; padding: 0; justify-content: center; border-width: 1px; }
+  .sj > button .sjt { display: none; }
+  .bmbar .sj > button { height: 34px; width: 40px; }
+  .sec-h .sj > button { height: 40px; width: 44px; }
+  .topf .sj, .libbar .sj { order: -1; }
+  .sji { min-height: 52px; font-size: 16.5px; }
+  .sjc { font-size: 13.5px; }
+  /* しおりのバー: 縦 / 横・全文 は アイコンだけ（🔍 探す に幅をゆずる） */
+  .bmbar .bl { display: none; }
   .bmfi b { font-size: 15px; } .bmfi .n { font-size: 13px; }
   .filters::after, #bmShelfCats::after, .bmg-cats::after { content: ""; flex: 0 0 1px; }   /* 右端の余白が消えないように */
   .filters { gap: 8px !important; padding-top: 2px !important; padding-bottom: 4px !important; margin-bottom: 18px !important; }
@@ -159,7 +169,8 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
     box-shadow: calc(-1 * var(--mbx) - 2px) 0 0 var(--bg), 8px 0 10px -4px var(--bg); }   /* 四角い地 = 下を流れるタグを隠す */
   .mball::before { content: ""; position: absolute; z-index: -1; inset: 0 3px 0 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
   #mbSearch { margin: 0 0 12px; }
-  #mbSearch .search { width: 100%; box-sizing: border-box; margin: 0; min-height: 42px; }
+  #mbSearch { display: flex; align-items: center; gap: 8px; }
+  #mbSearch .search { flex: 1 1 0; min-width: 0; box-sizing: border-box; margin: 0; min-height: 42px; }
   #mbSearch .search input { width: 100%; }
 
   /* 見出し: 少し小さく。しおりの 🗂️ 分類 / 📤 送る / 📗 EPUB は 2 行目に 1 列で並べる */

@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261211-131223';</script>
+<script>window.MB_VER = '20261211-133921';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261211-131223"></script>
-<script src="backend.js?v=20261211-131223"></script>
-<script src="i18n.js?v=20261211-131223"></script>
+<script src="shared.js?v=20261211-133921"></script>
+<script src="backend.js?v=20261211-133921"></script>
+<script src="i18n.js?v=20261211-133921"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -380,6 +380,30 @@ html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px;
 .topfind::before { left: 15px; width: 18px; height: 18px; }
 .topfind .bmfl { width: max(100%, 400px); }
 .bmfcap { padding: 6px 8px 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+/* 🧭 セクションへ移動: 各セクションのバー（見出し）の右端 → 押すと セクションの一覧（選ぶと その頭へ） */
+.sj { position: relative; flex: none; order: 99; display: inline-flex; }
+.sj > button { display: inline-flex; align-items: center; gap: 7px; height: 46px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.sj > button svg { width: 20px; height: 20px; flex: none; }
+.bmbar .sj > button { height: 34px; border-width: 1px; font-size: 13px; padding: 0 12px; }
+.sec-h .sj { margin-left: auto; } .sec-h .sj > button { height: 40px; border-width: 1px; font-size: 14px; }
+#liveSec .sec-h > .muted { order: 100; flex-basis: 100%; margin-top: -8px; }   /* 説明は 2 行目（🧭 を見出しの行に残す） */
+.sj > button.on, .sj > button:hover { border-color: var(--accent); color: var(--accent); }
+#sjPop { position: fixed; z-index: 90; width: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); box-shadow: 0 14px 36px rgba(20, 24, 40, .2); }
+#sjPop[hidden] { display: none; }
+#sjBg { position: fixed; inset: 0; z-index: 89; background: rgba(20, 24, 30, .22); }
+.sjc { padding: 6px 10px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sji { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: 11px; background: none; color: var(--text); font: inherit;
+  font-size: 15px; font-weight: 700; text-align: left; padding: 10px 12px; cursor: pointer; }
+.sji:hover { background: var(--surface-2); }
+.sji .e { width: 22px; flex: none; display: inline-grid; place-items: center; color: var(--muted); font-size: 18px; }
+.sji .t { min-width: 0; }
+.sji .n { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.sji.cur { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: inset 3px 0 0 var(--accent); }
+.sji.cur .e { color: var(--accent); }
+.sji .here { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.sji .here i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .bmg-top .bmg-h { min-width: 0; }
 .bmg-cats { margin: 0; gap: 6px; }
 .bmg-cats .cf { font-size: 12.5px; padding: 4px 11px; }
@@ -814,8 +838,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261211-131223">
-<link rel="stylesheet" href="mobile.css?v=20261211-131223">
+<link rel="stylesheet" href="theme.css?v=20261211-133921">
+<link rel="stylesheet" href="mobile.css?v=20261211-133921">
 </head>
 <body>
 <header class="top">
@@ -838,17 +862,17 @@ html body .bmfind input { padding-left: 32px; }
 
 <main id="lib">
   <section id="inSec" class="hidden">
-    <div class="sec-h"><span class="e">📥</span><h2>届いたしおり</h2></div>
+    <div class="sec-h"><span class="e">📥</span><h2>届いたしおり</h2><span class="sj"></span></div>
     <div class="inbox" id="inList"></div>
   </section>
   <section id="recentSec" class="hidden">
-    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す" title="本を探して開く（押すと 最近読んだ 5 冊）"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span></div>
+    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す" title="本を探して開く（押すと 最近読んだ 5 冊）"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
     <div class="sec-h"><span class="e">🕘</span><h2>続きから読む</h2></div>
     <div id="heroBox"></div>
   </section>
   <section id="bmSec" class="hidden">
     <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
-    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ 縦</button><button type="button" data-lay="h">↔️ 横</button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 全文</button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button></div>
+    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ <span class="bl">縦</span></button><button type="button" data-lay="h">↔️ <span class="bl">横</span></button></span><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 <span class="bl">全文</span></button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button><span class="sj"></span></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -856,16 +880,16 @@ html body .bmfind input { padding-left: 32px; }
   <section>
     <div class="sec-h"><span class="e">📚</span><h2>本棚</h2><span class="muted" id="libCount" style="font-size:12px"></span><button class="xb selb" data-selk="book" title="本を選んで まとめて削除">☑️ 選ぶ</button></div>
     <div class="filters" id="filters"></div>
-    <div class="libstk" id="libStk"><div class="bmbar libbar stuck" id="libBar" hidden><div class="bmcur" id="libCur"></div><span class="bmfind"><input id="libQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す"></span><button type="button" class="bmtop" id="libLess" title="本棚を たたむ（5 行まで）">▲ 閉じる</button></div></div>
+    <div class="libstk" id="libStk"><div class="bmbar libbar stuck" id="libBar" hidden><div class="bmcur" id="libCur"></div><span class="bmfind"><input id="libQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す"></span><button type="button" class="bmtop" id="libLess" title="本棚を たたむ（5 行まで）">▲ 閉じる</button><span class="sj"></span></div></div>
     <div class="grid" id="libGrid"><div class="empty">⏳ 本棚を読み込み中…</div></div>
     <div class="more-row hidden" id="shelfMore"><button class="morebtn" data-more="shelf"></button></div>
   </section>
   <section id="moreSec" class="hidden">
-    <div class="sec-h"><span class="e">📖</span><h2>ほかの読みかけの本</h2></div>
+    <div class="sec-h"><span class="e">📖</span><h2>ほかの読みかけの本</h2><span class="sj"></span></div>
     <div class="row" id="recentRow"></div>
   </section>
   <section id="liveSec">
-    <div class="sec-h"><span class="e">🌐</span><h2>翻訳中・翻訳途中の本</h2><span class="muted" style="font-size:12px">EN ＋ VI で章ごとに読めます（訳が増えると自動で更新）</span></div>
+    <div class="sec-h"><span class="e">🌐</span><h2>翻訳中・翻訳途中の本</h2><span class="muted" style="font-size:12px">EN ＋ VI で章ごとに読めます（訳が増えると自動で更新）</span><span class="sj"></span></div>
     <div class="row" id="liveRow"></div>
   </section>
 </main>
@@ -986,6 +1010,66 @@ html body .bmfind input { padding-left: 32px; }
     const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; LS('theme', nx);
   };
 
+  /* ---------- 🧭 セクションへ移動 ----------
+     各セクションのバー（続きから読む・しおり・本棚 / 見出し）の右端のボタン → セクションの一覧。選ぶと その頭へ。
+     一覧は ボタンのすぐ下に出す（iPhone も。指を遠くへ動かさなくてよい）。下に場所が足りなければ 上に出す */
+  const SJ_BTN = '<button type="button" title="セクションへ移動"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M4 14m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/></svg><span class="sjt">セクション</span></button>';
+  document.querySelectorAll('.sj:empty').forEach((x) => { x.innerHTML = SJ_BTN; });
+  const thNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+  const secList = () => [...document.querySelectorAll('#lib > section')].filter((x) => !x.classList.contains('hidden') && x.querySelector('.sec-h h2') && x.offsetParent !== null);
+  const secY = (x) => Math.max(0, Math.round(x.getBoundingClientRect().top + scrollY - thNow() - 16));   // 見出しが 上のバーに隠れない所
+  function secCur() {
+    const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;   // いちばん下まで来た = 下の短いセクションは 上まで来られない → 見えていれば そこ
+    const L = secList(), lim = end ? innerHeight * .6 : thNow() + 90; let c = L[0]; for (const x of L) if (x.getBoundingClientRect().top <= lim) c = x; return c;
+  }
+  /* その頭へ。iPhone の Safari は なめらかなスクロールが 途中で止まる（並びを描き直した直後 など）
+     → スマホは すぐ飛ぶ。そのあと 少しの間 ずれていないか確かめて 直す（指で動かしたら やめる） */
+  let secGoAt = 0;
+  function secGo(x) {
+    if (!vsTouch.matches) return scrollTo({ top: secY(x), behavior: 'smooth' });
+    const at = secGoAt = Date.now();
+    const go = () => { if (secGoAt !== at || !x.isConnected) return; const y = secY(x); if (Math.abs(scrollY - y) > 2) scrollTo(0, y); };
+    go(); requestAnimationFrame(go); [120, 350, 800].forEach((ms) => setTimeout(go, ms));
+  }
+  ['touchstart', 'wheel'].forEach((t) => addEventListener(t, (e) => { if (!e.target.closest || !e.target.closest('#sjPop')) secGoAt = 0; }, { passive: true, capture: true }));
+  let sjY = 0;
+  function sjClose() {
+    const p = $('sjPop'); if (p) p.hidden = true;
+    const bg = $('sjBg'); if (bg) bg.remove();
+    document.querySelectorAll('.sj > button.on').forEach((b) => b.classList.remove('on'));
+  }
+  function sjOpen(btn) {
+    let p = $('sjPop');
+    if (p && !p.hidden && p._btn === btn) return sjClose();
+    sjClose();
+    if (!p) {
+      p = document.createElement('div'); p.id = 'sjPop'; p.hidden = true; document.body.appendChild(p);
+      p.addEventListener('click', (e) => { const b = e.target.closest('[data-sji]'); if (!b) return; const x = p._list[+b.dataset.sji]; sjClose(); if (x) secGo(x); });
+    }
+    const L = secList(), c = secCur(); p._list = L; p._btn = btn;
+    p.innerHTML = '<div class="sjc">セクションへ移動</div>' + L.map((x, i) => {
+      const h = x.querySelector('.sec-h'), e = h.querySelector('.e'), n = h.querySelector('.muted[id]');
+      const cnt = n ? n.textContent.split('·')[0].trim() : '';
+      return `<button type="button" class="sji${x === c ? ' cur' : ''}" data-sji="${i}"><span class="e">${e ? e.innerHTML : ''}</span><span class="t">${esc(h.querySelector('h2').textContent)}</span>`
+        + (x === c ? '<span class="here"><i></i>ここ</span>' : cnt ? `<span class="n">${esc(cnt)}</span>` : '') + '</button>';
+    }).join('');
+    const M = matchMedia('(max-width: 760px)').matches, r = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, H = innerHeight;
+    if (M) { const bg = document.createElement('div'); bg.id = 'sjBg'; bg.onclick = sjClose; document.body.appendChild(bg); }
+    p.style.left = M ? '12px' : 'auto'; p.style.right = (M ? 12 : Math.max(8, Math.round(W - r.right))) + 'px'; p.style.width = M ? 'auto' : '';
+    const below = H - r.bottom - 16, above = r.top - 16, up = below < 260 && above > below;   // 下に場所がない → 上に出す
+    p.style.top = up ? 'auto' : Math.round(r.bottom + 8) + 'px'; p.style.bottom = up ? Math.round(H - r.top + 8) + 'px' : 'auto';
+    p.style.maxHeight = Math.round(up ? above : below) + 'px';
+    p.hidden = false; btn.classList.add('on'); sjY = scrollY;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.sj > button');
+    if (b) { e.preventDefault(); e.stopPropagation(); sjOpen(b); return; }
+    const p = $('sjPop'); if (p && !p.hidden && !e.target.closest('#sjPop')) sjClose();
+  }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') sjClose(); });
+  addEventListener('scroll', () => { const p = $('sjPop'); if (p && !p.hidden && Math.abs(scrollY - sjY) > 12) sjClose(); }, { passive: true });
+  addEventListener('resize', sjClose);
+
   /* ---------- library ---------- */
   function card(o) {
     // o: {title, sub, cover, badge, pct, live, onclick-key}
@@ -1066,7 +1150,7 @@ html body .bmfind input { padding-left: 32px; }
       + (S.mkdir ? `<span class="fchip mkd"><input id="mkdIn" maxlength="60" placeholder="📁 フォルダ名" autocomplete="off"><button data-mk="ok" title="作る">✓</button><button data-mk="x" title="やめる">✕</button></span>`
         : `<button class="fchip mkc" data-mk="open" title="共有ライブラリ（Ebook）に新しいフォルダを作る">${TI.folderPlus} フォルダ</button>`)
       + (nHid ? `<button class="fchip hidc ${S.folder === HID ? 'on' : ''}" data-f="${HID}" title="自分の本棚から隠した本">🙈 隠した本 <small>${nHid}</small></button>` : '')
-      + `<label class="search">${TI.search}<input id="q" placeholder="書名で探す" value="${esc(S.q)}"></label>`;
+      + `<label class="search">${TI.search}<input id="q" placeholder="書名で探す" value="${esc(S.q)}"></label><span class="sj">${SJ_BTN}</span>`;
     $('filters').querySelectorAll('.fchip[data-f]').forEach((b) => b.onclick = () => { S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); libTop(); });   // どこまで下へ読んでいても 本棚の頭へ
     $('filters').querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => (b.dataset.mk === 'ok' ? makeFolder() : (S.mkdir = b.dataset.mk === 'open', renderFilters())));
     $('filters').querySelectorAll('[data-fop]').forEach((b) => b.onclick = () => {
@@ -2688,19 +2772,7 @@ html body .bmfind input { padding-left: 32px; }
     if (document.activeElement !== $('libQ')) $('libQ').value = S.q;
     $('libLess').classList.toggle('on', !!S.showAll.shelf);
   }
-  /* 本棚の頭（見出し 📚 本棚・☑️ 選ぶ が バーに隠れない所）へ。
-     iPhone の Safari は なめらかなスクロールが 途中で止まる（本の並びを描き直した直後・横に滑る行を動かしたとき など）
-     → スマホは すぐ飛ぶ。そのあと 少しの間 ずれていないか確かめて 直す（指で動かしたら やめる） */
-  let libTopAt = 0;
-  const libTopY = () => { const sec = $('libStk').closest('section'), th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
-    return Math.max(0, Math.round(sec.getBoundingClientRect().top + scrollY - th - 16)); };
-  const libTop = () => {
-    if (!vsTouch.matches) return scrollTo({ top: libTopY(), behavior: 'smooth' });
-    const at = libTopAt = Date.now();
-    const go = () => { if (libTopAt !== at) return; const y = libTopY(); if (Math.abs(scrollY - y) > 2) scrollTo(0, y); };
-    go(); requestAnimationFrame(go); [120, 350, 800].forEach((ms) => setTimeout(go, ms));
-  };
-  ['touchstart', 'wheel'].forEach((t) => addEventListener(t, () => { libTopAt = 0; }, { passive: true, capture: true }));
+  const libTop = () => secGo($('libStk').closest('section'));   // 本棚の頭へ（🧭 セクションへ移動 と同じ）
   $('libCur').addEventListener('click', (e) => {   // フォルダを選ぶ → 絞り込んで 本棚の頭へ
     const b = e.target.closest('[data-f]'); if (!b) return;
     S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); libTop();
@@ -3849,8 +3921,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261211-131223"></script>
+<script src="emoji.js?v=20261211-133921"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261211-131223"></script>
+<script src="mobile.js?v=20261211-133921"></script>
 </body>
 </html>
