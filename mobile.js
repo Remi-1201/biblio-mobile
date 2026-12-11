@@ -11,10 +11,10 @@
   const SYNC_ROOT = 'Biblio-sync';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function toast(msg, err) {
+  function toast(msg, err, ms) {
     const box = $('toasts'); if (!box) return;
     const t = document.createElement('div'); t.className = 'toast ' + (err ? 'err' : ''); t.setAttribute('translate', 'no'); t.textContent = msg;
-    box.appendChild(t); setTimeout(() => t.remove(), 4000);
+    box.appendChild(t); setTimeout(() => t.remove(), ms || 4000);
   }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* なし */ }
 
@@ -657,9 +657,18 @@
       try { const R = await MB.lock(MB.readLoad); const top = [...R.recent].sort((a, b) => (b.t || 0) - (a.t || 0))[0]; if (top) hash = '#' + encodeURIComponent(top.k); } catch { /* なし */ }
     }
     // ?v=…&t=… = GitHub の配信キャッシュを通らず 新しいページを取る（そのページが新しい部品 ?v=<版> を読む）
+    try { sessionStorage.setItem('mbUpdTo', v); } catch { /* なし */ }   // 読み直したあとで「新しくなりました」を出す
     setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '&t=' + Date.now() + hash), 300);
     return true;
   }
+  const verTxt = (v) => String(v || '').replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d$/, '$1/$2/$3 $4:$5');
+  try {   // 🆕 さっき 新しいバージョンに読み直した → しばらく見える知らせ
+    const to = sessionStorage.getItem('mbUpdTo');
+    if (to) {
+      sessionStorage.removeItem('mbUpdTo');
+      if (to === self.MB_VER) setTimeout(() => toast(L('✅ 新しいバージョンになりました', '✅ Updated to the new version') + '（' + verTxt(to) + '）', false, 7000), 1500);
+    }
+  } catch { /* なし */ }
   setTimeout(() => { if (document.visibilityState === 'visible') updateIfNew(); }, 3000);   // 開いたとき（アプリを閉じて開き直したときも）
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'hidden') return onHide();
