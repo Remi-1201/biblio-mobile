@@ -135,6 +135,14 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   html body .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; padding-left: 32px; }
   .bmfx { right: 2px; font-size: 16px; min-width: 36px; min-height: 36px; }
   .bmfl { right: 0; width: auto; max-height: 55vh; }
+  /* 🔝 上のバー: iPhone は 1 行目 = 🔍 書名で探す、2 行目 = フォルダ（横に滑らせる・端まで） */
+  .topf { flex-wrap: wrap; row-gap: 8px; margin: -6px calc(-1 * var(--mbx)) 10px; padding: 6px var(--mbx); }
+  .topfind { order: -1; flex: 1 0 100%; }
+  html body .topfind input { min-height: 42px; border-width: 1px; padding-left: 36px; }
+  .topfind::before { left: 12px; }
+  .topfind .bmfl { left: 0; right: 0; width: auto; }
+  .topchips { flex: 1 0 calc(100% + 2 * var(--mbx)); margin: 0 calc(-1 * var(--mbx)); padding: 2px var(--mbx); gap: 8px; scroll-padding-inline: var(--mbx); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .topchips::after { content: ""; flex: 0 0 1px; }
   .bmfi { padding: 8px; min-height: 48px; }
   .bmfi b { font-size: 15px; } .bmfi .n { font-size: 13px; }
   .filters::after, #bmShelfCats::after, .bmg-cats::after { content: ""; flex: 0 0 1px; }   /* 右端の余白が消えないように */
