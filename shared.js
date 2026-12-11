@@ -17,19 +17,27 @@
             d.createObjectStore('files');                       // id → EPUB の Blob
             d.createObjectStore('kv');                          // 設定・しおり・読んだ位置・同期
           };
-          r.onsuccess = () => res(r.result);
+          r.onsuccess = () => { const d = r.result, me = MDB._p; d.onclose = () => { if (MDB._p === me) MDB._p = null; }; res(d); };   // 勝手に閉じられた → 次は開き直す
           r.onerror = () => { MDB._p = null; rej(r.error); };
         });
       }
       return MDB._p;
     },
-    async req(store, mode, fn) {
+    /* つなぎ直す（iPhone: アプリを裏に置いたあと、前の接続が 切れていたり 固まっていたりする） */
+    reset() { const p = MDB._p; MDB._p = null; if (p) p.then((d) => { try { d.close(); } catch (e) { /* なし */ } }, () => {}); },
+    async req(store, mode, fn, again) {
       const db = await MDB.open();
-      return new Promise((res, rej) => {
-        const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store));
-        tx.oncomplete = () => res(q && 'result' in q ? q.result : undefined);
-        tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('IndexedDB abort'));
-      });
+      try {
+        return await new Promise((res, rej) => {
+          const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store));
+          tx.oncomplete = () => res(q && 'result' in q ? q.result : undefined);
+          tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('IndexedDB abort'));
+        });
+      } catch (e) {
+        // 接続が切れていた（InvalidStateError / UnknownError "Connection to Indexed Database server lost"）→ つなぎ直して 1 回だけ やり直す
+        if (!again && e && (/InvalidState|UnknownError/i.test(e.name || '') || /connection|closing|closed/i.test(e.message || ''))) { MDB.reset(); return MDB.req(store, mode, fn, true); }
+        throw e;
+      }
     },
     get: (s, k) => MDB.req(s, 'readonly', (o) => o.get(k)),
     all: (s) => MDB.req(s, 'readonly', (o) => o.getAll()),

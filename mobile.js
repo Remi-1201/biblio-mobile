@@ -840,6 +840,101 @@
   const hookRows = () => { const m = $('lib'); if (!m || m.__mbRows) return; m.__mbRows = true; new MutationObserver(tidySoon).observe(m, { childList: true, subtree: true }); tidySoon(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookRows); else hookRows();
 
+  /* ---------- 📕 本文が出ないときの守り ----------
+     本文は Service Worker が iPhone の中の EPUB から返す。iPhone では、アプリを裏に置いたあとなどに Service Worker が
+     止まったり固まったりして、本文の所に GitHub の「File not found」や エラーが出ることがある。
+     reader.html の onFrame が MB.frameBad で気づく → MB.frameFix: ① Service Worker を起こして もう一度
+     ② それでもだめなら、このページが 自分で EPUB を開いて 章を組み立てる（Service Worker なしで読める） */
+  const FB = { key: '', n: 0, dead: 0, urls: [] };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  MB.frameBad = (d) => {
+    try {
+      if (!d || !d.documentElement) return false;
+      if (/^blob:/.test(d.URL || '')) return false;                              // ② で組み立てた章
+      if (d.querySelector('meta[name="biblio-error"]')) return true;              // sw.js の rdFail
+      if (/json/i.test(d.contentType || '')) return true;
+      const t = (d.title || '') + ' ' + ((d.body && d.body.textContent) || '').slice(0, 800);
+      return /GitHub Pages/i.test(t) && /not found|404/i.test(t);                 // Service Worker を通らず GitHub まで行った
+    } catch { return false; }
+  };
+  MB.frameFix = async (frame, book, idx, frag) => {
+    const key = book.id + '/' + idx;
+    if (FB.key !== key) { FB.key = key; FB.n = 0; }
+    FB.n++;
+    frame.style.visibility = 'hidden';                                            // エラーのページは見せない
+    try {
+      let swTried = false;                                                        // sw.js が もう やり直した（印つきのエラー）→ ① は飛ばす
+      try { swTried = !!frame.contentDocument.querySelector('meta[name="biblio-error"]'); } catch { /* なし */ }
+      if (FB.n === 1 && !swTried && Date.now() - FB.dead > 60000) {               // ① 起こして もう一度
+        try { const reg = await Promise.race([navigator.serviceWorker.ready, wait(1500)]); if (reg && reg.update) reg.update().catch(() => {}); } catch { /* なし */ }
+        if (frame.isConnected) frame.src = `${MB.BASE}rd/${book.id}/${book.spine[idx].split('/').map(encodeURIComponent).join('/')}?r=${Date.now()}${frag || ''}`;
+        return;
+      }
+      if (FB.n > 3) throw new Error('retry');
+      FB.dead = Date.now();                                                       // しばらくは ① を飛ばして すぐ ② へ
+      const u = await chapterUrl(book, idx);                                      // ②
+      if (frame.isConnected) frame.src = u + (frag || '');
+    } catch (e) {
+      frame.style.visibility = '';
+      toast(L('⚠️ 本文を読み込めませんでした。アプリを閉じて 開き直してください', '⚠️ Could not load this chapter. Please close the app and open it again'), true);
+    }
+  };
+  async function chapterUrl(book, idx) {
+    MDB.reset();
+    const file = await MDB.get('files', book.id);
+    if (!file) throw new Error('no file');
+    const zip = await ZipRead.open(file), path = book.spine[idx];
+    const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
+    const src = await ZipRead.text(zip, path);
+    if (src == null) throw new Error('not in book');
+    let doc = null, xml = false;
+    if (/\.(xhtml|xml)$/i.test(path) || /^\s*<\?xml/.test(src)) {
+      const x = new DOMParser().parseFromString(src, 'application/xhtml+xml');
+      if (!x.getElementsByTagName('parsererror').length) { doc = x; xml = true; }
+    }
+    if (!doc) doc = new DOMParser().parseFromString(src, 'text/html');
+    const urls = [], made = new Map();
+    const find = (base, rel) => {                                                 // 章からの相対パス → EPUB の中の名前
+      if (!rel || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(rel)) return null;
+      let p = rel.split('#')[0].split('?')[0];
+      try { p = decodeURIComponent(p); } catch { /* そのまま */ }
+      const out = [];
+      for (const s of (base + p).split('/')) { if (!s || s === '.') continue; if (s === '..') out.pop(); else out.push(s); }
+      const n = out.join('/');
+      return zip.entries.has(n) ? n : null;
+    };
+    const toUrl = async (name) => {
+      if (!made.has(name)) { const u = URL.createObjectURL(await ZipRead.blob(zip, name, ZipRead.mimeOf(name))); urls.push(u); made.set(name, u); }
+      return made.get(name);
+    };
+    const cssFix = async (css, base) => {                                         // CSS の中の url(…)（字体・背景の絵）
+      const re = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g, map = {};
+      for (const m of css.matchAll(re)) { if (m[2] in map) continue; const n = find(base, m[2]); map[m[2]] = n ? await toUrl(n) : ''; }
+      return css.replace(re, (m, q, u) => (map[u] ? `url("${map[u]}")` : m));
+    };
+    for (const el of [...doc.querySelectorAll('link[href]')]) {
+      if (!/stylesheet/i.test(el.getAttribute('rel') || '')) continue;
+      const n = find(dirOf(path), el.getAttribute('href'));
+      if (!n) continue;
+      const st = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style');
+      st.textContent = await cssFix((await ZipRead.text(zip, n)) || '', dirOf(n));
+      el.replaceWith(st);
+    }
+    for (const el of [...doc.querySelectorAll('style')]) if (/url\(/.test(el.textContent)) el.textContent = await cssFix(el.textContent, dirOf(path));
+    for (const [sel, at] of [['img[src]', 'src'], ['source[src]', 'src'], ['audio[src]', 'src'], ['video[src]', 'src'], ['video[poster]', 'poster'], ['image', 'href'], ['image', 'xlink:href']]) {
+      for (const el of [...doc.querySelectorAll(sel)]) {
+        const v = el.getAttribute(at), n = v && find(dirOf(path), v);
+        if (n) el.setAttribute(at, await toUrl(n));
+      }
+    }
+    const out = xml ? new XMLSerializer().serializeToString(doc) : '<!doctype html>' + doc.documentElement.outerHTML;
+    const u = URL.createObjectURL(new Blob([out], { type: (xml ? 'application/xhtml+xml' : 'text/html') + ';charset=utf-8' }));
+    urls.push(u);
+    const old = FB.urls; FB.urls = urls;
+    setTimeout(() => old.forEach((x) => URL.revokeObjectURL(x)), 5000);
+    return u;
+  }
+
   /* ---------- ⬇️ ダウンロード → 共有シート / ファイルに保存 ---------- */
   function saveFile(blob, name) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';

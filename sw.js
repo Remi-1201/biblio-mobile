@@ -5,7 +5,7 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261211-095903';
+const VER = 'biblio-m2-20261211-101531';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
 const SHELL = ['index.html', 'reader.html', 'shared.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'emoji.js', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png'];
@@ -56,20 +56,52 @@ async function rdFile(rest, req) {
   let inner = rest.slice(cut + 1);
   try { inner = decodeURIComponent(inner); } catch { /* そのまま */ }
   inner = norm(inner);
-  let zip;
-  try { zip = await getZip(id); } catch (e) { return json(500, { error: String(e && e.message || e) }); }
-  if (!zip) return json(404, { error: '本が見つかりません' });
-  const ent = zip.entries.get(inner);
-  if (!ent) return json(404, { error: 'not in book' });
   let type = ZipRead.mimeOf(inner);
+  const media = /^(audio|video)\//.test(type);
   if (/^text\/|xhtml/.test(type)) type += '; charset=utf-8';
+  /* iPhone: アプリを裏に置いたあと、前に開いた EPUB（IndexedDB の Blob）や IndexedDB の接続が 読めなくなって 固まることがある。
+     固まったままだと Safari が あきらめて ネットへ取りに行き、GitHub の「File not found」が 本文の所に出る。
+     → 時間を切り、だめなら 開き直して もう一度。それでもだめなら 印つきのエラーを返す（ページ側 mobile.js が 自分で EPUB から読む） */
+  let r = null, err = null;
+  const quick = Date.now() - (BADT.get(id) || 0) < 30000;   // さっき読めなかった本 → 長く待たない（ページ側が 自分で読む）
+  for (let n = 0; n < (quick ? 1 : 2); n++) {
+    try {
+      const job = rdRead(id, inner, type, media);
+      r = await (media ? job : withTimeout(job, quick ? 1000 : n ? 3000 : 2000));
+      err = null; break;
+    } catch (e) {
+      err = e; ZIPS.delete(id); for (const k of [...BIG.keys()]) if (k.startsWith(id + '/')) BIG.delete(k);
+      MDB.reset();
+    }
+  }
+  if (err) { BADT.set(id, Date.now()); return rdFail(req, 503, String(err && err.message || err)); }
+  BADT.delete(id);
+  if (r.err) return rdFail(req, r.err, r.msg);
+  return ranged(r.b, req, type);
+}
+const BADT = new Map();    // id → 読めなかった時刻
+async function rdRead(id, inner, type, media) {
+  const zip = await getZip(id);
+  if (!zip) return { err: 404, msg: '本が見つかりません' };
+  const ent = zip.entries.get(inner);
+  if (!ent) return { err: 404, msg: 'not in book' };
   const key = id + '/' + inner;
   let b = BIG.get(key);
   if (!b) {
     b = await ZipRead.blob(zip, inner, type);
-    if (ent.method !== 0 && /^(audio|video)\//.test(type)) { BIG.set(key, b); while (BIG.size > 3) BIG.delete(BIG.keys().next().value); }
+    if (ent.method !== 0 && media) { BIG.set(key, b); while (BIG.size > 3) BIG.delete(BIG.keys().next().value); }
+    // 無圧縮の小さいもの = 元の EPUB の一部を指しているだけ → ここで実際に読んで 確かめる（返したあとで固まらないように）
+    else if (ent.method === 0 && !media && b.size < 4 * 1024 * 1024) b = new Blob([await b.arrayBuffer()], { type });
   }
-  return ranged(b, req, type);
+  return { b };
+}
+/* 本文（ページ）として読まれたときは 印つきの HTML、それ以外は JSON */
+function rdFail(req, status, msg) {
+  if (req.mode !== 'navigate' && req.destination !== 'iframe' && req.destination !== 'document') return json(status, { error: msg });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="biblio-error" content="${status}"><meta name="viewport" content="width=device-width, initial-scale=1"></head>`
+    + `<body style="font-family:system-ui,sans-serif;padding:2em;color:#666;text-align:center">⏳<br><small>${esc(msg)}</small></body></html>`,
+    { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 /* ---------- 🖼️ 表紙・⬇️ ダウンロード ---------- */
