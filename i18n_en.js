@@ -1717,5 +1717,18 @@ TB_I18N.load({
 "📦 EPUB だけ": "📦 EPUB only",
 "📦 EPUB に入れた章": "📦 Chapters in the EPUB",
 "📦 翻訳済みの章で EPUB を作る…": "📦 Make an EPUB from translated chapters…",
-"📦 翻訳済みの章を集めています…": "📦 Collecting translated chapters…"
+"📦 翻訳済みの章を集めています…": "📦 Collecting translated chapters…",
+"揃え": "Align",
+"左揃え": "Align left",
+"中央揃え": "Center",
+"右揃え": "Align right",
+"両端揃え": "Justify",
+"文字の色": "Text color",
+"標準": "Default",
+"濃い": "Dark",
+"淡い": "Light",
+"緑": "Green",
+"テラコッタ": "Terracotta",
+"黄土": "Ochre",
+"青灰": "Slate"
 });
