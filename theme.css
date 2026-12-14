@@ -1,7 +1,10 @@
 /* TranslateBooks 共通テーマ — 全ページの <head> の最後で読み込む（各ページの :root を上書き）。
    色: 深いグリーン #5C7F61 = 枠・選択、暖色 = ボタン（テラコッタ #AE5F52 / 黄 #E3C98B）。
    文字: ラテン・ベトナム語 = Be Vietnam Pro、日本語 = BIZ UDPGothic（ユニバーサルデザイン）。オフライン時は Segoe UI / Yu Gothic UI。 */
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=BIZ+UDPGothic:wght@400;700&display=swap");
+/* 字はネットから取らない（ネットが止まっていても 画面がすぐ出る）: Be Vietnam Pro = fonts/ フォルダ、BIZ UDPGothic = Windows に入っている字。
+   iPhone 版は build.py が Google の BIZ UDPGothic をこの上に足す（sw.js が止まらないようにしている）。 */
+@import url("https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap");
+@import url("fonts/ui.css");
 
 /* 色（2026-12 北欧: 生成り・白樺・セージ・くすんだテラコッタ）: 構造・選択 = 深いグリーン #5C7F61、暖色ボタン = テラコッタ、成功 = 黄色 #E3C98B、薄いセージ / ダスティローズは 英語・ベトナム語の色分け・バッジ */
 :root {

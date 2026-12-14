@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261211-141937';</script>
+<script>window.MB_VER = '20261214-095133';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261211-141937"></script>
-<script src="backend.js?v=20261211-141937"></script>
-<script src="i18n.js?v=20261211-141937"></script>
+<script src="shared.js?v=20261214-095133"></script>
+<script src="backend.js?v=20261214-095133"></script>
+<script src="i18n.js?v=20261214-095133"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -839,8 +839,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261211-141937">
-<link rel="stylesheet" href="mobile.css?v=20261211-141937">
+<link rel="stylesheet" href="theme.css?v=20261214-095133">
+<link rel="stylesheet" href="mobile.css?v=20261214-095133">
 </head>
 <body>
 <header class="top">
@@ -1378,8 +1378,9 @@ html body .bmfind input { padding-left: 32px; }
   ];
   S.font = LS('font') || '';
   const fontOf = (id) => FONTS.find((f) => f.id === id) || FONTS[0];
-  const GF_URL = 'https://fonts.googleapis.com/css2?' + FONTS.filter((f) => f.g).map((f) => 'family=' + f.g).join('&') + '&display=swap';
-  function fontLink(doc) {   // Google Fonts を 1 回だけ読み込む（ページ・iframe それぞれ）
+  // 字は fonts/ フォルダのもの（Google Fonts を置いたもの → ネットなしでも使える）。本の iframe からも読めるよう 絶対 URL にする
+  const GF_URL = new URL('fonts/reader.css', document.baseURI).href;
+  function fontLink(doc) {   // 読書用の字を 1 回だけ読み込む（ページ・iframe それぞれ）
     if (!doc || !doc.head || doc.getElementById('rd-gfonts')) return;
     const l = doc.createElementNS('http://www.w3.org/1999/xhtml', 'link');
     l.id = 'rd-gfonts'; l.rel = 'stylesheet'; l.href = GF_URL;
@@ -3957,8 +3958,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261211-141937"></script>
+<script src="emoji.js?v=20261214-095133"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261211-141937"></script>
+<script src="mobile.js?v=20261214-095133"></script>
 </body>
 </html>
