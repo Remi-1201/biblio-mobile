@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261214-095133';</script>
+<script>window.MB_VER = '20261214-141658';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261214-095133"></script>
-<script src="backend.js?v=20261214-095133"></script>
-<script src="i18n.js?v=20261214-095133"></script>
+<script src="shared.js?v=20261214-141658"></script>
+<script src="backend.js?v=20261214-141658"></script>
+<script src="i18n.js?v=20261214-141658"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -839,8 +839,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261214-095133">
-<link rel="stylesheet" href="mobile.css?v=20261214-095133">
+<link rel="stylesheet" href="theme.css?v=20261214-141658">
+<link rel="stylesheet" href="mobile.css?v=20261214-141658">
 </head>
 <body>
 <header class="top">
@@ -3598,8 +3598,20 @@ html body .bmfind input { padding-left: 32px; }
       .en, .en-title { color: #9cc4e8 !important; }
       .vi, .vi-title { color: #e6e9ef !important; }
       .section-break, .pair.caption, .pair.note { color: #9aa3b5 !important; }
-      .pair.quote { background: rgba(255,255,255,.06) !important; }
-      .pair:not(.quote):not(.caption):not(.subhead):not(.dateline) { border-left-color: #4b5568 !important; }` : ''}
+      /* .pair の線・引用の背景は 下の「案 A」で消している */` : ''}
+      /* 対訳・三言語ブック（.pair / .trio）: 1 文ごとの灰色の線をやめて「余白」で区切る（2026-12 案 A）。
+         線は 字下げの段で左右にずれて がたがたに見えた → 線なし。VI = 本文の字、ほかの言語 = 小さく淡く。
+         同じ段落の文は詰め（.cont の前）、段落の間は広く。字下げ（.ind1–3）・字下げ始まり（.pstart）・中央寄せは本のまま。 */
+      .pair, .trio { border-left: 0 !important; background: none !important; padding: 0 !important; margin-top: 0 !important; margin-bottom: ${S.lay.pg != null ? Math.max(S.lay.pg, 0.6) + 0.5 : 1.35}em !important; }
+      .pair:has(+ .pair.cont), .trio:has(+ .trio.cont) { margin-bottom: .55em !important; }
+      .pair > .lang-line, .trio > .lang-line { margin: 0 !important; ${S.lay.lh ? '' : 'line-height: 1.7 !important;'} }
+      .pair > .lang-line + .lang-line, .trio > .lang-line + .lang-line { margin-top: .1em !important; }
+      .pair > .lang-line:not(.vi), .trio > .lang-line:not(.vi) { font-size: .88em !important; color: color-mix(in srgb, ${c[1]} 66%, ${c[0]}) !important; }
+      .pair > .lang-line.vi, .trio > .lang-line.vi { font-size: 1em !important; color: ${c[1]} !important; }
+      .pair.quote > .lang-line, .trio.quote > .lang-line { font-style: italic; }
+      .pair.caption > .lang-line, .pair.note > .lang-line, .pair.row > .lang-line { font-size: .86em !important; }
+      .pair.caption > .lang-line.vi, .pair.note > .lang-line.vi, .pair.row > .lang-line.vi { font-size: .92em !important; }
+      .pair.subhead, .pair.dateline, .trio.subhead, .trio.dateline { margin-top: 1.6em !important; }
       [data-rdbm] { position: relative; }
       [data-rdbm]::before { cursor: pointer; content: ""; position: absolute; left: -18px; top: .15em; width: 12px; height: 1.4em; background: var(--bmc, #f0a73a);
         clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
@@ -3864,7 +3876,8 @@ html body .bmfind input { padding-left: 32px; }
     const blocks = r.blocks.map((b) => {
       if (b.kind === 'image') return `<div class="b image"><img src="/api/bi/img?key=${encodeURIComponent(S.book.key)}&src=${encodeURIComponent(b.text)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></div>`;
       if (b.kind === 'break') return '<div class="b" style="text-align:center;letter-spacing:.5em">* * *</div>';
-      return `<div class="b ${esc(b.kind)}"><div class="en" lang="en">${esc(b.text)}</div>${b.vi ? `<div class="vi" lang="vi">${esc(b.vi)}</div>` : '<div class="vi none">⏳ まだ翻訳されていません</div>'}</div>`;
+      const br = (t) => esc(t).replace(/\s*⏎\s*/g, '<br>');   // ⏎ = 原書の改行（詩・手紙）→ そのまま改行
+      return `<div class="b ${esc(b.kind)}"><div class="en" lang="en">${br(b.text)}</div>${b.vi ? `<div class="vi" lang="vi">${br(b.vi)}</div>` : '<div class="vi none">⏳ まだ翻訳されていません</div>'}</div>`;
     }).join('');
     $('livePage').innerHTML = `<h1>${esc(r.title)}</h1>${r.title_vi ? `<div class="tvi">${esc(r.title_vi)}</div>` : '<div style="height:1em"></div>'}${blocks}
       <div class="livebar">${c.no < d.chapters.length ? '▶ 次の章へは → キー' : '🏁 おわり'}</div>`;
@@ -3958,8 +3971,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261214-095133"></script>
+<script src="emoji.js?v=20261214-141658"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261214-095133"></script>
+<script src="mobile.js?v=20261214-141658"></script>
 </body>
 </html>
