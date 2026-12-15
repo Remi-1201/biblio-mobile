@@ -64,6 +64,9 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   html body .rbar:not(.bottom) .rtools { order: 5; gap: 3px; flex: 1 1 100%; justify-content: space-between; }
   /* 2 段目のボタン（A− A＋ ☀ 📐 Aa ♥ 🖼️ 🔖 📑）を 375px 幅でも 1 行に（幅いっぱいに 均等に並べる） */
   html body .rbar:not(.bottom) .rtools .rb { padding-left: 5px !important; padding-right: 5px !important; min-width: 32px; }
+  /* A− A＋ は Aa（フォント）の小窓の中へ（🔍 の場所をゆずって 1 行に収める） */
+  #rdSmaller, #rdBigger { display: none !important; }
+  .fp-sz { display: block; }
   /* フォント・レイアウトの小窓: 画面の下から出す */
   .fontpop { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(64px + env(safe-area-inset-bottom)) !important;
     width: auto !important; max-height: 62dvh !important; }
@@ -76,6 +79,22 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   html body .bmp-h .ib .ti { width: 22px; height: 22px; }
   html body .bmp-h #bmAdd { flex: 1 1 auto; margin: 0; min-height: 40px; font-size: 15px; white-space: nowrap; }
   html body .bmp-h #bmClose { margin-left: 6px; }
+  /* 🔍 本の中を探す: 題名は出す（✕ は右端）。入力は 16px 以上（iPhone が拡大しない）、▲▼ は 指で押せる大きさ */
+  html body .srp .bmp-h > b { display: block; flex: 1 1 auto; font-size: 16px; }
+  html body .srqw input { font-size: 16px; min-height: 42px; }
+  .srqw .srx { font-size: 16px; min-width: 36px; min-height: 36px; }
+  .srnav button, .srmini button { min-width: 42px; height: 36px; font-size: 15px; }
+  .srnav { font-size: 13.5px; }
+  .sri .s { font-size: 15px; } .sri .v { font-size: 14px; }
+  .srmini { bottom: 10px; font-size: 14px; }
+  .srmini .q { max-width: 34vw; }
+  .gs-in { padding: 0 var(--mbx, 14px); }
+  .gs-h .gsb { width: 42px; height: 42px; }
+  .gs-hits { padding-left: 0; }
+  .gs-f { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--mbx, 14px)); padding: 0 var(--mbx, 14px) 10px; }
+  .gs-f::-webkit-scrollbar { display: none; }
+  .gs-f > * { flex: none; }
+  .gsh .s, .gsm .s { font-size: 15px; } .gsh .v, .gsm .v { font-size: 14px; }
   .xm { padding: 10px; align-items: end; }
   .xs { width: 100% !important; border-radius: 18px 18px 14px 14px !important; }
   .hero { gap: 12px !important; }

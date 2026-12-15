@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-133918';</script>
+<script>window.MB_VER = '20261215-145618';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-133918"></script>
-<script src="backend.js?v=20261215-133918"></script>
-<script src="i18n.js?v=20261215-133918"></script>
+<script src="shared.js?v=20261215-145618"></script>
+<script src="backend.js?v=20261215-145618"></script>
+<script src="i18n.js?v=20261215-145618"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -270,6 +270,74 @@ body.bmdrag iframe { pointer-events: none; }
 .bmp-h > * { flex-shrink: 0; } .bmp-h > b { flex-shrink: 1; } .bmp-h { gap: 2px; padding: 10px 8px; } .bmp-h .ib { padding: 3px 4px; } .bmp-h .rb { padding: 5px 9px; margin: 0 2px; } .bmp-h > span:first-child { margin-right: 4px; }   /* ボタンが増えても ✕ が はみ出さない */
 .bmp-l { overflow-y: auto; padding: 10px; display: grid; gap: 10px; align-content: start; flex: 1; grid-auto-rows: max-content; }
 .bmp-f { padding: 8px 12px; border-top: 1px solid var(--rline); font-size: 11.5px; color: var(--rmuted); }
+/* 🔍 本の中を探す（しおり一覧と同じ場所に出る。どちらか 1 つ） */
+.srqw { position: relative; display: flex; align-items: center; padding: 10px 10px 6px; }
+.srqw input { flex: 1; min-width: 0; border: 1px solid var(--rline); border-radius: 999px; background: var(--rbg, transparent); color: var(--rfg); font: inherit; font-size: 14px; padding: 8px 34px 8px 14px; outline: none; }
+.srqw input:focus { border-color: var(--accent, #5c7f61); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #5c7f61) 18%, transparent); }
+.srqw .srx { position: absolute; right: 16px; border: 0; background: none; color: var(--rmuted); font: inherit; font-size: 14px; padding: 4px 6px; border-radius: 999px; cursor: pointer; }
+.srqw .srx[hidden] { display: none; }
+.srnav { display: flex; align-items: center; gap: 4px; padding: 0 10px 8px; border-bottom: 1px solid var(--rline); font-size: 12.5px; color: var(--rmuted); min-height: 30px; }
+.srnav .sri-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srnav .srpos { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--rfg); margin-right: 4px; }
+.srnav button, .srmini button { border: 1px solid var(--rline); background: transparent; color: var(--rfg); font: inherit; font-size: 13px; min-width: 32px; height: 28px; border-radius: 8px; cursor: pointer; }
+.srnav button:hover, .srmini button:hover { border-color: var(--accent, #5c7f61); }
+.srnav button:disabled { opacity: .35; cursor: default; }
+.srl { gap: 6px; }
+.srch { font-size: 12px; font-weight: 700; color: var(--rmuted); padding: 8px 2px 0; display: flex; gap: 6px; align-items: baseline; }
+.srch:first-child { padding-top: 0; }
+.srch b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.sri { display: block; width: 100%; text-align: left; border: 1px solid var(--rline); border-radius: 10px; background: transparent; color: var(--rfg); font: inherit; padding: 7px 10px; cursor: pointer; line-height: 1.5; }
+.sri:hover { border-color: color-mix(in srgb, var(--accent, #5c7f61) 55%, var(--rline)); }
+.sri.on { border-color: var(--accent, #5c7f61); box-shadow: inset 3px 0 0 var(--accent, #5c7f61); }
+.sri .s, .gsh .s, .gsm .s { display: block; font-size: 13.5px; }
+.sri .v, .gsh .v, .gsm .v { display: block; font-size: 12.5px; color: var(--rmuted, var(--muted)); margin-top: 2px; }
+.sri mark, .gsh mark, .gsm mark { background: rgba(242, 196, 86, .45); color: inherit; border-radius: 3px; padding: 0 1px; }
+.srmore { justify-self: center; border: 1px dashed var(--rline); background: none; color: var(--rmuted); font: inherit; font-size: 12.5px; padding: 6px 16px; border-radius: 999px; cursor: pointer; }
+.srrec { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--rmuted); }
+.srrec button { border: 1px solid var(--rline); background: none; color: var(--rfg); font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.srhint { font-size: 12px; color: var(--rmuted); line-height: 1.7; padding: 4px 2px; }
+.srhint code { font-size: 12px; }
+#rdFind.on { background: none; border-color: var(--accent, #5c7f61); color: var(--accent, #5c7f61); }
+/* 結果のパネルを閉じても 探している間は 下に小さく残る: 3/23 ▲ ▼ ✕ */
+.srmini { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px);
+  padding: 4px 5px 4px 12px; border-radius: 999px; background: var(--rbar); color: var(--rfg); border: 1px solid var(--rline); box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 13px; }
+.srmini.hidden { display: none; }
+.srmini .q { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; cursor: pointer; }
+.srmini .srpos { font-variant-numeric: tabular-nums; margin: 0 4px; color: var(--rmuted); }
+.srmini button { border-radius: 999px; }
+/* 🔍 本文としおりを探す（本棚ぜんぶ）: 画面いっぱい */
+.gs { position: fixed; inset: 0; z-index: 70; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+.gs.hidden { display: none; }
+.gs-in { width: min(980px, 100%); margin: 0 auto; padding: 0 20px; }
+.gs-top { border-bottom: 1px solid var(--line); background: var(--bg); }
+.gs-h { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; }
+.gs-h .gsb { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; cursor: pointer; }
+.gs-h .bmfind { flex: 1 1 auto; max-width: none; order: 0; }
+.gs-h .bmfind input { font-size: 15px; padding: 9px 34px 9px 36px; }
+.gs-f { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 0 10px; }
+.gs-f .fchip { font-size: 13px; padding: 5px 12px; }
+.gs-f select { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; padding: 5px 10px; max-width: 220px; }
+.gs-f .lkc .lkh { fill: #D9725F; stroke: #D9725F; margin-right: 3px; }
+.gs-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 0 40px; }
+.gs-info { font-size: 12.5px; color: var(--muted); padding: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.gs-sec { margin: 0 0 18px; }
+.gs-bh { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: var(--text); font: inherit; text-align: left; padding: 6px 2px; cursor: pointer; }
+.gs-bh .mc { width: 26px; height: 38px; flex: none; border-radius: 2px 5px 5px 2px; overflow: hidden; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.gs-bh .mc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gs-bh b { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-bh .n { flex: none; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.gs-bh:hover b { color: var(--accent); }
+.gs-hits { display: grid; gap: 6px; padding-left: 36px; }
+.gsh, .gsm { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; padding: 8px 12px; cursor: pointer; line-height: 1.55; }
+.gsh:hover, .gsm:hover { border-color: var(--accent); }
+.gsh small, .gsm small { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+.gsm .lk .lkh { fill: #D9725F; stroke: #D9725F; width: 13px; height: 13px; vertical-align: -2px; }
+.gs-more { justify-self: start; border: 1px dashed var(--line); background: none; color: var(--muted); font: inherit; font-size: 12.5px; padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.gs-more:hover { border-color: var(--accent); color: var(--accent); }
+.gs-empty { padding: 30px 0; text-align: center; color: var(--muted); }
+.bmfi.gsrow { font-weight: 700; }
+.bmfi.gsrow b { color: var(--accent); }
+.bmfi.gsrow kbd { flex: none; font: inherit; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
 .bmi { border: 1px solid var(--rline); border-radius: 12px; background: var(--rbg); overflow: hidden; }
 .bmi.hl { border-color: #f0a73a; box-shadow: 0 0 0 3px rgba(240,167,58,.3); }
 .bmi .go { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; background: none; color: inherit; cursor: pointer; padding: 10px 12px 6px; font: inherit; }
@@ -576,6 +644,10 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .fontpop .ft i { font-style: normal; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fontpop .ck { color: var(--accent); font-weight: 800; }
 /* Aa: 揃え・言語ごとの文字の色（この PC に保存） */
+.fp-sz { display: none; }   /* 文字の大きさ: iPhone だけ（PC は 上のバーの A− A＋） */
+.fp-szr { display: flex; align-items: center; gap: 10px; padding: 2px 10px 8px; }
+.fp-szr button { flex: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; padding: 8px 0; cursor: pointer; }
+.fp-szr span { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
 .fontpop .fp-h { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 8px 10px 4px; }
 .fontpop .fp-al { display: flex; gap: 4px; padding: 0 8px 4px; }
 .fontpop .fp-al button { width: auto; flex: 1 1 0; justify-content: center; padding: 6px 4px; min-height: 36px; border: 1.5px solid var(--line); font-size: 11.5px; font-weight: 700; }
@@ -919,8 +991,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-133918">
-<link rel="stylesheet" href="mobile.css?v=20261215-133918">
+<link rel="stylesheet" href="theme.css?v=20261215-145618">
+<link rel="stylesheet" href="mobile.css?v=20261215-145618">
 </head>
 <body>
 <header class="top">
@@ -947,7 +1019,7 @@ html body .bmfind input { padding-left: 32px; }
     <div class="inbox" id="inList"></div>
   </section>
   <section id="recentSec" class="hidden">
-    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す" title="本を探して開く（押すと 最近読んだ 10 冊）"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
+    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名・本文を探す" title="本を探して開く（押すと 最近読んだ 10 冊）。Enter = 本文としおりから探す"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
     <div class="sec-h"><span class="e">🕘</span><h2>続きから読む</h2></div>
     <div id="heroBox"></div>
   </section>
@@ -987,6 +1059,7 @@ html body .bmfind input { padding-left: 32px; }
     <span class="thwrap" id="thWrap"><button class="rb" id="rdTheme" title="背景色・明るさ">☀️</button><div class="fontpop themepop hidden" id="themePop"></div></span>
     <span class="laywrap" id="layWrap"><button class="rb" id="rdLay" title="本文のレイアウト（幅・位置・余白・行間）">📐</button><div class="fontpop laypop hidden" id="layPop"></div></span>
     <span class="fontwrap"><button class="rb" id="rdFont" title="フォント">Aa</button><div class="fontpop hidden" id="fontPop"></div></span>
+    <button class="rb" id="rdFind" title="本の中を探す（F・Ctrl+F）">🔍</button>
     <button class="rb" id="rdLike" title="お気に入りに入れる"><svg class="ti lkh" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></button>
     <button class="rb" id="rdPics" title="本の中の絵（I）">🖼️</button>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
@@ -1005,6 +1078,13 @@ html body .bmfind input { padding-left: 32px; }
       <div class="bmp-l" id="bmList"></div>
       <div class="bmp-f">💾 しおりは <code>reader_bookmarks.json</code> に保存（Google ドライブで同期）</div>
     </aside>
+    <aside class="bmp srp hidden" id="srPanel">
+      <div class="bmp-h"><span style="font-size:20px">🔍</span><b>本の中を探す</b><button class="ib" id="srClose" title="閉じる（Esc）">✕</button></div>
+      <div class="srqw"><input id="srQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 言葉を入れる（Enter = 次へ）"><button type="button" class="srx" id="srQx" title="消す" hidden>✕</button></div>
+      <div class="srnav"><span class="sri-n" id="srInfo"></span><span class="srpos" id="srPos"></span><button type="button" id="srPrev" title="前へ（Shift+Enter）">▲</button><button type="button" id="srNext" title="次へ（Enter）">▼</button></div>
+      <div class="bmp-l srl" id="srList"></div>
+    </aside>
+    <div class="srmini hidden" id="srMini"><span class="q" id="srMq" translate="no" title="結果の一覧"></span><span class="srpos" id="srMpos"></span><button type="button" id="srMprev" title="前へ">▲</button><button type="button" id="srMnext" title="次へ">▼</button><button type="button" id="srMx" title="探すのをやめる">✕</button></div>
   </div>
   <div class="rbar bottom" id="rdFoot">
     <div class="rinfo" id="rdInfo" hidden><span id="rdLeft"></span><span id="rdBookPg"></span></div>
@@ -1062,6 +1142,13 @@ html body .bmfind input { padding-left: 32px; }
     <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><button class="ib" id="picClose" title="閉じる">✕</button></div>
     <div class="picg" id="picGrid"></div>
   </div>
+</div>
+<div class="gs hidden" id="gsModal">
+  <div class="gs-top"><div class="gs-in">
+    <div class="gs-h"><button type="button" class="gsb" id="gsBack" title="戻る（Esc）">←</button><span class="bmfind has" id="gsFind"><input id="gsQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 本文としおりを探す"><button type="button" class="bmfx" id="gsX" title="消す">✕</button></span></div>
+    <div class="gs-f" id="gsF"></div>
+  </div></div>
+  <div class="gs-body" id="gsBody"><div class="gs-in"><div class="gs-info" id="gsInfo"></div><div id="gsList"></div></div></div>
 </div>
 <div class="jobs" id="jobs"></div>
 <div class="toasts" id="toasts"></div>
@@ -1436,7 +1523,10 @@ html body .bmfind input { padding-left: 32px; }
     render();
     document.body.appendChild(bg);
   }
-  function setLib(r) { S.lib = r.items || []; if (r.folders) S.libFolders = r.folders; S.owner = !!r.owner; }
+  function setLib(r) {
+    S.lib = r.items || []; if (r.folders) S.libFolders = r.folders; S.owner = !!r.owner;
+    if (!S.srWarmT) S.srWarmT = setTimeout(() => srWarm(), 8000);   // 🔍 索引を 使っていない間に作っておく
+  }
   /* ✏️ 🗑️ フォルダの名前変更・削除（持ち主 = Rema だけ。Google ドライブのフォルダも変わる） */
   async function renameFolder() {
     const old = S.renF, name = (($('rnfIn') || {}).value || '').trim();
@@ -1527,7 +1617,8 @@ html body .bmfind input { padding-left: 32px; }
   }
   function renderFontPop() {
     const rt = curRT(), bg = (RT_C[rt] || RT_C.light)[0];
-    $('fontPop').innerHTML = `<div class="fp-h">揃え</div>
+    $('fontPop').innerHTML = `<div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
+      <div class="fp-h">揃え</div>
       <div class="fp-al"><button data-al="" class="fp-bk ${S.al ? '' : 'on'}" title="本のデザインどおり">本のまま</button>${ALIGNS.map(([k, t, d]) => `<button data-al="${k}" class="${S.al === k ? 'on' : ''}" title="${t}">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}</div>
       <div class="fp-h">文字の色</div>
@@ -1545,6 +1636,8 @@ html body .bmfind input { padding-left: 32px; }
     fontLink(document); renderFontPop();
   };
   $('fontPop').onclick = (e) => {
+    const z = e.target.closest('[data-fs]');   // iPhone: A− / A＋ は ここ（上のバーに 🔍 の場所をゆずる）
+    if (z) return keepRead(() => { S.fs = Math.max(70, Math.min(200, S.fs + 10 * Math.sign(+z.dataset.fs))); LS('fs', S.fs); renderFontPop(); setRT(); });
     const a = e.target.closest('[data-al]'), t = e.target.closest('[data-tc]'), b = e.target.closest('[data-font]');
     if (a) return keepRead(() => { S.al = a.dataset.al; LS('al', S.al); renderFontPop(); setRT(); });
     if (t) { const [lg, id] = t.dataset.tc.split(':'); S.tc[lg] = id; LS('tc', S.tc); renderFontPop(); setRT(); return; }
@@ -1691,6 +1784,7 @@ html body .bmfind input { padding-left: 32px; }
     saveNow(); readingFlush();
     $('rd').classList.add('hidden'); document.body.style.overflow = ''; $('rdBody').innerHTML = '';
     $('bmPanel').classList.add('hidden'); $('rdMarks').classList.remove('on'); $('picModal').classList.add('hidden');
+    $('srPanel').classList.add('hidden'); $('rdFind').classList.remove('on'); srReset();
     nxReset(); swCancel(); SW.stack = [];
     clearTimeout(S.liveTimer); S.mode = null; S.book = null; S.liveData = null; S.pendingAt = null;
     renderRecent(); renderBmShelf(); renderGrid(); renderLive();
@@ -1710,7 +1804,7 @@ html body .bmfind input { padding-left: 32px; }
     if (e.key === 'ArrowLeft' && !$('rdPrev').disabled) { e.preventDefault(); $('rdPrev').click(); }
     else if (e.key === 'ArrowRight' && !$('rdNext').disabled) { e.preventDefault(); $('rdNext').click(); }
     else if ((e.key === 'PageDown' || e.key === 'ArrowDown' || (e.key === ' ' && !e.shiftKey)) && !e.ctrlKey && !e.altKey && !e.metaKey) nxPush(NX_NEED / 2 + 1, true);   // 章の最後で 2 回 → 次の章
-    else if (e.key === 'Escape') { if (!$('picModal').classList.contains('hidden')) $('picModal').classList.add('hidden'); else if (!$('catModal').classList.contains('hidden')) $('catModal').classList.add('hidden'); else if (!$('expModal').classList.contains('hidden')) $('expModal').classList.add('hidden'); else if (!$('bmPanel').classList.contains('hidden')) openPanel(false); else closeReader(); }
+    else if (e.key === 'Escape') { if (!$('picModal').classList.contains('hidden')) $('picModal').classList.add('hidden'); else if (!$('catModal').classList.contains('hidden')) $('catModal').classList.add('hidden'); else if (!$('expModal').classList.contains('hidden')) $('expModal').classList.add('hidden'); else if (!$('srPanel').classList.contains('hidden')) srPanel(false); else if (!$('bmPanel').classList.contains('hidden')) openPanel(false); else closeReader(); }
   }
   document.addEventListener('keydown', keyNav);
   /* ---- 進み具合バーをドラッグ → 指を離した所の章・位置へ（ドラッグ中は 章の名前と % を吹き出しに） ---- */
@@ -2466,6 +2560,7 @@ html body .bmfind input { padding-left: 32px; }
     const p = $('bmPanel'); const on = show ?? p.classList.contains('hidden');
     if (!on && S.editing) finishEdit();
     const keep = on === p.classList.contains('hidden') ? keepSpot() : null;   // 幅が変わっても読んでいた段落を同じ高さに
+    if (on && !$('srPanel').classList.contains('hidden')) { $('srPanel').classList.add('hidden'); $('rdFind').classList.remove('on'); }   // 🔍 と しおり は どちらか 1 つ
     if (on) setBmpw(LS('bmpw'));
     p.classList.toggle('hidden', !on); $('rdMarks').classList.toggle('on', on);
     if (keep) requestAnimationFrame(() => requestAnimationFrame(keep));
@@ -2671,6 +2766,7 @@ html body .bmfind input { padding-left: 32px; }
     if (e.key === 'b' || e.key === 'B') { e.preventDefault(); addMark(); }
     else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); openPanel(); }
     else if ((e.key === 'i' || e.key === 'I') && S.mode === 'epub') { e.preventDefault(); picOpen(); }
+    else if ((e.key === 'f' || e.key === 'F' || e.key === '/') && S.mode === 'epub') { e.preventDefault(); srPanel(true); }
   }
   document.addEventListener('keydown', markKeys);
   // thư viện: しおり gần đây (mọi sách)
@@ -2992,7 +3088,12 @@ html body .bmfind input { padding-left: 32px; }
   function topList() {
     const L = $('topFindList'), q = $('topQ').value, hits = topHits(q);
     topI = Math.min(topI, Math.max(0, hits.length - 1));
-    L.innerHTML = hits.length ? (q.trim() ? '' : '<div class="bmfcap">🕘 最近読んだ本</div>') + hits.map((h, i) => `<button type="button" class="bmfi${i === topI ? ' on' : ''}" data-topk="${esc(h.k)}">
+    const gs = q.trim() ? [{ k: '__gs' }] : [];   // 打ったら いちばん上 = 「本文としおりから探す」（Enter）
+    if (gs.length) hits.unshift(gs[0]);
+    topI = Math.min(topI, Math.max(0, hits.length - 1));
+    L.innerHTML = hits.length ? (q.trim() ? '' : '<div class="bmfcap">🕘 最近読んだ本</div>') + hits.map((h, i) => h.k === '__gs'
+      ? `<button type="button" class="bmfi gsrow${i === topI ? ' on' : ''}" data-topk="__gs"><span>📄</span><b>本文としおりから「<span translate="no">${esc(q.trim())}</span>」を探す</b><kbd>Enter</kbd></button>`
+      : `<button type="button" class="bmfi${i === topI ? ' on' : ''}" data-topk="${esc(h.k)}">
         <span class="mc" style="${grad(h.title)}"><img src="${bmCover(h.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
         <b translate="no">${esc(h.title)}</b>${h.pct != null ? `<span class="n">📍 ${Math.round(h.pct * 100)}%</span>` : ''}</button>`).join('')
       : '<div class="bmfe">🔍 見つかりません</div>';
@@ -3000,6 +3101,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   const topClose = () => { $('topFindList').hidden = true; };
   function topPick(k) {
+    if (k === '__gs') { const q = $('topQ').value.trim(); topClose(); $('topQ').blur(); return gsOpen(q); }
     $('topQ').value = ''; $('topFind').classList.remove('has'); topClose(); $('topQ').blur();
     if (k.startsWith('live:')) openLive(k.slice(5)); else openBook(k.slice(5));   // 前に読んでいた所から
   }
@@ -3481,18 +3583,19 @@ html body .bmfind input { padding-left: 32px; }
     try { b = await api('/api/rd/book?id=' + id); } catch (e) { return toast(e.message, 'err'); }
     S.book = b; S.mode = b.kind; S.pendingAt = null;
     S.book.id = S.book.id || id; likePaint();
+    if (SR.book !== id) srReset();   // ② から開いた本は 結果をそのまま持ってくる
     $('rdTitle').textContent = b.title;
     $('rdSub').textContent = (b.authors || []).join(', ');
     $('rdView').classList.add('hidden');
     openReader();
     if (b.kind === 'pdf') {
       $('rdToc').classList.add('hidden'); $('rdFoot').classList.add('hidden');
-      ['rdSmaller', 'rdBigger', 'thWrap', 'rdMark', 'rdPics'].forEach((x) => $(x).classList.add('hidden'));
+      ['rdSmaller', 'rdBigger', 'thWrap', 'rdMark', 'rdPics', 'rdFind'].forEach((x) => $(x).classList.add('hidden'));
       pdfGo(at && at.page);
       saveNow(); renderMarks(); return;
     }
     $('rdMark').classList.remove('hidden');
-    ['rdSmaller', 'rdBigger', 'thWrap', 'rdPics'].forEach((x) => $(x).classList.remove('hidden'));
+    ['rdSmaller', 'rdBigger', 'thWrap', 'rdPics', 'rdFind'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdToc').classList.remove('hidden'); $('rdFoot').classList.remove('hidden');
     if (!b.spine.length) { $('rdBody').innerHTML = '<div class="empty" style="margin:30px">⚠️ 本文が見つかりません</div>'; return; }
     const toc = b.toc && b.toc.length ? b.toc : b.spine.map((h, i) => ({ label: `${i + 1}. ${h.split('/').pop()}`, href: h, frag: '', depth: 0 }));
@@ -3505,6 +3608,7 @@ html body .bmfind input { padding-left: 32px; }
     if (at) S.pendingAt = at; else S.restoreY = pos.y || 0;
     goEpub(Math.max(0, Math.min(pos.i || 0, b.spine.length - 1)));
     renderMarks();
+    if (SR.book === id && SR.hits.length) { if (SR.wantPanel) srPanel(true, false); SR.wantPanel = false; srNav(); srMini(); }
   }
   /* ---------- 🖼️ 本の中の絵: すべての章から 絵を集めて 一覧に。押すと その絵の所へ（PC・iPhone 共通） ----------
      章の HTML を順に読んで <img> と SVG の <image> を拾う（本ごとに 1 回。開いている間は覚えておく）。
@@ -3605,6 +3709,414 @@ html body .bmfind input { padding-left: 32px; }
     // 上にある絵が あとから読み込まれると 位置がずれる → 少し後に もう一度（その間に 自分でスクロールしたら やめる）
     [300, 900, 1800].forEach((ms) => setTimeout(() => { if (Math.abs(se.scrollTop - y) < 2) y = put(); }, ms));
   }
+  /* ---------- 🔍 本文を探す（① 読んでいる本の中 ・ ② 本棚ぜんぶ と しおり）PC・iPhone 共通 ----------
+     本ごとに 1 回、章の HTML を読んで「段落の組」（対訳 = 原文 ＋ VI）の文を集め、この端末（ブラウザ）の IndexedDB にしまう。本のファイルが変わったら作り直す。
+     段落の番号は 読書画面の blocks() と同じ数え方 → しおりと同じように その所へ飛べる。
+     探し方: 大文字・小文字、全角・半角は同じ。ベトナム語の符号（dấu）は「賢く」: 符号なしで打つ → 符号を無視（trieu → triệu, triều）、符号ありで打つ → その符号だけ */
+  const SR_V = 3, SR_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img';
+  const SR = { mem: new Map(), building: new Map(), book: null, q: '', terms: [], hits: [], cur: -1, tok: 0, lim: 200, wantPanel: false };
+  const srDbP = { p: null };
+  function srDb() {
+    return srDbP.p || (srDbP.p = new Promise((ok, ng) => {
+      const r = indexedDB.open('biblio-search', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('idx');
+      r.onsuccess = () => ok(r.result); r.onerror = () => { srDbP.p = null; ng(r.error); };
+    }));
+  }
+  async function srIdb(mode, fn) {
+    const db = await srDb();
+    return new Promise((ok, ng) => { const t = db.transaction('idx', mode), r = fn(t.objectStore('idx')); t.oncomplete = () => ok(r && r.result); t.onerror = () => ng(t.error); t.onabort = () => ng(t.error); });
+  }
+  // 1 文字 → 1 文字（位置がずれない = 結果の中で 色を付ける所が そのまま分かる）
+  const SR_W = /[\uFF01-\uFF5E\uFF61-\uFF9F\u3000]/g, SR_L = /[\u00C0-\u024F\u1E00-\u1EFF]/g;
+  function srLow(s) {
+    let t = s.toLowerCase();
+    if (t.length !== s.length) { t = ''; for (const c of s) { const l = c.toLowerCase(); t += l.length === c.length ? l : c; } }
+    return t.replace(SR_W, (c) => { const k = c.normalize('NFKC'); return k.length === 1 ? k.toLowerCase() : c; });
+  }
+  const srBare = (t) => t.replace(SR_L, (c) => (c === 'đ' || c === 'Đ' ? 'd' : c.normalize('NFD')[0]));
+  function srParse(q) {   // 空白で区切る = 全部ある段落。"…" / 「…」 = ひと続きの言葉
+    const out = [];
+    String(q || '').normalize('NFC').replace(/"([^"]+)"|“([^”]+)”|「([^」]+)」|(\S+)/g, (_, a, b, c, d) => {
+      const t = srLow((a || b || c || d).replace(/\s+/g, ' ').trim());
+      if (t && !out.some((x) => x.t === t)) out.push({ t, bare: srBare(t) === t });
+      return '';
+    });
+    return out;
+  }
+  const srOk = (terms) => terms.length > 0 && terms.some((x) => x.t.length >= 2 || /[\u3400-\u9FFF\uF900-\uFAFF]/.test(x.t));
+  function srRanges(t, terms) {   // 文の中で 見つかった所 [[はじめ, おわり], …]
+    const lo = srLow(t); let ba = null; const R = [];
+    for (const x of terms) {
+      const h = x.bare ? (ba || (ba = srBare(lo))) : lo;
+      for (let i = h.indexOf(x.t); i >= 0; i = h.indexOf(x.t, i + x.t.length)) R.push([i, i + x.t.length]);
+    }
+    R.sort((a, b) => a[0] - b[0]);
+    const M = []; for (const r of R) { const l = M[M.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else M.push(r.slice()); }
+    return M;
+  }
+  function srHas(t, terms) { const lo = srLow(String(t || '').normalize('NFC')); let ba = null; return terms.every((x) => (x.bare ? (ba || (ba = srBare(lo))) : lo).includes(x.t)); }
+  function srSnip(t, terms, max = 160) {   // 見つかった所の前後だけ（色付き）
+    t = String(t || '').replace(/\s*\n\s*/g, ' ');
+    const R = srRanges(t, terms);
+    let a = R.length && R[0][0] > 50 ? R[0][0] - 40 : 0;
+    const z = Math.min(t.length, a + max); if (z - a < max) a = Math.max(0, z - max);
+    let o = a ? '…' : '', p = a;
+    for (const [x, y] of R) {
+      if (y <= a || x >= z) continue;
+      const xx = Math.max(x, p), yy = Math.min(y, z); if (yy <= xx) continue;
+      o += esc(t.slice(p, xx)) + '<mark>' + esc(t.slice(xx, yy)) + '</mark>'; p = yy;
+    }
+    return o + esc(t.slice(p, z)) + (z < t.length ? '…' : '');
+  }
+  const srLines = (r, terms) => (r[3] ? `<span class="s" translate="no">${srSnip(r[3], terms)}</span>` : '') + (r[4] ? `<span class="v" translate="no">${srSnip(r[4], terms)}</span>` : '');
+  // 章の文書 → 段落の組 [章, 段落の番号, 続く段落の数, 原文, VI]
+  function srRows(d, i) {
+    const body = d.body || d.querySelector('body'); if (!body) return [];
+    const els = [...body.querySelectorAll(SR_SEL)], out = [];
+    let last = null, lastPair = null, nLink = 0, nAll = 0;
+    els.forEach((el, n) => {
+      if (el.localName === 'img') return;
+      if (el.parentElement && el.parentElement.closest(SR_SEL)) return;   // 入れ子（li の中の p など）→ 外側の文に入っている
+      const t = clean(el.textContent).normalize('NFC'); if (!t) return;
+      if (el.closest('nav')) return;   // 目次（nav）
+      nAll++;
+      const a1 = el.querySelectorAll('a'); if (a1.length === 1 && clean(a1[0].textContent) === clean(el.textContent) && a1[0].getAttribute('href')) { nLink++; return; }   // リンクだけの行 = 目次の 1 行
+      const pr = el.closest('.pair, .trio'), vi = !!pr && el.classList.contains('vi');
+      if (pr && last && lastPair === pr) {
+        if (vi) last[4] = last[4] ? last[4] + '\n' + t : t; else last[3] = last[3] ? last[3] + '\n' + t : t;
+        last[2] = n - last[1]; return;
+      }
+      last = [i, n, 0, vi ? '' : t, vi ? t : '']; lastPair = pr; out.push(last);
+    });
+    return nLink >= 5 && nLink >= nAll * 0.35 ? [] : out;   // ほとんどがリンク = 目次のページ → 探さない
+  }
+  const srLocal = (id) => !(window.MB && MB.cloudIds && MB.cloudIds.has(id));   // iPhone: まだ iPhone に入れていない本は 読めない
+  const srSig = (lb) => `${lb.size}:${lb.mtime}`;
+  async function srBuild(lb, prog) {
+    const bk = await api('/api/rd/book?id=' + encodeURIComponent(lb.id));
+    if (bk.kind !== 'epub' || !bk.spine || !bk.spine.length) return null;
+    const ch = bk.spine.map(() => ''); let lab = '';
+    const toc = bk.toc || [];
+    for (let i = 0; i < bk.spine.length; i++) { for (const t of toc) if (bk.spine.indexOf(t.href) === i) { lab = t.label || lab; break; } ch[i] = lab; }
+    const per = []; let next = 0, done = 0, err = false;
+    const work = async () => {
+      while (next < bk.spine.length) {
+        const i = next++;
+        try { per[i] = srRows(await picDoc(rdUrl(lb.id, bk.spine[i])), i); } catch { per[i] = []; err = true; }
+        done++; if (prog) prog(done, bk.spine.length);
+      }
+    };
+    await Promise.all([0, 1, 2, 3].map(work));
+    const rec = { v: SR_V, sig: srSig(lb), title: bk.title || lb.name, ch, rows: per.flat() };
+    if (!err) await srIdb('readwrite', (st) => st.put(rec, lb.id)).catch(() => {});
+    return rec;
+  }
+  function srIndex(id, prog) {   // → { id, title, ch, rows: [{ r, lo, ba }] }（読めない本 → null）
+    const lb = S.lib.find((x) => x.id === id);
+    if (!lb || lb.ext !== 'epub' || !srLocal(id)) return Promise.resolve(null);
+    const m = SR.mem.get(id); if (m && m.sig === srSig(lb)) return Promise.resolve(m);
+    if (!SR.building.has(id)) {
+      SR.building.set(id, (async () => {
+        let rec = await srIdb('readonly', (st) => st.get(id)).catch(() => null);
+        if (!rec || rec.v !== SR_V || rec.sig !== srSig(lb)) rec = await srBuild(lb, prog).catch(() => null);
+        if (!rec) return null;
+        const mm = { id, sig: rec.sig, title: rec.title, ch: rec.ch, rows: rec.rows.map((r) => { const lo = srLow(r[3] + '\n' + r[4]), ba = srBare(lo); return { r, lo, ba: ba === lo ? lo : ba }; }) };
+        SR.mem.set(id, mm); return mm;
+      })().finally(() => SR.building.delete(id)));
+    }
+    return SR.building.get(id);
+  }
+  const srMatch = (m, terms) => m.rows.filter((x) => terms.every((t) => (t.bare ? x.ba : x.lo).includes(t.t))).map((x) => x.r);
+  // 使っていない間に 本棚の本の索引を作っておく（1 冊ずつ。もう新しい本は飛ばす）。消えた本の索引は捨てる
+  async function srWarm() {
+    if (SR.warming) return; SR.warming = true;
+    try {
+      const keys = await srIdb('readonly', (st) => st.getAllKeys()).catch(() => []);
+      const ids = new Set(S.lib.map((b) => b.id));
+      for (const k of keys || []) if (!ids.has(k)) await srIdb('readwrite', (st) => st.delete(k)).catch(() => {});
+      for (const lb of S.lib.filter((b) => b.ext === 'epub' && !b.hidden && srLocal(b.id))) {
+        if (SR.mem.has(lb.id) || SR.building.has(lb.id)) continue;
+        const rec = await srIdb('readonly', (st) => st.get(lb.id)).catch(() => null);
+        if (rec && rec.v === SR_V && rec.sig === srSig(lb)) continue;
+        await srBuild(lb).catch(() => {});
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    } finally { SR.warming = false; }
+  }
+  function srRecent(q) {
+    let a = LS('srRec'); if (!Array.isArray(a)) a = [];
+    if (q === undefined) return a;
+    q = String(q).trim(); if (!q) return a;
+    a = [q, ...a.filter((x) => x !== q)].slice(0, 6); LS('srRec', a); return a;
+  }
+  const srRecHtml = () => { const a = srRecent(); return a.length ? `<div class="srrec"><span>🕘</span>${a.map((q) => `<button type="button" data-srrec="${esc(q)}" translate="no">${esc(q)}</button>`).join('')}</div>` : ''; };
+  const SR_HINT = '<div class="srhint">空白で区切る = 全部ある段落 ・ <code>"…"</code> = ひと続きの言葉<br>ベトナム語: 符号なしで打つと 符号を無視（trieu → triệu, triều）</div>';
+  /* ① 読んでいる本の中 */
+  function srReset() {
+    SR.tok++; SR.book = null; SR.q = ''; SR.terms = []; SR.hits = []; SR.cur = -1; SR.lim = 200;
+    if ($('srQ')) { $('srQ').value = ''; $('srQx').hidden = true; }
+    srUnpaint(); srNav(); srMini();
+  }
+  async function srFind(q) {
+    const b = S.book; if (!b || S.mode !== 'epub') return;
+    const terms = srParse(q), tok = ++SR.tok;
+    SR.book = b.id; SR.q = q; SR.terms = terms; SR.hits = []; SR.cur = -1; SR.lim = 200;
+    if (!srOk(terms)) { srDraw(); srPaint(); srNav(); srMini(); return; }
+    $('srInfo').textContent = '⏳ …'; $('srList').innerHTML = '';
+    const m = await srIndex(b.id, (d, n) => { if (tok === SR.tok) $('srInfo').textContent = `⏳ 準備中 ${d}/${n} 章`; });
+    if (tok !== SR.tok) return;
+    SR.hits = m ? srMatch(m, terms) : [];
+    if (SR.hits.length) srRecent(q);
+    srDraw(); srPaint(); srNav(); srMini();
+  }
+  function srDraw() {
+    const L = $('srList'); if (!L) return;
+    if (!srOk(SR.terms)) { $('srInfo').textContent = ''; L.innerHTML = srRecHtml() + SR_HINT; return; }
+    const H = SR.hits;
+    if (!H.length) { L.innerHTML = '<div class="empty">🔍 見つかりません</div>' + SR_HINT; return; }
+    const m = SR.mem.get(SR.book), ch = (m && m.ch) || [];
+    const cnt = {}; H.forEach((h) => { cnt[h[0]] = (cnt[h[0]] || 0) + 1; });
+    let o = '', prev = -1;
+    const n = Math.min(H.length, SR.lim);
+    for (let k = 0; k < n; k++) {
+      const h = H[k];
+      if (h[0] !== prev) { prev = h[0]; o += `<div class="srch"><b translate="no">${esc(ch[h[0]] || scLabel(h[0]) || `${h[0] + 1}`)}</b><span>${cnt[h[0]]} 件</span></div>`; }
+      o += `<button type="button" class="sri${k === SR.cur ? ' on' : ''}" data-srk="${k}">${srLines(h, SR.terms)}</button>`;
+    }
+    if (H.length > n) o += `<button type="button" class="srmore" data-srmore>▼ もっと見る（あと ${H.length - n} 件）</button>`;
+    L.innerHTML = o;
+  }
+  function srNav() {
+    if (!$('srInfo')) return;
+    const n = SR.hits.length, ok = srOk(SR.terms);
+    if (ok && SR.book && !SR.building.has(SR.book)) {
+      const chs = new Set(SR.hits.map((h) => h[0])).size;
+      $('srInfo').textContent = n ? `${n} 件 ・ ${chs} 章` : '0 件';
+    }
+    $('srPos').textContent = n && SR.cur >= 0 ? `${SR.cur + 1}/${n}` : '';
+    $('srPrev').disabled = $('srNext').disabled = !n;
+  }
+  function srMini() {
+    const el = $('srMini'); if (!el) return;
+    const on = !!(S.book && SR.book === S.book.id && SR.hits.length && $('srPanel').classList.contains('hidden') && !$('rd').classList.contains('hidden'));
+    el.classList.toggle('hidden', !on); if (!on) return;
+    $('srMq').textContent = '🔍 ' + SR.q;
+    $('srMpos').textContent = SR.cur >= 0 ? `${SR.cur + 1}/${SR.hits.length}` : `${SR.hits.length} 件`;
+  }
+  const srNarrow = () => innerWidth < 900;
+  function srPanel(show, focus = true) {
+    const p = $('srPanel'), on = show ?? p.classList.contains('hidden');
+    if (on && S.mode !== 'epub') return;
+    const keep = on === p.classList.contains('hidden') ? keepSpot() : null;
+    if (on && !$('bmPanel').classList.contains('hidden')) { $('bmPanel').classList.add('hidden'); $('rdMarks').classList.remove('on'); }
+    if (on) setBmpw(LS('bmpw'));
+    p.classList.toggle('hidden', !on); $('rdFind').classList.toggle('on', on);
+    if (keep) requestAnimationFrame(() => requestAnimationFrame(keep));
+    srMini();
+    if (on) {
+      if (SR.book !== S.book.id) srReset();
+      $('srQ').value = SR.q; $('srQx').hidden = !SR.q;
+      srDraw(); srNav();
+      const on1 = $('srList').querySelector('.sri.on'); if (on1) on1.scrollIntoView({ block: 'center' });
+      if (focus) setTimeout(() => { $('srQ').focus(); $('srQ').select(); }, 30);
+    }
+  }
+  function srGo(k, stay) {
+    const h = SR.hits[k]; if (!h) return;
+    SR.cur = k;
+    $('srList').querySelectorAll('.sri.on').forEach((e) => e.classList.remove('on'));
+    const el = $('srList').querySelector(`[data-srk="${k}"]`);
+    if (el) { el.classList.add('on'); if (!$('srPanel').classList.contains('hidden')) el.scrollIntoView({ block: 'nearest' }); }
+    srNav(); srMini();
+    const at = { i: h[0], n: h[1], span: h[2], sr: true };
+    if (h[0] === S.idx && frameDoc()) srShow(at);
+    else { S.pendingAt = at; S.restoreY = 0; goEpub(h[0]); }
+    if (!stay && srNarrow()) srPanel(false, false);   // iPhone: 一覧は たたんで 本文を見せる（下の 3/23 ▲▼ で続ける）
+  }
+  function srStep(d) {
+    const H = SR.hits, n = H.length; if (!n) return;
+    let k;
+    if (SR.cur < 0) {   // 最初: 読んでいる所から 前 / 後ろ
+      const tb = S.mode === 'epub' ? topBlock() : null, here = [S.idx, tb ? tb.n : 0];
+      const after = (h) => h[0] > here[0] || (h[0] === here[0] && h[1] >= here[1]);
+      k = d > 0 ? H.findIndex(after) : H.length - 1 - [...H].reverse().findIndex((h) => !after(h));
+      if (k < 0 || k >= n) k = d > 0 ? 0 : n - 1;
+    } else k = (SR.cur + d + n) % n;
+    if (k > SR.lim - 1) { SR.lim = k + 50; srDraw(); }
+    srGo(k, true);
+  }
+  function srShow(at) {   // 見つかった段落を 画面の上から 3 割くらいの所へ。色を付けて 光らせる
+    const d = frameDoc(), se = d && d.scrollingElement; if (!se) return;
+    const els = blocks(), el = els[at.n];
+    srPaint();
+    if (!el) return;
+    se.scrollTop += el.getBoundingClientRect().top - Math.round(d.defaultView.innerHeight * 0.28);
+    els.slice(at.n, at.n + 1 + (at.span || 0)).forEach(flash); saveSoon();
+  }
+  function srUnpaint() {
+    const d = frameDoc(), w = d && d.defaultView;
+    try { if (w && w.CSS && w.CSS.highlights) { w.CSS.highlights.delete('bsr'); w.CSS.highlights.delete('bsrc'); } } catch { }
+  }
+  function srPaint() {   // 開いている章の中の 見つかった言葉に色（今の 1 つは濃く）。CSS Custom Highlight（古いブラウザは 光らせるだけ）
+    const d = frameDoc(), w = d && d.defaultView; if (!d || !d.body || !w) return;
+    srUnpaint();
+    if (!w.CSS || !w.CSS.highlights || !w.Highlight || !S.book || SR.book !== S.book.id || !srOk(SR.terms)) return;
+    if (!SR.hits.some((h) => h[0] === S.idx)) return;
+    if (!d.getElementById('rd-sr')) {
+      const st = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); st.id = 'rd-sr';
+      st.textContent = '::highlight(bsr) { background-color: rgba(242, 196, 86, .42); } ::highlight(bsrc) { background-color: #F2B84B; color: #1d1d1d; }';
+      (d.head || d.documentElement).appendChild(st);
+    }
+    const h = SR.hits[SR.cur], els = blocks();
+    const curEls = h && h[0] === S.idx ? els.slice(h[1], h[1] + 1 + (h[2] || 0)) : [];
+    const all = [], cur = [], tw = d.createTreeWalker(d.body, 4);
+    for (let nd; (nd = tw.nextNode());) {
+      const t = nd.data; if (!t || t.length < 1) continue;
+      const R = srRanges(t, SR.terms); if (!R.length) continue;
+      const inCur = curEls.some((e) => e.contains(nd));
+      for (const [a, z] of R) { const rg = d.createRange(); rg.setStart(nd, a); rg.setEnd(nd, z); (inCur ? cur : all).push(rg); }
+    }
+    try { w.CSS.highlights.set('bsr', new w.Highlight(...all)); w.CSS.highlights.set('bsrc', new w.Highlight(...cur)); } catch { }
+  }
+  function srKeys(e) {   // Ctrl+F（読んでいる間だけ = ブラウザの検索の代わり）・F3 / Shift+F3 = 次 / 前
+    if ($('rd').classList.contains('hidden') || S.mode !== 'epub') return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); srPanel(true); }
+    else if (e.key === 'F3' && SR.hits.length) { e.preventDefault(); srStep(e.shiftKey ? -1 : 1); }
+  }
+  document.addEventListener('keydown', srKeys);
+  let srT = 0;
+  $('rdFind').onclick = () => srPanel();
+  $('srClose').onclick = () => srPanel(false);
+  $('srQ').addEventListener('input', () => {
+    $('srQx').hidden = !$('srQ').value;
+    clearTimeout(srT); srT = setTimeout(() => srFind($('srQ').value), 350);
+  });
+  $('srQ').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault(); const q = $('srQ').value;
+      if (q === SR.q && SR.book === (S.book && S.book.id) && SR.hits.length) srStep(e.shiftKey ? -1 : 1);
+      else { clearTimeout(srT); srFind(q).then(() => { if (SR.hits.length) srStep(1); }); }
+    } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); srPanel(false); }
+  });
+  $('srQx').onclick = () => { srReset(); SR.book = S.book && S.book.id; srDraw(); $('srQ').focus(); };
+  $('srPrev').onclick = () => srStep(-1);
+  $('srNext').onclick = () => srStep(1);
+  $('srList').onclick = (e) => {
+    const r = e.target.closest('[data-srrec]'); if (r) { $('srQ').value = r.dataset.srrec; $('srQx').hidden = false; srFind(r.dataset.srrec); return; }
+    if (e.target.closest('[data-srmore]')) { SR.lim += 300; srDraw(); return; }
+    const b = e.target.closest('[data-srk]'); if (b) srGo(+b.dataset.srk);
+  };
+  $('srMprev').onclick = () => srStep(-1);
+  $('srMnext').onclick = () => srStep(1);
+  $('srMq').onclick = () => srPanel(true, false);
+  $('srMx').onclick = () => srReset();
+  /* ② 本文 と しおり を 本棚ぜんぶから（いちばん上の 🔍 → Enter） */
+  const GS = { tok: 0, kind: 'all', folder: '', lk: false, terms: [], res: null, mk: false, t: 0 };
+  function gsOpen(q) {
+    $('gsModal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    $('gsQ').value = q || ''; gsRun();
+    if (!q) setTimeout(() => $('gsQ').focus(), 30);
+  }
+  function gsClose() { $('gsModal').classList.add('hidden'); document.body.style.overflow = ''; GS.tok++; }
+  const gsBookOk = (b) => (!GS.folder || b.folder === GS.folder || b.folder.startsWith(GS.folder + '/')) && (!GS.lk || b.liked);
+  const gsMarkOk = (m) => {
+    if (GS.lk && !m.like) return false;
+    if (!GS.folder) return true;
+    const b = m.k.startsWith('book:') && S.lib.find((x) => x.id === m.k.slice(5));
+    return !!b && (b.folder === GS.folder || b.folder.startsWith(GS.folder + '/'));
+  };
+  async function gsRun() {
+    const q = $('gsQ').value, terms = srParse(q), tok = ++GS.tok;
+    GS.terms = terms; GS.mk = false;
+    const books = S.lib.filter((b) => !b.hidden && b.ext === 'epub');
+    GS.res = { q, marks: [], books: [], done: 0, n: books.filter((b) => srLocal(b.id)).length,
+      cloud: books.filter((b) => !srLocal(b.id)).length, pdf: S.lib.filter((b) => !b.hidden && b.ext !== 'epub').length, open: {} };
+    if (!srOk(terms)) return gsDraw();
+    srRecent(q);
+    GS.res.marks = S.bms.filter(bmAlive).filter((m) => srHas([m.snip, m.vi, m.note, m.ch, m.title, (catOf(m) || {}).name].filter(Boolean).join('\n'), terms))
+      .sort((a, b) => (b.edited || b.t) - (a.edited || a.t));
+    gsDraw();
+    const L = books.filter((b) => srLocal(b.id)).sort((a, b) => (SR.mem.has(b.id) ? 1 : 0) - (SR.mem.has(a.id) ? 1 : 0));
+    let i = 0;
+    const work = async () => {
+      while (i < L.length) {
+        const b = L[i++];
+        const m = await srIndex(b.id).catch(() => null);
+        if (tok !== GS.tok) return;
+        GS.res.done++;
+        if (m) { const hits = srMatch(m, terms); if (hits.length) GS.res.books.push({ b, m, hits }); }
+        if (!GS.t) GS.t = setTimeout(() => { GS.t = 0; if (tok === GS.tok) gsDraw(); }, 250);
+      }
+    };
+    await Promise.all([work(), work()]);
+    if (tok === GS.tok) { clearTimeout(GS.t); GS.t = 0; gsDraw(); }
+  }
+  function gsDraw() {
+    const R = GS.res, T = GS.terms; if (!R) return;
+    const ok = srOk(T);
+    const marks = ok ? R.marks.filter(gsMarkOk) : [], books = ok ? R.books.filter((x) => gsBookOk(x.b)).sort((a, b) => b.hits.length - a.hits.length || a.b.name.localeCompare(b.b.name)) : [];
+    const nText = books.reduce((a, x) => a + x.hits.length, 0);
+    const fl = [...new Set(S.lib.filter((b) => !b.hidden).map((b) => b.folder).filter(Boolean))].sort();
+    if (GS.folder && !fl.includes(GS.folder)) GS.folder = '';
+    $('gsF').innerHTML = !ok ? '' : [['all', `すべて <small>${marks.length + nText}</small>`], ['text', `📄 本文 <small>${nText}</small>`], ['mark', `🔖 しおり <small>${marks.length}</small>`]]
+      .map(([k, l]) => `<button type="button" class="fchip ${GS.kind === k ? 'on' : ''}" data-gsk="${k}">${l}</button>`).join('')
+      + `<button type="button" class="fchip lkc ${GS.lk ? 'on' : ''}" data-gslk title="お気に入りの本・しおりだけ">${TI.heart}お気に入り</button>`
+      + (fl.length > 1 ? `<select id="gsFolder" title="フォルダ"><option value="">📁 すべての本</option>${fl.map((f) => `<option value="${esc(f)}" ${f === GS.folder ? 'selected' : ''}>📁 ${esc(f)}</option>`).join('')}</select>` : '');
+    const busy = ok && R.done < R.n;
+    $('gsInfo').innerHTML = !ok ? '' : [
+      busy ? `<span>⏳ 準備中 ${R.done}/${R.n} 冊</span>` : `<span>📚 ${books.length} 冊 ・ ${nText} 件</span>`,
+      R.cloud ? `<span>📥 iPhone にない本 ${R.cloud} 冊は 探せません</span>` : '',
+      R.pdf ? `<span>📄 PDF ${R.pdf} 冊は 対象外</span>` : ''].join('');
+    if (!ok) { $('gsList').innerHTML = `<div class="srwrap">${srRecHtml()}${SR_HINT}</div>`; return; }
+    let o = '';
+    if (GS.kind !== 'text' && marks.length) {
+      const sh = GS.mk ? marks : marks.slice(0, 5);
+      o += `<div class="gs-sec"><div class="gs-bh" style="cursor:default"><b>🔖 しおり</b><span class="n">${marks.length} 件</span></div><div class="gs-hits" style="padding-left:0">`
+        + sh.map((m) => { const c = catOf(m); return `<button type="button" class="gsm" data-gsm="${m.id}"><small translate="no">${esc(m.title || '')}${m.ch ? ' ・ ' + esc(m.ch) : ''}${c ? ` ・ ${esc(c.icon || '🏷️')} ${esc(c.name)}` : ''}${m.like ? ` <span class="lk">${TI.heart}</span>` : ''}</small>`
+          + `<span class="s" translate="no">${srSnip(srcSnip(m), T)}</span>${m.vi ? `<span class="v" translate="no">${srSnip(m.vi, T)}</span>` : ''}${m.note && srHas(m.note, T) ? `<span class="v" translate="no">📝 ${srSnip(m.note, T)}</span>` : ''}</button>`; }).join('')
+        + (marks.length > 5 && !GS.mk ? `<button type="button" class="gs-more" data-gsmk>▼ あと ${marks.length - 5} 件</button>` : '') + '</div></div>';
+    }
+    if (GS.kind !== 'mark') for (const x of books) {
+      const id = x.b.id, ttl = x.m.title || x.b.name;
+      o += `<div class="gs-sec"><button type="button" class="gs-bh" data-gsb="${id}" title="この本を開いて 結果の一覧を見る"><span class="mc" style="${grad(ttl)}"><img src="${bmCover('book:' + id)}" alt="" loading="lazy" onerror="this.remove()"></span><b translate="no">${esc(ttl)}</b><span class="n">${x.hits.length} 件</span></button><div class="gs-hits">`
+        + x.hits.slice(0, 3).map((h, k) => `<button type="button" class="gsh" data-gsb="${id}" data-gsh="${k}"><small translate="no">📍 ${esc(x.m.ch[h[0]] || `${h[0] + 1}`)}</small>${srLines(h, T)}</button>`).join('')
+        + (x.hits.length > 3 ? `<button type="button" class="gs-more" data-gsb="${id}" data-gsall>▼ この本で あと ${x.hits.length - 3} 件を見る</button>` : '') + '</div></div>';
+    }
+    if (!o) o = busy ? '' : '<div class="gs-empty">🔍 見つかりません</div>';
+    $('gsList').innerHTML = o;
+  }
+  function gsPick(id, k, panel) {
+    const x = GS.res && GS.res.books.find((y) => y.b.id === id); if (!x) return;
+    const h = x.hits[k || 0];
+    gsClose();
+    SR.book = id; SR.q = GS.res.q; SR.terms = GS.terms; SR.hits = x.hits; SR.cur = k || 0; SR.lim = Math.max(200, SR.cur + 50);
+    SR.wantPanel = panel || !srNarrow();
+    openBook(id, { i: h[0], n: h[1], span: h[2], sr: true });
+  }
+  $('gsBack').onclick = gsClose;
+  $('gsX').onclick = () => { $('gsQ').value = ''; gsRun(); $('gsQ').focus(); };
+  let gsT = 0;
+  $('gsQ').addEventListener('input', () => { clearTimeout(gsT); gsT = setTimeout(gsRun, 450); });
+  $('gsQ').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(gsT); gsRun(); $('gsQ').blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); gsClose(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('gsModal').classList.contains('hidden') && e.target !== $('gsQ')) { e.preventDefault(); gsClose(); } });
+  $('gsF').onclick = (e) => {
+    const k = e.target.closest('[data-gsk]'); if (k) { GS.kind = k.dataset.gsk; return gsDraw(); }
+    if (e.target.closest('[data-gslk]')) { GS.lk = !GS.lk; gsDraw(); }
+  };
+  $('gsF').onchange = (e) => { if (e.target.id === 'gsFolder') { GS.folder = e.target.value; gsDraw(); } };
+  $('gsList').onclick = (e) => {
+    const r = e.target.closest('[data-srrec]'); if (r) { $('gsQ').value = r.dataset.srrec; return gsRun(); }
+    if (e.target.closest('[data-gsmk]')) { GS.mk = true; return gsDraw(); }
+    const m = e.target.closest('[data-gsm]');
+    if (m) { const bm = S.bms.find((x) => x.id === m.dataset.gsm); if (bm) { gsClose(); goMark(bm); } return; }
+    const b = e.target.closest('[data-gsb]'); if (!b) return;
+    if (b.dataset.gsh != null) gsPick(b.dataset.gsb, +b.dataset.gsh);
+    else gsPick(b.dataset.gsb, 0, true);   // 本の名前・「あと N 件」→ 開いて 結果の一覧も
+  };
   function pdfGo(page) {
     const b = S.book;
     $('rdBody').innerHTML = `<iframe class="rframe" src="${MB_BASE}rd/${b.id}/${encodeURIComponent(b.path.split(/[\\/]/).pop())}${page ? '#page=' + page : ''}" title="PDF"></iframe>`;
@@ -3943,10 +4455,12 @@ html body .bmfind input { padding-left: 32px; }
     const se = d.scrollingElement;
     markRibbons();
     if (S.pendingPic != null && se) { const n = S.pendingPic; S.pendingPic = null; S.pendingAt = null; S.restoreY = 0; setTimeout(() => picShow(n), 80); }
-    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => scrollToMark(at), 80); }
+    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => (at.sr ? srShow(at) : scrollToMark(at)), 80); }
     else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => holdFrac(d, se, y), 60); }
     else if (!S.pendingFrag && se) se.scrollTop = 0;
     S.pendingFrag = '';
+    setTimeout(srPaint, 120);   // 🔍 探している言葉に色（この章にあれば）
+    d.addEventListener('keydown', srKeys);
     d.addEventListener('keydown', keyNav);
     d.addEventListener('scroll', () => { setProg(S.idx, S.book.spine.length, frameY()); saveSoon(); vsPing(); }, { passive: true });
     d.addEventListener('keydown', markKeys);
@@ -4122,6 +4636,7 @@ html body .bmfind input { padding-left: 32px; }
     $('rdTitle').textContent = d.title; $('rdSub').textContent = d.author || '';
     ['rdSmaller', 'rdBigger', 'thWrap', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdPics').classList.add('hidden');   // 翻訳中の本: 絵の一覧はなし
+    $('rdFind').classList.add('hidden'); srReset();   // 翻訳中の本: 🔍 はなし（あとで）
     likePaint();   // 翻訳中の本: ♥ はなし
     $('rdView').classList.remove('hidden');
     $('rdView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view));
@@ -4262,8 +4777,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-133918"></script>
+<script src="emoji.js?v=20261215-145618"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-133918"></script>
+<script src="mobile.js?v=20261215-145618"></script>
 </body>
 </html>
