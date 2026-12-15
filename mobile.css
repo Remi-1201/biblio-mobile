@@ -90,6 +90,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .srmini .q { max-width: 34vw; }
   .gs-in { padding: 0 var(--mbx, 14px); }
   .gs-h .gsb { width: 42px; height: 42px; }
+  .gs-h .srfz { height: 42px; }
   .gs-hits { padding-left: 0; }
   .gs-f { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--mbx, 14px)); padding: 0 var(--mbx, 14px) 10px; }
   .gs-f::-webkit-scrollbar { display: none; }

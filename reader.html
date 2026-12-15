@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-145618';</script>
+<script>window.MB_VER = '20261215-150928';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-145618"></script>
-<script src="backend.js?v=20261215-145618"></script>
-<script src="i18n.js?v=20261215-145618"></script>
+<script src="shared.js?v=20261215-150928"></script>
+<script src="backend.js?v=20261215-150928"></script>
+<script src="i18n.js?v=20261215-150928"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -295,6 +295,9 @@ body.bmdrag iframe { pointer-events: none; }
 .srmore { justify-self: center; border: 1px dashed var(--rline); background: none; color: var(--rmuted); font: inherit; font-size: 12.5px; padding: 6px 16px; border-radius: 999px; cursor: pointer; }
 .srrec { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--rmuted); }
 .srrec button { border: 1px solid var(--rline); background: none; color: var(--rfg); font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.srfz { flex: none; min-width: 0 !important; padding: 0 9px; white-space: nowrap; color: var(--rmuted) !important; }
+.gs-h .srfz { height: 40px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted) !important; font: inherit; font-size: 13px; padding: 0 12px; cursor: pointer; }
+.srfz.on, .gs-h .srfz.on { background: color-mix(in srgb, var(--accent, #5c7f61) 14%, transparent) !important; border-color: var(--accent, #5c7f61) !important; color: var(--accent, #5c7f61) !important; font-weight: 700; }
 .srhint { font-size: 12px; color: var(--rmuted); line-height: 1.7; padding: 4px 2px; }
 .srhint code { font-size: 12px; }
 #rdFind.on { background: none; border-color: var(--accent, #5c7f61); color: var(--accent, #5c7f61); }
@@ -991,8 +994,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-145618">
-<link rel="stylesheet" href="mobile.css?v=20261215-145618">
+<link rel="stylesheet" href="theme.css?v=20261215-150928">
+<link rel="stylesheet" href="mobile.css?v=20261215-150928">
 </head>
 <body>
 <header class="top">
@@ -1081,7 +1084,7 @@ html body .bmfind input { padding-left: 32px; }
     <aside class="bmp srp hidden" id="srPanel">
       <div class="bmp-h"><span style="font-size:20px">🔍</span><b>本の中を探す</b><button class="ib" id="srClose" title="閉じる（Esc）">✕</button></div>
       <div class="srqw"><input id="srQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 言葉を入れる（Enter = 次へ）"><button type="button" class="srx" id="srQx" title="消す" hidden>✕</button></div>
-      <div class="srnav"><span class="sri-n" id="srInfo"></span><span class="srpos" id="srPos"></span><button type="button" id="srPrev" title="前へ（Shift+Enter）">▲</button><button type="button" id="srNext" title="次へ（Enter）">▼</button></div>
+      <div class="srnav"><button type="button" class="srfz" id="srFz" title="≈ あいまい: 空白で区切った言葉が 全部ある段落 ・ ベトナム語の符号を無視（もう一度押すと ふつう = 入れたまま）">≈ あいまい</button><span class="sri-n" id="srInfo"></span><span class="srpos" id="srPos"></span><button type="button" id="srPrev" title="前へ（Shift+Enter）">▲</button><button type="button" id="srNext" title="次へ（Enter）">▼</button></div>
       <div class="bmp-l srl" id="srList"></div>
     </aside>
     <div class="srmini hidden" id="srMini"><span class="q" id="srMq" translate="no" title="結果の一覧"></span><span class="srpos" id="srMpos"></span><button type="button" id="srMprev" title="前へ">▲</button><button type="button" id="srMnext" title="次へ">▼</button><button type="button" id="srMx" title="探すのをやめる">✕</button></div>
@@ -1145,7 +1148,7 @@ html body .bmfind input { padding-left: 32px; }
 </div>
 <div class="gs hidden" id="gsModal">
   <div class="gs-top"><div class="gs-in">
-    <div class="gs-h"><button type="button" class="gsb" id="gsBack" title="戻る（Esc）">←</button><span class="bmfind has" id="gsFind"><input id="gsQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 本文としおりを探す"><button type="button" class="bmfx" id="gsX" title="消す">✕</button></span></div>
+    <div class="gs-h"><button type="button" class="gsb" id="gsBack" title="戻る（Esc）">←</button><span class="bmfind has" id="gsFind"><input id="gsQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 本文としおりを探す"><button type="button" class="bmfx" id="gsX" title="消す">✕</button></span><button type="button" class="srfz" id="gsFz" title="≈ あいまい: 空白で区切った言葉が 全部ある段落 ・ ベトナム語の符号を無視（もう一度押すと ふつう = 入れたまま）">≈ あいまい</button></div>
     <div class="gs-f" id="gsF"></div>
   </div></div>
   <div class="gs-body" id="gsBody"><div class="gs-in"><div class="gs-info" id="gsInfo"></div><div id="gsList"></div></div></div>
@@ -3714,7 +3717,7 @@ html body .bmfind input { padding-left: 32px; }
      段落の番号は 読書画面の blocks() と同じ数え方 → しおりと同じように その所へ飛べる。
      探し方: 大文字・小文字、全角・半角は同じ。ベトナム語の符号（dấu）は「賢く」: 符号なしで打つ → 符号を無視（trieu → triệu, triều）、符号ありで打つ → その符号だけ */
   const SR_V = 3, SR_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img';
-  const SR = { mem: new Map(), building: new Map(), book: null, q: '', terms: [], hits: [], cur: -1, tok: 0, lim: 200, wantPanel: false };
+  const SR = { mem: new Map(), building: new Map(), book: null, q: '', terms: [], hits: [], cur: -1, tok: 0, lim: 200, wantPanel: false, fz: LS('srFz') === '1' };
   const srDbP = { p: null };
   function srDb() {
     return srDbP.p || (srDbP.p = new Promise((ok, ng) => {
@@ -3735,27 +3738,37 @@ html body .bmfind input { padding-left: 32px; }
     return t.replace(SR_W, (c) => { const k = c.normalize('NFKC'); return k.length === 1 ? k.toLowerCase() : c; });
   }
   const srBare = (t) => t.replace(SR_L, (c) => (c === 'đ' || c === 'Đ' ? 'd' : c.normalize('NFD')[0]));
-  function srParse(q) {   // 空白で区切る = 全部ある段落。"…" / 「…」 = ひと続きの言葉
+  // 言葉 1 つ。空白は 改行・空白いくつでも OK（本文の中で 行が分かれていても 見つかる）
+  function srTerm(s, bare) {
+    const t = srLow(s.replace(/\s+/g, ' ').trim()); if (!t) return null;
+    return { t, bare: bare && srBare(t) === t, re: t.includes(' ') ? new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')) : null };
+  }
+  // ふつう = 入れた言葉 そのまま（大文字・小文字、全角・半角は同じ）。≈ あいまい = 空白で区切る → 全部ある段落、"…" / 「…」 = ひと続き、符号なし → 符号を無視
+  function srParse(q) {
+    q = String(q || '').normalize('NFC');
+    if (!SR.fz) { const x = srTerm(q, false); return x ? [x] : []; }
     const out = [];
-    String(q || '').normalize('NFC').replace(/"([^"]+)"|“([^”]+)”|「([^」]+)」|(\S+)/g, (_, a, b, c, d) => {
-      const t = srLow((a || b || c || d).replace(/\s+/g, ' ').trim());
-      if (t && !out.some((x) => x.t === t)) out.push({ t, bare: srBare(t) === t });
+    q.replace(/"([^"]+)"|“([^”]+)”|「([^」]+)」|(\S+)/g, (_, a, b, c, d) => {
+      const x = srTerm(a || b || c || d, true);
+      if (x && !out.some((y) => y.t === x.t)) out.push(x);
       return '';
     });
     return out;
   }
+  const srIn = (h, x) => (x.re ? x.re.test(h) : h.includes(x.t));
   const srOk = (terms) => terms.length > 0 && terms.some((x) => x.t.length >= 2 || /[\u3400-\u9FFF\uF900-\uFAFF]/.test(x.t));
   function srRanges(t, terms) {   // 文の中で 見つかった所 [[はじめ, おわり], …]
     const lo = srLow(t); let ba = null; const R = [];
     for (const x of terms) {
       const h = x.bare ? (ba || (ba = srBare(lo))) : lo;
-      for (let i = h.indexOf(x.t); i >= 0; i = h.indexOf(x.t, i + x.t.length)) R.push([i, i + x.t.length]);
+      if (x.re) { const g = new RegExp(x.re.source, 'g'); for (let m; (m = g.exec(h));) R.push([m.index, m.index + m[0].length]); }
+      else for (let i = h.indexOf(x.t); i >= 0; i = h.indexOf(x.t, i + x.t.length)) R.push([i, i + x.t.length]);
     }
     R.sort((a, b) => a[0] - b[0]);
     const M = []; for (const r of R) { const l = M[M.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else M.push(r.slice()); }
     return M;
   }
-  function srHas(t, terms) { const lo = srLow(String(t || '').normalize('NFC')); let ba = null; return terms.every((x) => (x.bare ? (ba || (ba = srBare(lo))) : lo).includes(x.t)); }
+  function srHas(t, terms) { const lo = srLow(String(t || '').normalize('NFC')); let ba = null; return terms.every((x) => srIn(x.bare ? (ba || (ba = srBare(lo))) : lo, x)); }
   function srSnip(t, terms, max = 160) {   // 見つかった所の前後だけ（色付き）
     t = String(t || '').replace(/\s*\n\s*/g, ' ');
     const R = srRanges(t, terms);
@@ -3827,7 +3840,7 @@ html body .bmfind input { padding-left: 32px; }
     }
     return SR.building.get(id);
   }
-  const srMatch = (m, terms) => m.rows.filter((x) => terms.every((t) => (t.bare ? x.ba : x.lo).includes(t.t))).map((x) => x.r);
+  const srMatch = (m, terms) => m.rows.filter((x) => terms.every((t) => srIn(t.bare ? x.ba : x.lo, t))).map((x) => x.r);
   // 使っていない間に 本棚の本の索引を作っておく（1 冊ずつ。もう新しい本は飛ばす）。消えた本の索引は捨てる
   async function srWarm() {
     if (SR.warming) return; SR.warming = true;
@@ -3851,7 +3864,15 @@ html body .bmfind input { padding-left: 32px; }
     a = [q, ...a.filter((x) => x !== q)].slice(0, 6); LS('srRec', a); return a;
   }
   const srRecHtml = () => { const a = srRecent(); return a.length ? `<div class="srrec"><span>🕘</span>${a.map((q) => `<button type="button" data-srrec="${esc(q)}" translate="no">${esc(q)}</button>`).join('')}</div>` : ''; };
-  const SR_HINT = '<div class="srhint">空白で区切る = 全部ある段落 ・ <code>"…"</code> = ひと続きの言葉<br>ベトナム語: 符号なしで打つと 符号を無視（trieu → triệu, triều）</div>';
+  const srHint = () => (SR.fz
+    ? '<div class="srhint">≈ あいまい: 空白で区切る = 全部ある段落 ・ <code>"…"</code> = ひと続きの言葉<br>ベトナム語: 符号なしで打つと 符号を無視（trieu → triệu, triều）</div>'
+    : '<div class="srhint">入れた言葉を そのまま探す（大文字・小文字は同じ）<br>≈ あいまい: 言葉ばらばら・符号なしでも OK</div>');
+  function srFzSet(on) {   // ≈ あいまい ⇄ ふつう（① と ② で同じ）→ 今の言葉で 探し直す
+    SR.fz = on; LS('srFz', on ? '1' : '');
+    ['srFz', 'gsFz'].forEach((k) => $(k) && $(k).classList.toggle('on', on));
+    if (!$('gsModal').classList.contains('hidden')) gsRun();
+    if (S.book && SR.book === S.book.id && SR.q) srFind(SR.q); else if (!$('srPanel').classList.contains('hidden')) srDraw();
+  }
   /* ① 読んでいる本の中 */
   function srReset() {
     SR.tok++; SR.book = null; SR.q = ''; SR.terms = []; SR.hits = []; SR.cur = -1; SR.lim = 200;
@@ -3872,9 +3893,9 @@ html body .bmfind input { padding-left: 32px; }
   }
   function srDraw() {
     const L = $('srList'); if (!L) return;
-    if (!srOk(SR.terms)) { $('srInfo').textContent = ''; L.innerHTML = srRecHtml() + SR_HINT; return; }
+    if (!srOk(SR.terms)) { $('srInfo').textContent = ''; L.innerHTML = srRecHtml() + srHint(); return; }
     const H = SR.hits;
-    if (!H.length) { L.innerHTML = '<div class="empty">🔍 見つかりません</div>' + SR_HINT; return; }
+    if (!H.length) { L.innerHTML = '<div class="empty">🔍 見つかりません</div>' + srHint(); return; }
     const m = SR.mem.get(SR.book), ch = (m && m.ch) || [];
     const cnt = {}; H.forEach((h) => { cnt[h[0]] = (cnt[h[0]] || 0) + 1; });
     let o = '', prev = -1;
@@ -4000,6 +4021,8 @@ html body .bmfind input { padding-left: 32px; }
     } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); srPanel(false); }
   });
   $('srQx').onclick = () => { srReset(); SR.book = S.book && S.book.id; srDraw(); $('srQ').focus(); };
+  $('srFz').onclick = $('gsFz').onclick = () => srFzSet(!SR.fz);
+  ['srFz', 'gsFz'].forEach((k) => $(k).classList.toggle('on', SR.fz));
   $('srPrev').onclick = () => srStep(-1);
   $('srNext').onclick = () => srStep(1);
   $('srList').onclick = (e) => {
@@ -4068,7 +4091,7 @@ html body .bmfind input { padding-left: 32px; }
       busy ? `<span>⏳ 準備中 ${R.done}/${R.n} 冊</span>` : `<span>📚 ${books.length} 冊 ・ ${nText} 件</span>`,
       R.cloud ? `<span>📥 iPhone にない本 ${R.cloud} 冊は 探せません</span>` : '',
       R.pdf ? `<span>📄 PDF ${R.pdf} 冊は 対象外</span>` : ''].join('');
-    if (!ok) { $('gsList').innerHTML = `<div class="srwrap">${srRecHtml()}${SR_HINT}</div>`; return; }
+    if (!ok) { $('gsList').innerHTML = `<div class="srwrap">${srRecHtml()}${srHint()}</div>`; return; }
     let o = '';
     if (GS.kind !== 'text' && marks.length) {
       const sh = GS.mk ? marks : marks.slice(0, 5);
@@ -4777,8 +4800,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-145618"></script>
+<script src="emoji.js?v=20261215-150928"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-145618"></script>
+<script src="mobile.js?v=20261215-150928"></script>
 </body>
 </html>
