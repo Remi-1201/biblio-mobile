@@ -745,6 +745,7 @@ TB_I18N.load({
 "全幅": "Full",
 "全部": "All",
 "説明の言葉": "Caption language",
+"絵を並べる列の数": "Number of picture columns",
 "原文": "Source",
 "全部に戻す": "Reset to all",
 "全部の章を翻訳して本を作る": "Translate all chapters and make the book",

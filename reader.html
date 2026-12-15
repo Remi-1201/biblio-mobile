@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-155038';</script>
+<script>window.MB_VER = '20261215-155647';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-155038"></script>
-<script src="backend.js?v=20261215-155038"></script>
-<script src="i18n.js?v=20261215-155038"></script>
+<script src="shared.js?v=20261215-155647"></script>
+<script src="backend.js?v=20261215-155647"></script>
+<script src="i18n.js?v=20261215-155647"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -721,9 +721,14 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .pic .cap .s { color: var(--text); }
 .pic .cap .v { color: var(--muted); }
 .pic .cap + small { display: none; }   /* 説明がある絵は 章の名前を出さない（押すと その章へ。章の名前は ホバーで） */
-.picl button { padding: 4px 10px; font-size: 12.5px; }
-.picx .xs-h b { white-space: nowrap; }
-.picl { flex: none; }
+.pictb { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.pictb .bmlay button { padding: 5px 12px; }
+.picx .xs-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picg[data-cols] { grid-template-columns: repeat(var(--pc), minmax(0, 1fr)) !important; }   /* 列の数: PC 1〜3・iPhone 1〜2 */
+.picg[data-cols="1"] .pic .im { height: min(60vh, 560px); } .picg[data-cols="1"] .pic img { max-height: calc(min(60vh, 560px) - 12px); }
+.picg[data-cols="2"] .pic .im { height: 320px; } .picg[data-cols="2"] .pic img { max-height: 308px; }
+.picg[data-cols="3"] .pic .im { height: 230px; } .picg[data-cols="3"] .pic img { max-height: 218px; }
+.picg[data-cols="1"] .pic .cap span, .picg[data-cols="2"] .pic .cap span { font-size: 13.5px; }
 .picg.pl-s .cap .v, .picg.pl-v .cap .s { display: none; }
 .picg.pl-v .cap.nov .s, .picg.pl-s .cap.nos .v { display: -webkit-box; }
 .picg.pl-s .cap span, .picg.pl-v .cap span { -webkit-line-clamp: 8; }
@@ -734,6 +739,10 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
   .pic .im { height: 136px; padding: 4px; } .pic img { max-height: 128px; }
   .picg.capd { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 10px; }
   .pic .cap span { font-size: 13px; }
+  .pictb { padding: 8px 12px; } .pictb [data-pc="3"] { display: none; }
+  .picg[data-cols="1"] .pic .im { height: 300px; } .picg[data-cols="1"] .pic img { max-height: 292px; }
+  .picg[data-cols="2"] .pic .im { height: 150px; } .picg[data-cols="2"] .pic img { max-height: 142px; }
+  .picg[data-cols="1"] .pic .cap span { font-size: 14.5px; }
 }
 .xs-b { padding: 14px 16px; display: grid; gap: 14px; }
 .xl { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
@@ -1008,8 +1017,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-155038">
-<link rel="stylesheet" href="mobile.css?v=20261215-155038">
+<link rel="stylesheet" href="theme.css?v=20261215-155647">
+<link rel="stylesheet" href="mobile.css?v=20261215-155647">
 </head>
 <body>
 <header class="top">
@@ -1156,7 +1165,8 @@ html body .bmfind input { padding-left: 32px; }
 </div>
 <div class="xm hidden" id="picModal">
   <div class="xs picx">
-    <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><div class="xseg picl" id="picLang" title="説明の言葉"><button type="button" data-pl="all">全部</button><button type="button" data-pl="s">原文</button><button type="button" data-pl="v">VI</button></div><button class="ib" id="picClose" title="閉じる">✕</button></div>
+    <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><button class="ib" id="picClose" title="閉じる">✕</button></div>
+    <div class="pictb"><span class="bmlay" id="picLang" title="説明の言葉"><button type="button" data-pl="all">全部</button><button type="button" data-pl="s">原文</button><button type="button" data-pl="v">VI</button></span><span class="bmlay bmcols" id="picCols" title="絵を並べる列の数"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-pc="1">1</button><button type="button" data-pc="2">2</button><button type="button" data-pc="3">3</button></span></div>
     <div class="picg" id="picGrid"></div>
   </div>
 </div>
@@ -3731,12 +3741,17 @@ html body .bmfind input { padding-left: 32px; }
       }
     } else P.want = false;
   }
-  function picLangSet() {   // 説明の言葉: 全部 / 原文だけ / VI だけ（この端末に覚える）
+  function picLangSet() {   // 説明の言葉: 全部 / 原文だけ / VI だけ ・ 列の数（PC 最大 3・iPhone 最大 2）。この端末に覚える
+    const mx = innerWidth < 760 ? 2 : 3, pc = Math.min(+LS('picCols') || mx, mx), G = $('picGrid');
+    G.dataset.cols = pc; G.style.setProperty('--pc', pc);
+    $('picCols').querySelectorAll('[data-pc]').forEach((b) => b.classList.toggle('on', +b.dataset.pc === pc));
     const v = LS('picLang') || 'all';
     $('picGrid').classList.toggle('pl-s', v === 's'); $('picGrid').classList.toggle('pl-v', v === 'v');
     $('picLang').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.pl === v));
   }
   $('picLang').onclick = (e) => { const b = e.target.closest('[data-pl]'); if (b) { LS('picLang', b.dataset.pl); picLangSet(); } };
+  $('picCols').onclick = (e) => { const b = e.target.closest('[data-pc]'); if (b) { LS('picCols', +b.dataset.pc); picLangSet(); } };
+  addEventListener('resize', () => { if (!$('picModal').classList.contains('hidden')) picLangSet(); });
   function picOpen() {
     if (S.mode !== 'epub' || !S.book || !S.book.spine) return;
     const P0 = PICS[S.book.id]; if (P0 && P0.fin && P0.err) delete PICS[S.book.id];   // 読めなかった章があった → もう一度
@@ -4853,8 +4868,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-155038"></script>
+<script src="emoji.js?v=20261215-155647"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-155038"></script>
+<script src="mobile.js?v=20261215-155647"></script>
 </body>
 </html>
