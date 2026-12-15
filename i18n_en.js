@@ -1730,5 +1730,10 @@ TB_I18N.load({
 "緑": "Green",
 "テラコッタ": "Terracotta",
 "黄土": "Ochre",
-"青灰": "Slate"
+"青灰": "Slate",
+"本の中の絵": "Pictures in this book",
+"本の中の絵（I）": "Pictures in this book (I)",
+"{0} 枚": "{0} pictures",
+"{0} 枚 ・ ⏳ {1}/{2} 章": "{0} pictures · ⏳ {1}/{2} chapters",
+"この本には 絵がありません": "This book has no pictures"
 });

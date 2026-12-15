@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261214-174015';</script>
+<script>window.MB_VER = '20261215-110754';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261214-174015"></script>
-<script src="backend.js?v=20261214-174015"></script>
-<script src="i18n.js?v=20261214-174015"></script>
+<script src="shared.js?v=20261215-110754"></script>
+<script src="backend.js?v=20261215-110754"></script>
+<script src="i18n.js?v=20261215-110754"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -600,6 +600,24 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .xs { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: var(--shadow-lg); }
 .xs-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
 .xs-h b { flex: 1; font-size: 16px; }
+/* 🖼️ 本の中の絵 */
+.xs.picx { width: min(980px, 100%); min-height: min(420px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden; }
+.picx .xs-h small { font-size: 12.5px; white-space: nowrap; }
+.picg { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 12px; align-content: start; }
+.pic { display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; text-align: left; min-width: 0; }
+.pic .im { height: 170px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; padding: 6px; transition: border-color .15s, box-shadow .15s; }
+.pic img { max-width: 100%; max-height: 158px; object-fit: contain; display: block; }
+.pic small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic:hover .im, .pic:focus-visible .im { border-color: var(--accent); }
+.pic.cur .im { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.pic.cur small { color: var(--accent); font-weight: 600; }
+.pic.tiny { display: none; }
+.picg .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 10px; }
+@media (max-width: 760px) {
+  .xs.picx { height: 100dvh; }   /* iPhone: 下から出る シート（ほかの小窓と同じ）。高さは mobile.css の max-height まで */
+  .picg { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 8px; padding: 10px 10px calc(20px + env(safe-area-inset-bottom)); }
+  .pic .im { height: 136px; padding: 4px; } .pic img { max-height: 128px; }
+}
 .xs-b { padding: 14px 16px; display: grid; gap: 14px; }
 .xl { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
 .xbk { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; cursor: pointer; }
@@ -857,8 +875,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261214-174015">
-<link rel="stylesheet" href="mobile.css?v=20261214-174015">
+<link rel="stylesheet" href="theme.css?v=20261215-110754">
+<link rel="stylesheet" href="mobile.css?v=20261215-110754">
 </head>
 <body>
 <header class="top">
@@ -925,6 +943,7 @@ html body .bmfind input { padding-left: 32px; }
     <span class="thwrap" id="thWrap"><button class="rb" id="rdTheme" title="背景色・明るさ">☀️</button><div class="fontpop themepop hidden" id="themePop"></div></span>
     <span class="laywrap" id="layWrap"><button class="rb" id="rdLay" title="本文のレイアウト（幅・位置・余白・行間）">📐</button><div class="fontpop laypop hidden" id="layPop"></div></span>
     <span class="fontwrap"><button class="rb" id="rdFont" title="フォント">Aa</button><div class="fontpop hidden" id="fontPop"></div></span>
+    <button class="rb" id="rdPics" title="本の中の絵（I）">🖼️</button>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
     <button class="rb" id="rdMarks" title="しおりの一覧（M）">📑 <span class="cnt" id="rdMarkN">0</span></button>
     </div>
@@ -993,6 +1012,12 @@ html body .bmfind input { padding-left: 32px; }
     </div>
   </div>
 </div>
+<div class="xm hidden" id="picModal">
+  <div class="xs picx">
+    <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><button class="ib" id="picClose" title="閉じる">✕</button></div>
+    <div class="picg" id="picGrid"></div>
+  </div>
+</div>
 <div class="jobs" id="jobs"></div>
 <div class="toasts" id="toasts"></div>
 
@@ -1005,6 +1030,7 @@ html body .bmfind input { padding-left: 32px; }
   const BMJ = (m, t) => `<span class="bmsay bmjump" role="button" tabindex="0" data-jump="${m.id}" title="${t}">📍 ページへ</span>`;
   const TI = {down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
   const esc = (s) => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rdUrl = (id, h) => `${MB_BASE}rd/${id}/${h.split('/').map(encodeURIComponent).join('/')}`;   // 本の中のファイル（iPhone 版は build.py がアプリの場所に直す）
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rd_' + k)); localStorage.setItem('rd_' + k, JSON.stringify(v)); } catch { return null; } };
   async function api(path, body) {
     const r = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -1595,7 +1621,7 @@ html body .bmfind input { padding-left: 32px; }
     if (typeof ttsStop === 'function') { ttsStop(); ttsHide(); }
     saveNow(); readingFlush();
     $('rd').classList.add('hidden'); document.body.style.overflow = ''; $('rdBody').innerHTML = '';
-    $('bmPanel').classList.add('hidden'); $('rdMarks').classList.remove('on');
+    $('bmPanel').classList.add('hidden'); $('rdMarks').classList.remove('on'); $('picModal').classList.add('hidden');
     nxReset(); swCancel(); SW.stack = [];
     clearTimeout(S.liveTimer); S.mode = null; S.book = null; S.liveData = null; S.pendingAt = null;
     renderRecent(); renderBmShelf(); renderGrid(); renderLive();
@@ -1615,7 +1641,7 @@ html body .bmfind input { padding-left: 32px; }
     if (e.key === 'ArrowLeft' && !$('rdPrev').disabled) { e.preventDefault(); $('rdPrev').click(); }
     else if (e.key === 'ArrowRight' && !$('rdNext').disabled) { e.preventDefault(); $('rdNext').click(); }
     else if ((e.key === 'PageDown' || e.key === 'ArrowDown' || (e.key === ' ' && !e.shiftKey)) && !e.ctrlKey && !e.altKey && !e.metaKey) nxPush(NX_NEED / 2 + 1, true);   // 章の最後で 2 回 → 次の章
-    else if (e.key === 'Escape') { if (!$('catModal').classList.contains('hidden')) $('catModal').classList.add('hidden'); else if (!$('expModal').classList.contains('hidden')) $('expModal').classList.add('hidden'); else if (!$('bmPanel').classList.contains('hidden')) openPanel(false); else closeReader(); }
+    else if (e.key === 'Escape') { if (!$('picModal').classList.contains('hidden')) $('picModal').classList.add('hidden'); else if (!$('catModal').classList.contains('hidden')) $('catModal').classList.add('hidden'); else if (!$('expModal').classList.contains('hidden')) $('expModal').classList.add('hidden'); else if (!$('bmPanel').classList.contains('hidden')) openPanel(false); else closeReader(); }
   }
   document.addEventListener('keydown', keyNav);
   /* ---- 進み具合バーをドラッグ → 指を離した所の章・位置へ（ドラッグ中は 章の名前と % を吹き出しに） ---- */
@@ -2014,7 +2040,7 @@ html body .bmfind input { padding-left: 32px; }
         for (const [i, cms] of chs) {
           const h = b.spine[i]; if (!h) { cms.forEach((m) => chk.add(m.id)); continue; }
           let doc;
-          try { doc = new DOMParser().parseFromString(await (await fetch(`${MB_BASE}rd/${b.id}/${h.split('/').map(encodeURIComponent).join('/')}`)).text(), 'text/html'); } catch { continue; }   // 次の機会にもう一度
+          try { doc = new DOMParser().parseFromString(await (await fetch(rdUrl(b.id, h))).text(), 'text/html'); } catch { continue; }   // 次の機会にもう一度
           const els = doc.body ? [...doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,img')] : [];
           for (const m of cms) {
             chk.add(m.id);
@@ -2567,6 +2593,7 @@ html body .bmfind input { padding-left: 32px; }
     if ($('rd').classList.contains('hidden') || e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
     if (e.key === 'b' || e.key === 'B') { e.preventDefault(); addMark(); }
     else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); openPanel(); }
+    else if ((e.key === 'i' || e.key === 'I') && S.mode === 'epub') { e.preventDefault(); picOpen(); }
   }
   document.addEventListener('keydown', markKeys);
   // thư viện: しおり gần đây (mọi sách)
@@ -3374,12 +3401,12 @@ html body .bmfind input { padding-left: 32px; }
     openReader();
     if (b.kind === 'pdf') {
       $('rdToc').classList.add('hidden'); $('rdFoot').classList.add('hidden');
-      ['rdSmaller', 'rdBigger', 'thWrap', 'rdMark'].forEach((x) => $(x).classList.add('hidden'));
+      ['rdSmaller', 'rdBigger', 'thWrap', 'rdMark', 'rdPics'].forEach((x) => $(x).classList.add('hidden'));
       pdfGo(at && at.page);
       saveNow(); renderMarks(); return;
     }
     $('rdMark').classList.remove('hidden');
-    ['rdSmaller', 'rdBigger', 'thWrap'].forEach((x) => $(x).classList.remove('hidden'));
+    ['rdSmaller', 'rdBigger', 'thWrap', 'rdPics'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdToc').classList.remove('hidden'); $('rdFoot').classList.remove('hidden');
     if (!b.spine.length) { $('rdBody').innerHTML = '<div class="empty" style="margin:30px">⚠️ 本文が見つかりません</div>'; return; }
     const toc = b.toc && b.toc.length ? b.toc : b.spine.map((h, i) => ({ label: `${i + 1}. ${h.split('/').pop()}`, href: h, frag: '', depth: 0 }));
@@ -3393,13 +3420,111 @@ html body .bmfind input { padding-left: 32px; }
     goEpub(Math.max(0, Math.min(pos.i || 0, b.spine.length - 1)));
     renderMarks();
   }
+  /* ---------- 🖼️ 本の中の絵: すべての章から 絵を集めて 一覧に。押すと その絵の所へ（PC・iPhone 共通） ----------
+     章の HTML を順に読んで <img> と SVG の <image> を拾う（本ごとに 1 回。開いている間は覚えておく）。
+     飾りは出さない: 本の中に 3 回以上出てくる同じ絵（区切りの模様など）、小さすぎる絵。同じ絵の 2 回目も出さない */
+  const PICS = {};
+  async function picDoc(url) {
+    const t = await (await fetch(url)).text();
+    let d = new DOMParser().parseFromString(t, 'application/xhtml+xml');
+    if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(t, 'text/html');
+    return d;
+  }
+  const picSrc = (e) => e.getAttribute('src') || e.getAttribute('href') || e.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || e.getAttribute('xlink:href') || '';
+  function picScan(b) {
+    if (PICS[b.id]) return PICS[b.id];
+    const P = PICS[b.id] = { found: [], list: [], done: 0, n: b.spine.length, fin: false, err: false };
+    let next = 0;
+    const work = async () => {
+      while (next < b.spine.length) {
+        const i = next++, url = rdUrl(b.id, b.spine[i]);
+        try {
+          const d = await picDoc(url), base = new URL(url, location.href);
+          P.found[i] = [...d.querySelectorAll('img, image')].map((e, n) => { const s = picSrc(e); return s && !/^data:/.test(s) ? { i, n, src: new URL(s, base).href, alt: e.getAttribute('alt') || '' } : null; }).filter(Boolean);
+        } catch { P.found[i] = []; P.err = true; }
+        P.done++; P.list = P.found.flat();
+        if (S.book && S.book.id === b.id) picDraw();
+      }
+    };
+    Promise.all([0, 1, 2, 3].map(work)).then(() => { P.fin = true; if (S.book && S.book.id === b.id) picDraw(); });
+    return P;
+  }
+  function picInfo() {
+    const P = S.book && PICS[S.book.id]; if (!P) return;
+    const n = $('picGrid').querySelectorAll('.pic:not(.tiny)').length;
+    $('picInfo').textContent = P.fin ? `${n} 枚` : `${n} 枚 ・ ⏳ ${P.done}/${P.n} 章`;
+    const em = $('picGrid').querySelector('.empty');
+    if (P.fin && !n && !em) $('picGrid').insertAdjacentHTML('beforeend', '<div class="empty">この本には 絵がありません</div>');
+    else if (n && em) em.remove();
+  }
+  function picDraw() {
+    if ($('picModal').classList.contains('hidden') || !S.book) return;
+    const P = PICS[S.book.id]; if (!P) return;
+    const cnt = {}; P.list.forEach((x) => { cnt[x.src] = (cnt[x.src] || 0) + 1; });
+    const seen = new Set(), L = P.list.filter((x) => cnt[x.src] < 3 && !seen.has(x.src) && seen.add(x.src));
+    const G = $('picGrid'), have = new Map([...G.querySelectorAll('.pic')].map((e) => [e.dataset.k, e])), keep = new Set();
+    let prev = null;
+    for (const x of L) {
+      const k = x.i + ':' + x.n; keep.add(k);
+      let el = have.get(k);
+      if (!el) {
+        const lab = scLabel(x.i) || `${x.i + 1}`;
+        el = document.createElement('button'); el.type = 'button'; el.className = 'pic'; el.dataset.k = k; el.dataset.i = x.i; el.dataset.n = x.n;
+        el.title = (x.alt ? x.alt + ' — ' : '') + lab;
+        el.innerHTML = `<span class="im"><img loading="lazy" decoding="async" alt="${esc(x.alt)}" src="${esc(x.src)}"></span><small>${esc(lab)}</small>`;
+        const im = el.querySelector('img');
+        im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight; if (w && h && (w * h < 64 * 64 || Math.min(w, h) < 24)) { el.classList.add('tiny'); picInfo(); } };
+        im.onerror = () => { el.classList.add('tiny'); picInfo(); };
+        if (prev) prev.after(el); else G.prepend(el);
+      }
+      el.classList.toggle('cur', x.i === S.idx);
+      prev = el;
+    }
+    for (const [k, e] of have) if (!keep.has(k)) e.remove();
+    picInfo();
+    // 開いたとき: 読んでいる章の絵（なければ その先の絵）が見える所まで 一覧を送る
+    if (P.want && !G.scrollTop) {
+      let ok = true; for (let j = 0; j <= Math.min(S.idx, P.n - 1); j++) if (!P.found[j]) { ok = false; break; }
+      if (ok) {
+        const t = [...G.querySelectorAll('.pic')].find((e) => +e.dataset.i >= S.idx);
+        if (t || P.fin) { P.want = false; if (t && t !== G.querySelector('.pic')) t.scrollIntoView({ block: 'center' }); }
+      }
+    } else P.want = false;
+  }
+  function picOpen() {
+    if (S.mode !== 'epub' || !S.book || !S.book.spine) return;
+    const P0 = PICS[S.book.id]; if (P0 && P0.fin && P0.err) delete PICS[S.book.id];   // 読めなかった章があった → もう一度
+    $('picGrid').innerHTML = ''; $('picInfo').textContent = '';
+    $('picModal').classList.remove('hidden');
+    picScan(S.book).want = true; picDraw();
+  }
+  const picClose = () => $('picModal').classList.add('hidden');
+  $('rdPics').onclick = picOpen;
+  $('picClose').onclick = picClose;
+  $('picModal').onclick = (e) => { if (e.target === $('picModal')) picClose(); };
+  $('picGrid').onclick = (e) => {
+    const t = e.target.closest('.pic'); if (!t) return;
+    picClose();
+    const i = +t.dataset.i, n = +t.dataset.n;
+    if (i === S.idx && frameDoc()) return picShow(n);
+    S.pendingAt = null; S.restoreY = 0; goEpub(i); S.pendingPic = n;
+  };
+  function picShow(n) {   // 開いている章の n 番目の絵を 画面のまん中に
+    const d = frameDoc(), se = d && d.scrollingElement; if (!se) return;
+    const e = d.querySelectorAll('img, image')[n]; if (!e) return;
+    const el = (e.localName === 'image' && e.closest('svg')) || e;
+    const put = () => { const r = el.getBoundingClientRect(), vh = d.defaultView.innerHeight; se.scrollTop += r.top - Math.max(16, (vh - r.height) / 2); return se.scrollTop; };
+    let y = put(); flash(el); saveSoon();
+    // 上にある絵が あとから読み込まれると 位置がずれる → 少し後に もう一度（その間に 自分でスクロールしたら やめる）
+    [300, 900, 1800].forEach((ms) => setTimeout(() => { if (Math.abs(se.scrollTop - y) < 2) y = put(); }, ms));
+  }
   function pdfGo(page) {
     const b = S.book;
     $('rdBody').innerHTML = `<iframe class="rframe" src="${MB_BASE}rd/${b.id}/${encodeURIComponent(b.path.split(/[\\/]/).pop())}${page ? '#page=' + page : ''}" title="PDF"></iframe>`;
   }
   function goEpub(i, frag) {
-    S.idx = i; S.pendingFrag = frag || ''; nxReset();
-    $('frame').src = `${MB_BASE}rd/${S.book.id}/${S.book.spine[i].split('/').map(encodeURIComponent).join('/')}${frag || ''}`;
+    S.idx = i; S.pendingFrag = frag || ''; S.pendingPic = null; nxReset();
+    $('frame').src = rdUrl(S.book.id, S.book.spine[i]) + (frag || '');
     setProg(i, S.book.spine.length, 0);
   }
   $('rdPrev').onclick = () => { if (S.mode === 'epub') goEpub(S.idx - 1); else if (S.mode === 'live') goLive(S.idx - 1); };
@@ -3686,7 +3811,9 @@ html body .bmfind input { padding-left: 32px; }
       [data-rdbms]::after { top: 1.7em; bottom: -.8em; }
       [data-rdbmx]::before { top: -.2em; bottom: -.8em; }
       [data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 4px; }
-      @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }`;
+      @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }
+      img[data-rdflash], svg[data-rdflash] { animation: rdflashpic 1.8s ease-out; outline-offset: 4px; }
+      @keyframes rdflashpic { 0%, 35% { outline: 4px solid rgba(240,167,58,.75); } 100% { outline: 4px solid rgba(240,167,58,0); } }`;
     bmBookSize(d); bmBookFont(d);
   }
   // しおり一覧の文字の大きさ = 本文の大きさ（A− / A+ で変えたあとの 実際の大きさを測る。英語・ベトナム語それぞれ）
@@ -3728,7 +3855,8 @@ html body .bmfind input { padding-left: 32px; }
     styleFrame();
     const se = d.scrollingElement;
     markRibbons();
-    if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => scrollToMark(at), 80); }
+    if (S.pendingPic != null && se) { const n = S.pendingPic; S.pendingPic = null; S.pendingAt = null; S.restoreY = 0; setTimeout(() => picShow(n), 80); }
+    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => scrollToMark(at), 80); }
     else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => holdFrac(d, se, y), 60); }
     else if (!S.pendingFrag && se) se.scrollTop = 0;
     S.pendingFrag = '';
@@ -3906,6 +4034,7 @@ html body .bmfind input { padding-left: 32px; }
     S.book = { key }; S.mode = 'live'; S.liveData = d; S.pendingAt = at || null;
     $('rdTitle').textContent = d.title; $('rdSub').textContent = d.author || '';
     ['rdSmaller', 'rdBigger', 'thWrap', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
+    $('rdPics').classList.add('hidden');   // 翻訳中の本: 絵の一覧はなし
     $('rdView').classList.remove('hidden');
     $('rdView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view));
     openReader();
@@ -4045,8 +4174,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261214-174015"></script>
+<script src="emoji.js?v=20261215-110754"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261214-174015"></script>
+<script src="mobile.js?v=20261215-110754"></script>
 </body>
 </html>
