@@ -744,6 +744,8 @@ TB_I18N.load({
 "全員の本棚から消える（Google ドライブのごみ箱へ）": "Removed from everyone's bookshelf (goes to Google Drive trash)",
 "全幅": "Full",
 "全部": "All",
+"説明の言葉": "Caption language",
+"原文": "Source",
 "全部に戻す": "Reset to all",
 "全部の章を翻訳して本を作る": "Translate all chapters and make the book",
 "全部（例: 1-3,5,epilogue）": "All (e.g. 1-3,5,epilogue)",

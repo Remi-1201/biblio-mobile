@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-152423';</script>
+<script>window.MB_VER = '20261215-153026';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-152423"></script>
-<script src="backend.js?v=20261215-152423"></script>
-<script src="i18n.js?v=20261215-152423"></script>
+<script src="shared.js?v=20261215-153026"></script>
+<script src="backend.js?v=20261215-153026"></script>
+<script src="i18n.js?v=20261215-153026"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -721,6 +721,12 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .pic .cap .s { color: var(--text); }
 .pic .cap .v { color: var(--muted); }
 .pic .cap + small { padding: 0 2px; }
+.picl button { padding: 4px 10px; font-size: 12.5px; }
+.picx .xs-h b { white-space: nowrap; }
+.picl { flex: none; }
+.picg.pl-s .cap .v, .picg.pl-v .cap .s { display: none; }
+.picg.pl-v .cap.nov .s, .picg.pl-s .cap.nos .v { display: -webkit-box; }
+.picg.pl-s .cap span, .picg.pl-v .cap span { -webkit-line-clamp: 8; }
 .picg .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 10px; }
 @media (max-width: 760px) {
   .xs.picx { height: 100dvh; }   /* iPhone: 下から出る シート（ほかの小窓と同じ）。高さは mobile.css の max-height まで */
@@ -1002,8 +1008,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-152423">
-<link rel="stylesheet" href="mobile.css?v=20261215-152423">
+<link rel="stylesheet" href="theme.css?v=20261215-153026">
+<link rel="stylesheet" href="mobile.css?v=20261215-153026">
 </head>
 <body>
 <header class="top">
@@ -1150,7 +1156,7 @@ html body .bmfind input { padding-left: 32px; }
 </div>
 <div class="xm hidden" id="picModal">
   <div class="xs picx">
-    <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><button class="ib" id="picClose" title="閉じる">✕</button></div>
+    <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><div class="xseg picl" id="picLang" title="説明の言葉"><button type="button" data-pl="all">全部</button><button type="button" data-pl="s">原文</button><button type="button" data-pl="v">VI</button></div><button class="ib" id="picClose" title="閉じる">✕</button></div>
     <div class="picg" id="picGrid"></div>
   </div>
 </div>
@@ -3703,7 +3709,7 @@ html body .bmfind input { padding-left: 32px; }
         const c = x.cap;
         el.title = (c ? [c.s, c.v].filter(Boolean).join('\n') + '\n— ' : x.alt ? x.alt + ' — ' : '') + lab;
         el.innerHTML = `<span class="im"><img loading="lazy" decoding="async" alt="${esc(x.alt)}" src="${esc(x.src)}"></span>`
-          + (c ? `<span class="cap" translate="no">${c.s ? `<span class="s">${esc(c.s)}</span>` : ''}${c.v ? `<span class="v">${esc(c.v)}</span>` : ''}</span>` : '')
+          + (c ? `<span class="cap${c.v ? '' : ' nov'}${c.s ? '' : ' nos'}" translate="no">${c.s ? `<span class="s">${esc(c.s)}</span>` : ''}${c.v ? `<span class="v">${esc(c.v)}</span>` : ''}</span>` : '')
           + `<small>${esc(lab)}</small>`;
         const im = el.querySelector('img');
         im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight; if (w && h && (w * h < 64 * 64 || Math.min(w, h) < 24)) { el.classList.add('tiny'); picInfo(); } };
@@ -3714,7 +3720,7 @@ html body .bmfind input { padding-left: 32px; }
       prev = el;
     }
     for (const [k, e] of have) if (!keep.has(k)) e.remove();
-    G.classList.toggle('capd', L.some((x) => x.cap));   // 説明がある本 → カードを広く
+    G.classList.toggle('capd', L.some((x) => x.cap)); picLangSet();   // 説明がある本 → カードを広く
     picInfo();
     // 開いたとき: 読んでいる章の絵（なければ その先の絵）が見える所まで 一覧を送る
     if (P.want && !G.scrollTop) {
@@ -3725,6 +3731,12 @@ html body .bmfind input { padding-left: 32px; }
       }
     } else P.want = false;
   }
+  function picLangSet() {   // 説明の言葉: 全部 / 原文だけ / VI だけ（この端末に覚える）
+    const v = LS('picLang') || 'all';
+    $('picGrid').classList.toggle('pl-s', v === 's'); $('picGrid').classList.toggle('pl-v', v === 'v');
+    $('picLang').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.pl === v));
+  }
+  $('picLang').onclick = (e) => { const b = e.target.closest('[data-pl]'); if (b) { LS('picLang', b.dataset.pl); picLangSet(); } };
   function picOpen() {
     if (S.mode !== 'epub' || !S.book || !S.book.spine) return;
     const P0 = PICS[S.book.id]; if (P0 && P0.fin && P0.err) delete PICS[S.book.id];   // 読めなかった章があった → もう一度
@@ -4841,8 +4853,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-152423"></script>
+<script src="emoji.js?v=20261215-153026"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-152423"></script>
+<script src="mobile.js?v=20261215-153026"></script>
 </body>
 </html>
