@@ -61,9 +61,9 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   html body .rbar:not(.bottom) .rtitle { flex: 1 1 30%; } html body .rbar:not(.bottom) .rtitle small { display: none; }
   html body .rbar:not(.bottom) .rtitle b { font-size: 14px; }
   html body .rbar:not(.bottom) .rsel { order: 1; flex: 1 1 50%; max-width: none; min-width: 0; text-overflow: ellipsis; }
-  html body .rbar:not(.bottom) .rtools { order: 5; gap: 4px; }
-  /* 2 段目のボタン（A− A＋ ☀ 📐 Aa 🖼️ 🔖 📑）を 375px 幅でも 1 行に */
-  html body .rbar:not(.bottom) .rtools .rb { padding-left: 8px !important; padding-right: 8px !important; }
+  html body .rbar:not(.bottom) .rtools { order: 5; gap: 3px; flex: 1 1 100%; justify-content: space-between; }
+  /* 2 段目のボタン（A− A＋ ☀ 📐 Aa ♥ 🖼️ 🔖 📑）を 375px 幅でも 1 行に（幅いっぱいに 均等に並べる） */
+  html body .rbar:not(.bottom) .rtools .rb { padding-left: 5px !important; padding-right: 5px !important; min-width: 32px; }
   /* フォント・レイアウトの小窓: 画面の下から出す */
   .fontpop { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(64px + env(safe-area-inset-bottom)) !important;
     width: auto !important; max-height: 62dvh !important; }

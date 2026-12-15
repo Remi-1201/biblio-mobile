@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-113118';</script>
+<script>window.MB_VER = '20261215-131442';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-113118"></script>
-<script src="backend.js?v=20261215-113118"></script>
-<script src="i18n.js?v=20261215-113118"></script>
+<script src="shared.js?v=20261215-131442"></script>
+<script src="backend.js?v=20261215-131442"></script>
+<script src="i18n.js?v=20261215-131442"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -470,6 +470,28 @@ body.selm .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .bk:hover .bkx, .bk:focus-visible .bkx, .bkx.show { opacity: 1; }
 .bkx:hover { transform: scale(1.15); }
 @media (hover: none) { .bkx { opacity: .9; } }
+/* ♥ お気に入り（表紙の左下）: ふだんは 指を乗せたときだけ。入れた本は いつも ♥（テラコッタ色で塗る） */
+.bklk { position: absolute; left: 6px; bottom: 8px; z-index: 4; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px;
+  color: #fff; font-size: 17px; opacity: 0; transition: opacity .15s, transform .15s; cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(0,0,0,.35)); }
+.bk:hover .bklk, .bk:focus-visible .bklk, .bklk.on { opacity: 1; }
+.bklk:hover { transform: scale(1.15); }
+@media (hover: none) { .bklk { opacity: .75; } .bklk.on { opacity: 1; } }
+.lkh { stroke-width: 1.8; }
+.on > .lkh, .on .lkh { fill: #D9725F; stroke: #D9725F; }
+.bklk.on .lkh { stroke: #fff; }
+body.selm-book #libGrid .bklk { visibility: hidden; }
+.fchip.lkc .lkh { fill: #D9725F; stroke: #D9725F; margin-right: 3px; }
+.fchip.lkc.on .lkh { fill: #F2A495; stroke: #F2A495; }
+#rdLike.on { background: none; border-color: #D9725F; color: #D9725F; }
+.bmc .lk { position: absolute; top: 6px; right: 86px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; background: transparent;
+  cursor: pointer; font-size: 15px; color: var(--muted); opacity: 0; transition: opacity .15s; }
+.bmc:hover .lk, .bmc:focus-within .lk, .bmc .lk.on { opacity: 1; }
+@media (hover: none) { .bmc .lk { opacity: .85; } }
+.bmc .lk:hover { background: color-mix(in srgb, #D9725F 14%, transparent); }
+body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
+.cf.lkf .lkh { fill: #D9725F; stroke: #D9725F; margin-right: 2px; }
+.cf.lkf.on .lkh { fill: #F2A495; stroke: #F2A495; }
 .addbk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 2 / 3; border: 2px dashed var(--line); border-radius: 4px 10px 10px 4px;
   color: var(--muted); cursor: pointer; background: var(--surface); }
 .addbk:hover { border-color: var(--accent); color: var(--accent); }
@@ -763,6 +785,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .pbar { height: 7px; } .pbar i { background: var(--lime); }
 .badge { font-size: 11px; padding: 3px 8px; }
 .bkx { width: 34px; height: 34px; font-size: 19px; opacity: 1; right: 7px; bottom: 11px; border-radius: 10px; }
+.bklk { width: 34px; height: 34px; font-size: 19px; left: 7px; bottom: 11px; border-radius: 10px; }
 .addbk { border-color: var(--faint); color: var(--accent); gap: 8px; }
 .addbk .pl { font-size: 40px; } .addbk b { font-size: 16px; } .addbk small { font-size: 13px; color: var(--muted); }
 .filters { gap: 10px; margin-bottom: 22px; }
@@ -818,6 +841,8 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .bmc .t small.bmch { padding-right: 0 !important; margin-top: 6px; font-size: 12.5px; }
 .bmc .del, .bmc .shr { top: 10px; border-color: transparent; background: transparent; }
 .bmc .del { right: 10px; } .bmc .shr { right: 50px; }
+.bmc .lk { top: 10px; right: 90px; width: 32px; height: 32px; }   /* ♥ 📤 🗑️ の順（8px ずつ あける） */
+.bmc .t small:first-of-type { padding-right: 126px !important; }
 .bmc .shr:hover { background: color-mix(in srgb, var(--mint) 16%, transparent); border-color: transparent; }
 .bmc .del:hover { background: color-mix(in srgb, var(--err) 18%, transparent); border-color: transparent; }
 .bmc .bmsay { border-color: transparent; background: color-mix(in srgb, var(--mint) 16%, var(--surface)); color: color-mix(in srgb, var(--mint-ink) 80%, var(--text)); }
@@ -875,8 +900,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-113118">
-<link rel="stylesheet" href="mobile.css?v=20261215-113118">
+<link rel="stylesheet" href="theme.css?v=20261215-131442">
+<link rel="stylesheet" href="mobile.css?v=20261215-131442">
 </head>
 <body>
 <header class="top">
@@ -943,6 +968,7 @@ html body .bmfind input { padding-left: 32px; }
     <span class="thwrap" id="thWrap"><button class="rb" id="rdTheme" title="背景色・明るさ">☀️</button><div class="fontpop themepop hidden" id="themePop"></div></span>
     <span class="laywrap" id="layWrap"><button class="rb" id="rdLay" title="本文のレイアウト（幅・位置・余白・行間）">📐</button><div class="fontpop laypop hidden" id="layPop"></div></span>
     <span class="fontwrap"><button class="rb" id="rdFont" title="フォント">Aa</button><div class="fontpop hidden" id="fontPop"></div></span>
+    <button class="rb" id="rdLike" title="お気に入りに入れる"><svg class="ti lkh" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></button>
     <button class="rb" id="rdPics" title="本の中の絵（I）">🖼️</button>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
     <button class="rb" id="rdMarks" title="しおりの一覧（M）">📑 <span class="cnt" id="rdMarkN">0</span></button>
@@ -1028,7 +1054,7 @@ html body .bmfind input { padding-left: 32px; }
   const NOTTS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (NOTTS) document.documentElement.classList.add('nott');
   const BMJ = (m, t) => `<span class="bmsay bmjump" role="button" tabindex="0" data-jump="${m.id}" title="${t}">📍 ページへ</span>`;
-  const TI = {down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
+  const TI = {heart: '<svg class="ti lkh" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>', down: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>', up: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>', pencil: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/> <path d="M13.5 6.5l4 4"/></svg>', trash: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/> <path d="M10 11l0 6"/> <path d="M14 11l0 6"/> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>', folderPlus: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/> <path d="M16 19h6"/> <path d="M19 16v6"/></svg>', search: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/> <path d="M21 21l-6 -6"/></svg>'};   // Tabler Icons（MIT）
   const esc = (s) => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rdUrl = (id, h) => `${MB_BASE}rd/${id}/${h.split('/').map(encodeURIComponent).join('/')}`;   // 本の中のファイル（iPhone 版は build.py がアプリの場所に直す）
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('rd_' + k)); localStorage.setItem('rd_' + k, JSON.stringify(v)); } catch { return null; } };
@@ -1116,12 +1142,18 @@ html body .bmfind input { padding-left: 32px; }
   addEventListener('resize', sjClose);
 
   /* ---------- library ---------- */
+  // ♥ お気に入り（本棚の本だけ。翻訳中の本・隠した本には出さない）
+  function likeBtn(k) {
+    const b = k && k.startsWith('book:') && S.lib.find((x) => x.id === k.slice(5));
+    if (!b || b.hidden) return '';
+    return `<span class="bklk ${b.liked ? 'on' : ''}" role="button" data-bkact="like" data-id="${b.id}" title="${b.liked ? 'お気に入りから外す' : 'お気に入りに入れる'}">${TI.heart}</span>`;
+  }
   function card(o) {
     // o: {title, sub, cover, badge, pct, live, onclick-key}
     return `<button class="bk" data-k="${esc(o.k)}" title="${esc(o.tip || o.title)}">
       <div class="cv" style="${grad(o.title)}"><span class="ph">${esc(o.title)}</span>
         ${o.cover ? `<img src="${o.cover}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-        ${o.badge || ''}${o.acts || ''}${(() => { const nb = (S.bms || []).filter((m) => m.k === o.k).length; return nb ? `<span class="bmbadge" title="しおり ${nb} 件">🔖${nb}</span>` : ''; })()}${o.pct != null ? `<div class="pbar"><i style="width:${Math.round(o.pct * 100)}%"></i></div>` : ''}</div>
+        ${o.badge || ''}${o.acts || ''}${likeBtn(o.k)}${(() => { const nb = (S.bms || []).filter((m) => m.k === o.k).length; return nb ? `<span class="bmbadge" title="しおり ${nb} 件">🔖${nb}</span>` : ''; })()}${o.pct != null ? `<div class="pbar"><i style="width:${Math.round(o.pct * 100)}%"></i></div>` : ''}</div>
       <div class="cap"><b>${esc(o.title)}</b><small>${esc(o.sub || '')}</small><span class="go">📖 読む</span></div></button>`;
   }
   function renderLive() {
@@ -1179,16 +1211,21 @@ html body .bmfind input { padding-left: 32px; }
       k: r.k, title: r.title, sub: `📍 ${Math.round((r.pct || 0) * 100)}%`, pct: r.pct || 0, cover: coverOf(r),
     })).join('');
   }
-  const HID = '__hidden';
+  const HID = '__hidden', LIKED = '__liked';
   function renderFilters() {
     const tops = {};
     const shown = S.lib.filter((b) => !b.hidden), nHid = S.lib.length - shown.length;
     if (S.folder === HID && !nHid) S.folder = '';
+    const nLk = shown.filter((b) => b.liked).length;
+    if (S.folder === LIKED && !nLk) S.folder = '';
     for (const f of S.libFolders || []) tops['Ebook/' + f] = 0;     // 本が 0 冊のフォルダも出す
     for (const b of shown) { const t = b.folder.split('/').slice(0, 2).join('/'); tops[t] = (tops[t] || 0) + 1; }
     const list = [['', 'すべて', shown.length], ...Object.entries(tops).sort().map(([k, n]) => [k, k.replace(/^Ebook\//, '').replace(/^Ebook$/, 'Ebook'), n])];
     const own = (k) => S.owner && /^Ebook\/[^/]+$/.test(k) && (S.libFolders || []).includes(k.slice(6));   // 共有ライブラリ直下のフォルダ
-    $('filters').innerHTML = list.map(([k, l, n]) => (S.renF && k === 'Ebook/' + S.renF
+    if (nLk) list.splice(1, 0, [LIKED, '', nLk]);   // ♥ お気に入り（「すべて」の次）
+    $('filters').innerHTML = list.map(([k, l, n]) => k === LIKED
+      ? `<button class="fchip lkc ${S.folder === k ? 'on' : ''}" data-f="${k}" title="お気に入りの本">${TI.heart}お気に入り <small>${n}</small></button>`
+      : (S.renF && k === 'Ebook/' + S.renF
       ? `<span class="fchip mkd"><input id="rnfIn" maxlength="60" value="${esc(S.renF)}" autocomplete="off"><button data-rn="ok" title="名前を変える">✓</button><button data-rn="x" title="やめる">✕</button></span>`
       : `<button class="fchip ${S.folder === k ? 'on' : ''}" data-f="${esc(k)}">${esc(l === 'RAW' ? '📥 RAW' : l)} <small>${n}</small></button>`
         + (S.folder === k && own(k) ? `<span class="fops"><button data-fop="ren" title="フォルダの名前を変える（Google ドライブも）">${TI.pencil}</button><button data-fop="del" title="フォルダを 中の本ごと ごみ箱へ（Google ドライブも）">${TI.trash}</button></span>` : ''))).join('')
@@ -1226,7 +1263,7 @@ html body .bmfind input { padding-left: 32px; }
   function renderGrid() {
     const q = S.q.trim().toLowerCase();
     const hidView = S.folder === HID;
-    const items = S.lib.filter((b) => (hidView ? b.hidden : !b.hidden && (!S.folder || b.folder === S.folder || b.folder.startsWith(S.folder + '/'))) && (!q || b.name.toLowerCase().includes(q)));
+    const items = S.lib.filter((b) => (hidView ? b.hidden : !b.hidden && (!S.folder || (S.folder === LIKED ? b.liked : b.folder === S.folder || b.folder.startsWith(S.folder + '/')))) && (!q || b.name.toLowerCase().includes(q)));
     $('libCount').textContent = `${items.length} 冊`;
     $('libGrid').innerHTML = items.map((b) => card({
       k: 'book:' + b.id, title: b.name.replace(/_/g, ' '), sub: b.folder.replace(/^Ebook\/?/, '') || 'Ebook',
@@ -1283,6 +1320,7 @@ html body .bmfind input { padding-left: 32px; }
     if (el.dataset.bkact === 'add') return openAddBook();
     if (!b) return;
     if (el.dataset.bkact === 'unhide') return hideBook(b, false);
+    if (el.dataset.bkact === 'like') return likeBook(b, !b.liked);
     // ▼ メニュー: 自分だけ隠す / ファイルを削除（全員）
     document.querySelector('.bkmenu')?.remove();
     const r = el.getBoundingClientRect();
@@ -1302,6 +1340,18 @@ html body .bmfind input { padding-left: 32px; }
       else trashBook(b);
     };
     setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true));
+  }
+  async function likeBook(b, liked) {   // ♥ お気に入り（自分だけ・iPhone と同期）
+    try {
+      setLib(await api('/api/rd/shelf/like', { id: b.id, liked }));
+      renderFilters(); renderGrid(); renderRecent(); likePaint();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  function likePaint() {   // 読書中の ♥ ボタン
+    const b = S.book && S.mode !== 'live' && S.lib.find((x) => x.id === S.book.id);
+    $('rdLike').classList.toggle('hidden', !b);
+    $('rdLike').classList.toggle('on', !!(b && b.liked));
+    $('rdLike').title = b && b.liked ? 'お気に入りから外す' : 'お気に入りに入れる';
   }
   async function hideBook(b, hidden) {
     try {
@@ -1821,7 +1871,14 @@ html body .bmfind input { padding-left: 32px; }
 
   /* ---------- 🔖 しおり ---------- */
   const BM_COLORS = ['#f0a73a', '#e0453a', '#1f9d6a', '#2d6bdb', '#8b3ff0'];
-  S.bms = []; S.cats = []; S.catF = LS('catF') || 'all'; S.shelfCat = 'all';
+  S.bms = []; S.cats = []; S.catF = LS('catF') || 'all'; S.shelfCat = 'all'; S.bmLk = LS('bmLk') === '1';
+  async function likeMark(id) {   // ♥ しおりを お気に入りに / 外す（並び順は変えない = keep）
+    const m = S.bms.find((x) => x.id === id); if (!m) return;
+    try {
+      setData(await api('/api/rd/bookmark/save', { item: { id, like: m.like ? 0 : Math.floor(Date.now() / 1000) }, keep: true }));
+      renderBmShelf(); renderMarks();
+    } catch (e) { toast(e.message, 'err'); }
+  }
   const ICONS = ['🏷️', '⭐', '💡', '❤️', '📝', '🔍', '💬', '📖', '🧒', '🏛️', '⚠️', '🎯', '📌', '🌱', '😢', '😊', '✝️', '✡️', '🕯️', '🗺️'];
   const catOf = (m) => S.cats.find((c) => c.id === m.cat) || null;
   const catMatch = (m, f) => f === 'all' || (f === 'none' ? !catOf(m) : m.cat === f);
@@ -2423,7 +2480,7 @@ html body .bmfind input { padding-left: 32px; }
           <textarea id="bmNote" placeholder="📝 メモ（思ったこと・調べたい言葉など）">${esc(S.noteDraft ?? m.note ?? '')}</textarea>
           <div class="cols">${BM_COLORS.map((c) => `<span class="cdot ${c === (m.color || BM_COLORS[0]) ? 'on' : ''}" style="--c:${c}" data-col="${c}" title="色"></span>`).join('')}
           <span class="grow"></span><small class="saved" id="bmSaved">💾 自動保存</small><button class="rb on" data-done title="閉じる（Esc）">✓ 完了</button></div></div>`
-        : `<div class="acts"><span class="when">🕘 ${ago(m.t)}</span><button class="ib" data-share="${m.id}" title="このしおりを送る">📤</button><button class="ib" data-edit="${m.id}" title="メモ・色">✏️</button><button class="ib" data-del="${m.id}" title="しおりを外す">🗑️</button></div>`}
+        : `<div class="acts"><span class="when">🕘 ${ago(m.t)}</span><button class="ib lk ${m.like ? 'on' : ''}" data-like="${m.id}" title="${m.like ? 'お気に入りから外す' : 'お気に入りに入れる'}">${TI.heart}</button><button class="ib" data-share="${m.id}" title="このしおりを送る">📤</button><button class="ib" data-edit="${m.id}" title="メモ・色">✏️</button><button class="ib" data-del="${m.id}" title="しおりを外す">🗑️</button></div>`}
       </div>`).join('')
       : all ? `<div class="bmempty"><div class="big">🗂️</div>この分類のしおりはありません</div>` : `<div class="bmempty"><div class="big">🔖</div>まだしおりがありません<br>${S.mode === 'pdf' ? '📄 ページ番号を入れて 🔖 挟む' : '読んでいる所で <b>🔖</b> か <b>B</b> キー'}</div>`;
     if (S.editing) { const ta = $('bmNote'); if (ta && document.activeElement !== ta && !(document.activeElement || {}).classList?.contains('newcat')) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
@@ -2535,6 +2592,7 @@ html body .bmfind input { padding-left: 32px; }
     if (NOTTS && e.target.closest('div.go')) return;
     const g = e.target.closest('.go'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), col = e.target.closest('[data-col]');
     if (g && !S.editing) { const m = S.bms.find((x) => x.id === g.dataset.bm); if (m) { goMark(m); if (innerWidth < 760) openPanel(false); } }
+    else if (e.target.closest('[data-like]')) likeMark(e.target.closest('[data-like]').dataset.like);
     else if (e.target.closest('[data-share]')) openShare(e.target.closest('[data-share]').dataset.share);
     else if (ed) { if (S.editing) await finishEdit(); S.editing = ed.dataset.edit; S.noteDraft = null; S.editCat = (S.bms.find((x) => x.id === S.editing) || {}).cat || ''; if (S.editCat && !bookCats().some((c) => c.id === S.editCat)) S.editCat = ''; renderMarks(); }
     else if (e.target.closest('[data-pcat]')) {
@@ -2603,8 +2661,11 @@ html body .bmfind input { padding-left: 32px; }
     const A = S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t));
     $('bmSec').classList.toggle('hidden', !A.length);
     $('bmCount').textContent = A.length ? `${A.length} 件 ・ ${new Set(A.map((m) => m.k)).size} 冊${S.cats.length ? ` ・ 🗂️ ${S.cats.length}` : ''}` : '';
-    $('bmShelfCats').innerHTML = '';   // 分類は本ごとの段の先頭に出す
-    const L = A;
+    // 分類は本ごとの段の先頭に出す。ここには ♥ お気に入りのしおりだけ見る チップ（♥ が 1 つでもあるとき）
+    const nLk = A.filter((m) => m.like).length;
+    if (!nLk) S.bmLk = false;
+    $('bmShelfCats').innerHTML = nLk ? `<button class="cf lkf ${S.bmLk ? 'on' : ''}" data-bmlkf title="お気に入りのしおりだけ見る（もう一度押すと 全部）">${TI.heart}お気に入り <small>${nLk}</small></button>` : '';
+    const L = S.bmLk ? A.filter((m) => m.like) : A;
     // 本ごとに 1 段（最近しおりを挟んだ本が上）。段の中は追加した順（新しいしおりが左＝先頭）
     const groups = [];
     for (const m of L) {
@@ -2634,7 +2695,7 @@ html body .bmfind input { padding-left: 32px; }
           <span class="t">${cardCat(m)}${frHtml(m)}
             ${m.snip && !m.page ? `<span class="bmqm" aria-hidden="true">“</span><q translate="no">${esc(srcSnip(m))}</q>${NOTTS ? BMJ(m, 'この本を しおりの所で開く') : `<span class="bmsay" role="button" tabindex="0" data-say="${m.id}" title="しおりの文を読み上げる">🔊 読む</span>`}` : ''}${m.vi && !m.page && m.vi !== m.snip ? `<div class="vi" translate="no" lang="vi">${esc(m.vi)}</div>` : ''}${m.note ? `<div class="note" translate="no">📝 ${esc(m.note)}</div>` : ''}
             ${m.page ? '' : `<span class="bmpg"><i style="width:${Math.round((m.pct || 0) * 100)}%"></i></span>`}<small class="bmch" translate="no">📍 ${m.page ? m.page + ' ページ' : `${esc(m.ch || '')} ・ ${Math.round((m.pct || 0) * 100)}%`}</small></span>
-          <button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
+          <button class="lk ${m.like ? 'on' : ''}" data-bmlk="${m.id}" title="${m.like ? 'お気に入りから外す' : 'お気に入りに入れる'}">${TI.heart}</button><button class="shr" data-bmshr="${m.id}" title="このしおりを送る">📤</button><button class="del" data-bmdel="${m.id}" title="しおりを削除">🗑️</button></div>`).join('')}<button type="button" class="bmmore" data-bmmore="${esc(g.k)}" hidden></button></div></div>`;
     }).join('');
     limitRows('bm'); bmFold(); selPaint();
     setTimeout(() => { try { ttsMarkBtns(); } catch { /* 読み上げの準備前 */ } }, 0);
@@ -2768,6 +2829,8 @@ html body .bmfind input { padding-left: 32px; }
       if (!S.bmOpen[k]) mo.closest('.bmg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
+    const lk = e.target.closest('[data-bmlk]');   // ♥ お気に入り
+    if (lk) { e.stopPropagation(); likeMark(lk.dataset.bmlk); return; }
     const d = e.target.closest('[data-bmdel]');
     if (d) { e.stopPropagation(); delShelfMark(d.dataset.bmdel); return; }
     const s1 = e.target.closest('[data-bmshr]');   // 📤 このしおりだけ送る
@@ -3088,6 +3151,7 @@ html body .bmfind input { padding-left: 32px; }
     scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - off), behavior: 'smooth' });
   }
   $('bmShelfCats').onclick = (e) => {
+    if (e.target.closest('[data-bmlkf]')) { S.bmLk = !S.bmLk; LS('bmLk', S.bmLk ? '1' : ''); renderBmShelf(); return; }
     if (e.target.closest('[data-cfall]')) { S.shelfCatAll = !S.shelfCatAll; return renderBmShelf(); }
     const b = e.target.closest('[data-cf]'); if (b) { S.shelfCat = b.dataset.cf; renderBmShelf(); }
   };
@@ -3396,6 +3460,7 @@ html body .bmfind input { padding-left: 32px; }
     let b;
     try { b = await api('/api/rd/book?id=' + id); } catch (e) { return toast(e.message, 'err'); }
     S.book = b; S.mode = b.kind; S.pendingAt = null;
+    S.book.id = S.book.id || id; likePaint();
     $('rdTitle').textContent = b.title;
     $('rdSub').textContent = (b.authors || []).join(', ');
     $('rdView').classList.add('hidden');
@@ -3501,6 +3566,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   const picClose = () => $('picModal').classList.add('hidden');
   $('rdPics').onclick = picOpen;
+  $('rdLike').onclick = () => { const b = S.book && S.lib.find((x) => x.id === S.book.id); if (b) likeBook(b, !b.liked); };
   $('picClose').onclick = picClose;
   $('picModal').onclick = (e) => { if (e.target === $('picModal')) picClose(); };
   $('picGrid').onclick = (e) => {
@@ -4036,6 +4102,7 @@ html body .bmfind input { padding-left: 32px; }
     $('rdTitle').textContent = d.title; $('rdSub').textContent = d.author || '';
     ['rdSmaller', 'rdBigger', 'thWrap', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdPics').classList.add('hidden');   // 翻訳中の本: 絵の一覧はなし
+    likePaint();   // 翻訳中の本: ♥ はなし
     $('rdView').classList.remove('hidden');
     $('rdView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view));
     openReader();
@@ -4175,8 +4242,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-113118"></script>
+<script src="emoji.js?v=20261215-131442"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-113118"></script>
+<script src="mobile.js?v=20261215-131442"></script>
 </body>
 </html>

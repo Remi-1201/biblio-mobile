@@ -156,9 +156,10 @@
   async function libItems() {
     const u = await user();
     const hid = new Set((u && (await kvGet('hidden:' + u))) || []);
+    const lk = (u && (await kvGet('likes:' + u))) || {};   // ♥ お気に入り {ファイル名（小文字）: {on, t}} — PC と新しい方で合わせる
     const all = await MDB.all('books');
     MB.cloudIds = new Set(all.filter(isCloudOnly).map((b) => b.id));     // ☁️ まだ iPhone に入れていない本（mobile.js が印を付ける）
-    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id) }))
+    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id), liked: !!(b.fn && (lk[String(b.fn).toLowerCase()] || {}).on) }))
       .sort((a, b) => b.mtime - a.mtime);
   }
   /* ☁️ Google ドライブの本（PC の本棚と同じ一覧）: cloud = Drive のファイル、local = iPhone に入っているか */
@@ -246,6 +247,14 @@
     await lock(async () => { const s = new Set((await kvGet(key)) || []); if (b.hidden === false) s.delete(String(b.id)); else s.add(String(b.id)); await kvPut(key, [...s]); });
     return library();
   }
+  async function shelfLike(b) {   // ♥ お気に入りに入れる / 外す（server.py の api_rd_shelf_like と同じ）
+    const bk = await MDB.get('books', String(b.id || ''));
+    if (!bk || !bk.fn) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    const key = await uk('likes');
+    await lock(async () => { const m = (await kvGet(key)) || {}; m[String(bk.fn).toLowerCase()] = { on: b.liked !== false, t: Date.now() }; await kvPut(key, m); });
+    changed('like');
+    return library();
+  }
   async function shelfTrash(b) {
     const ids = Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')];   // ☑️ まとめて削除 = ids
     let last = '', n = 0;
@@ -290,7 +299,7 @@
 
   /* ---------- 🔖 しおり・🗂️ 分類（reader_bookmarks.json と同じ形） ---------- */
   const BM_FIELDS = { k: ['s', 200], title: ['s', 300], path: ['s', 1000], ch: ['s', 300], snip: ['s', 20000], vi: ['s', 20000], a: ['s', 120], note: ['s', 2000], color: ['s', 20], cat: ['s', 40],
-    i: ['i'], n: ['i'], span: ['i'], page: ['i'], y: ['f'], pct: ['f'], from: ['s', 40], src: ['s', 40], got: ['f'] };
+    i: ['i'], n: ['i'], span: ['i'], page: ['i'], y: ['f'], pct: ['f'], from: ['s', 40], src: ['s', 40], got: ['f'], like: ['i'] };   // like = ♥ に入れた時刻（秒）、0 = 外した
   function bmClean(src) {
     const out = {};
     for (const [k, [typ, mx]] of Object.entries(BM_FIELDS)) {
@@ -446,7 +455,7 @@
       if (!fn) throw new Error('本が見つかりません（移動・削除された可能性があります）');
       const used = new Set(items.map((m) => m.cat)), me = await user();
       const title = items[items.length - 1].title || '', msg = String(b.msg || '').trim().slice(0, 500);
-      const its = items.map((m) => Object.assign(bmClean(m), { id: m.id })), cats = d.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, icon: c.icon }));
+      const its = items.map((m) => { const o = Object.assign(bmClean(m), { id: m.id }); delete o.like; return o; })   // ♥ は自分だけ, cats = d.cats.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, icon: c.icon }));
       const cs = await autoLink();
       const mails = to.filter((x) => x.startsWith('mail:')).map((x) => x.slice(5).toLowerCase()).filter((e) => cs.some((c) => c.email === e));
       const pcTo = to.filter((x) => !x.startsWith('mail:'));
@@ -502,6 +511,7 @@
       for (const raw of s.items || []) {
         if (!raw || typeof raw !== 'object') continue;
         const it = Object.assign(bmClean(raw), { k, cat: cmap[String(raw.cat || '')] || '', from: sender, src: String(raw.id || '').slice(0, 40), got: t });
+        delete it.like;   // ♥ は送った人のもの（前に受け取って ♥ にしたものは そのまま）
         delete it.path;
         const old = d.items.find((x) => x.k === k && x.from === sender && x.src === it.src);
         if (old) {
@@ -788,6 +798,7 @@
       case '/api/rd/shelf/add': return shelfAdd(b);
       case '/api/rd/shelf/mkdir': return shelfMkdir(b);
       case '/api/rd/shelf/hide': return shelfHide(b);
+      case '/api/rd/shelf/like': return shelfLike(b);
       case '/api/rd/shelf/trash': return shelfTrash(b);
       case '/api/rd/share/targets': return shareTargets(q.get('k') || '');
       case '/api/rd/share/send': return shareSend(b);

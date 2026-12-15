@@ -1733,6 +1733,11 @@ TB_I18N.load({
 "青灰": "Slate",
 "本の中の絵": "Pictures in this book",
 "本の中の絵（I）": "Pictures in this book (I)",
+"お気に入り": "Favorites",
+"お気に入りに入れる": "Add to favorites",
+"お気に入りから外す": "Remove from favorites",
+"お気に入りの本": "Favorite books",
+"お気に入りのしおりだけ見る（もう一度押すと 全部）": "Show only favorite bookmarks (press again for all)",
 "{0} 枚": "{0} pictures",
 "{0} 枚 ・ ⏳ {1}/{2} 章": "{0} pictures · ⏳ {1}/{2} chapters",
 "この本には 絵がありません": "This book has no pictures"

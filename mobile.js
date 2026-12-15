@@ -429,6 +429,18 @@
       items.push({ k, title: r.title || fn.replace(/\.epub$/i, ''), pct: r.pct || 0, t: r.t || 0, pos });
     }
     if (items.length) { await MB.readingSave({ items }, true); changed = true; }
+    if (P.likes && typeof P.likes === 'object') {   // ♥ お気に入りの本: 同じ本は t の新しい方
+      await MB.lock(async () => {
+        const key = await MB.uk('likes'), m = (await MB.kvGet(key)) || {};
+        let ch = false;
+        for (const [fn, v] of Object.entries(P.likes)) {
+          if (!v || typeof v !== 'object') continue;
+          const k = String(fn).toLowerCase(), t = +v.t || 0;
+          if (t > (+(m[k] || {}).t || 0)) { m[k] = { on: !!v.on, t }; ch = true; }
+        }
+        if (ch) { await MB.kvPut(key, m); changed = true; }
+      });
+    }
     await mergeShare(P);
     return changed;
   }
@@ -562,7 +574,8 @@
       reading[fn] = { title: r.title || '', pct: r.pct || 0, t: r.t || 0, i: p.i, y: p.y };
     }
     const outbox = (await MB.kvGet(await MB.uk('outbox'))) || [];
-    const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading };
+    const likes = (await MB.kvGet(await MB.uk('likes'))) || {};   // ♥ お気に入りの本（全部送る。PC が新しい方を残す）
+    const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes };
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
     const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];
