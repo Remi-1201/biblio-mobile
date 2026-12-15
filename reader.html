@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-112654';</script>
+<script>window.MB_VER = '20261215-113118';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-112654"></script>
-<script src="backend.js?v=20261215-112654"></script>
-<script src="i18n.js?v=20261215-112654"></script>
+<script src="shared.js?v=20261215-113118"></script>
+<script src="backend.js?v=20261215-113118"></script>
+<script src="i18n.js?v=20261215-113118"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -325,7 +325,7 @@ body.bmdrag iframe { pointer-events: none; }
 .bmfx { position: absolute; right: 4px; display: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 7px; border-radius: 999px; cursor: pointer; }
 .bmfind.has .bmfx { display: block; }
 .bmfx:hover { background: var(--surface-2); color: var(--text); }
-.bmfl { position: absolute; z-index: 40; right: 0;   /* 探す欄が右端にあるので 右を揃えて 左へ広げる */ top: calc(100% + 6px); width: max(100%, 340px); max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 24, 40, .18); }
+.bmfl { position: absolute; z-index: 40; right: 0;   /* 探す欄が右端にあるので 右を揃えて 左へ広げる */ top: calc(100% + 6px); width: max(100%, 340px); max-height: min(70vh, 540px); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 24, 40, .18); }
 .bmfl[hidden] { display: none; }
 .bmfi { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; padding: 6px 8px; cursor: pointer; }
 .bmfi:hover, .bmfi.on { background: var(--surface-2); }
@@ -369,7 +369,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .libbar[hidden] { display: none; }
 .libbar.fix { position: fixed; top: var(--toph, 0px); }   /* 書名を打っている間（left / right は JS） */
 .bmcur .fchip { flex: none; font-size: 12px !important; padding: 4px 10px !important; min-height: 0 !important; }
-/* 🔝 いちばん上のバー（「続きから読む」の上。その欄を読んでいる間は 上に残る）: フォルダ → 本棚へ、🔍 → 最近読んだ 5 冊 */
+/* 🔝 いちばん上のバー（「続きから読む」の上。その欄を読んでいる間は 上に残る）: フォルダ → 本棚へ、🔍 → 最近読んだ 10 冊 */
 .topf { position: sticky; top: var(--toph, 0px); z-index: 27; display: flex; align-items: center; gap: 12px; padding: 8px 0; margin: -12px 0 12px; background: var(--bg); }
 .topf.stuck { box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
 .topchips { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
@@ -380,7 +380,7 @@ html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px;
 .topfind::before { left: 15px; width: 18px; height: 18px; }
 .topfind .bmfl { width: max(100%, 400px); }
 .search { position: relative; }
-.search .recfl { width: max(100%, 400px); font-size: 15px; }   /* 本棚の 🔍: 最近読んだ 5 冊 */
+.search .recfl { width: max(100%, 400px); font-size: 15px; }   /* 本棚の 🔍: 最近読んだ 10 冊 */
 .bmfcap { padding: 6px 8px 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 /* 🧭 セクションへ移動: 各セクションのバー（見出し）の右端 → 押すと セクションの一覧（選ぶと その頭へ） */
 .sj { position: relative; flex: none; order: 99; display: inline-flex; }
@@ -875,8 +875,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-112654">
-<link rel="stylesheet" href="mobile.css?v=20261215-112654">
+<link rel="stylesheet" href="theme.css?v=20261215-113118">
+<link rel="stylesheet" href="mobile.css?v=20261215-113118">
 </head>
 <body>
 <header class="top">
@@ -903,7 +903,7 @@ html body .bmfind input { padding-left: 32px; }
     <div class="inbox" id="inList"></div>
   </section>
   <section id="recentSec" class="hidden">
-    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す" title="本を探して開く（押すと 最近読んだ 5 冊）"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
+    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名で探す" title="本を探して開く（押すと 最近読んだ 10 冊）"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
     <div class="sec-h"><span class="e">🕘</span><h2>続きから読む</h2></div>
     <div id="heroBox"></div>
   </section>
@@ -2879,7 +2879,7 @@ html body .bmfind input { padding-left: 32px; }
   $('libQ').onblur = () => { const bar = $('libBar'); bar.classList.remove('fix'); bar.style.left = bar.style.right = ''; setTimeout(libStuck, 0); };
   $('libQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); libTop(); } };
   $('libLess').onclick = () => { S.showAll.shelf = false; limitRows('shelf'); libTop(); };
-  /* 🔝 上のバー: フォルダを選ぶ → 絞り込んで 本棚へ。🔍 → 最近読んだ 5 冊（打つと 書名で探す）→ 選んだ本を 前に読んでいた所から開く */
+  /* 🔝 上のバー: フォルダを選ぶ → 絞り込んで 本棚へ。🔍 → 最近読んだ 10 冊（打つと 書名で探す）→ 選んだ本を 前に読んでいた所から開く */
   $('topChips').addEventListener('click', (e) => {
     const b = e.target.closest('[data-f]'); if (!b) return;
     S.folder = b.dataset.f; LS('folder', S.folder); renderFilters(); renderGrid(); libTop();
@@ -2893,11 +2893,12 @@ html body .bmfind input { padding-left: 32px; }
     const th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
     b.classList.toggle('stuck', b.getBoundingClientRect().top <= th + 1);
   }
+  const REC_N = 10;   // 🔍 を押したとき最初に出す「最近読んだ本」の数
   let topI = 0;
   function topHits(q) {
     const f = foldTx(q.replace(/_/g, ' ').trim());
     const rec = recentList().filter((r) => r.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === r.k) : S.lib.some((b) => b.id === r.k.slice(5)));
-    if (!f) return rec.slice(0, 5).map((r) => ({ k: r.k, title: r.title, pct: r.pct || 0 }));
+    if (!f) return rec.slice(0, REC_N).map((r) => ({ k: r.k, title: r.title, pct: r.pct || 0 }));
     const at = new Map(rec.map((r, i) => [r.k, { i, pct: r.pct || 0 }]));
     const out = [];
     for (const b of S.lib) { const t = b.name.replace(/_/g, ' '); if (!b.hidden && foldTx(t).includes(f)) out.push({ k: 'book:' + b.id, title: t }); }
@@ -2934,7 +2935,7 @@ html body .bmfind input { padding-left: 32px; }
   $('topFindList').addEventListener('mousedown', (e) => e.preventDefault());   // 押しても 入力欄から離れない
   $('topFindList').onclick = (e) => { const b = e.target.closest('[data-topk]'); if (b) topPick(b.dataset.topk); };
   $('topFindX').onclick = () => { $('topQ').value = ''; $('topFind').classList.remove('has'); $('topQ').focus(); topI = 0; topList(); };
-  /* 📚 本棚の「書名で探す」（#q・上に貼り付いたバーの #libQ）: 空のまま押すと 最近読んだ 5 冊 → 選ぶと 前に読んでいた所から開く。
+  /* 📚 本棚の「書名で探す」（#q・上に貼り付いたバーの #libQ）: 空のまま押すと 最近読んだ 10 冊 → 選ぶと 前に読んでいた所から開く。
      打ち始めたら 一覧は閉じて、今までどおり 本棚を絞り込む */
   const recL = document.createElement('div'); recL.className = 'bmfl recfl'; recL.hidden = true;
   let recI = 0;
@@ -4174,8 +4175,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-112654"></script>
+<script src="emoji.js?v=20261215-113118"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-112654"></script>
+<script src="mobile.js?v=20261215-113118"></script>
 </body>
 </html>

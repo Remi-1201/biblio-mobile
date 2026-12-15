@@ -934,7 +934,7 @@ TB_I18N.load({
 "書名": "Book title",
 "書名で探す": "Search by title",
 "🔍 書名で探す": "🔍 Search by title",
-"本を探して開く（押すと 最近読んだ 5 冊）": "Find a book and open it (click to see your 5 most recent)",
+"本を探して開く（押すと 最近読んだ 10 冊）": "Find a book and open it (click to see your 10 most recent)",
 "最近読んだ本": "Recently read",
 "セクション": "Sections",
 "セクションへ移動": "Jump to section",

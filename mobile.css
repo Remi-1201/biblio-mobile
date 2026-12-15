@@ -137,14 +137,14 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   html body .bmfind input { font-size: 16px; min-height: 40px; padding-right: 40px; padding-left: 32px; }
   .bmfx { right: 2px; font-size: 16px; min-width: 36px; min-height: 36px; }
   /* 探す欄の候補: 欄の左端から 画面の幅いっぱい（長い書名は … にする）。右端に合わせて左へ広げると 画面の外で切れる */
-  .bmfl { left: 0; right: auto; width: calc(100vw - 2 * var(--mbx)); max-height: 55vh; }
+  .bmfl { left: 0; right: auto; width: calc(100vw - 2 * var(--mbx)); max-height: 65vh; }
   /* 🔝 上のバー: iPhone は 1 行目 = 🔍 書名で探す、2 行目 = フォルダ（横に滑らせる・端まで） */
   .topf { flex-wrap: wrap; row-gap: 8px; margin: -6px calc(-1 * var(--mbx)) 10px; padding: 6px var(--mbx); }
   .topfind { order: -1; flex: 1 0 calc(100% - 62px); }
   html body .topfind input { min-height: 42px; border-width: 1px; padding-left: 36px; }
   .topfind::before { left: 12px; }
   .topfind .bmfl { left: 0; right: 0; width: auto; }
-  .search .recfl, .libbar .recfl { left: 0; right: 0; width: auto; }   /* 本棚の 🔍 → 最近読んだ 5 冊: 欄の幅いっぱい */
+  .search .recfl, .libbar .recfl { left: 0; right: 0; width: auto; }   /* 本棚の 🔍 → 最近読んだ 10 冊: 欄の幅いっぱい */
   .topchips { flex: 1 0 calc(100% + 2 * var(--mbx)); margin: 0 calc(-1 * var(--mbx)); padding: 2px var(--mbx); gap: 8px; scroll-padding-inline: var(--mbx); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .topchips::after { content: ""; flex: 0 0 1px; }
   .bmfi { padding: 8px; min-height: 48px; }
