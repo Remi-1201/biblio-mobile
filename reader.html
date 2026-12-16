@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261216-153846';</script>
+<script>window.MB_VER = '20261216-161121';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261216-153846"></script>
-<script src="epub_edit.js?v=20261216-153846"></script>
-<script src="backend.js?v=20261216-153846"></script>
-<script src="i18n.js?v=20261216-153846"></script>
+<script src="shared.js?v=20261216-161121"></script>
+<script src="epub_edit.js?v=20261216-161121"></script>
+<script src="backend.js?v=20261216-161121"></script>
+<script src="i18n.js?v=20261216-161121"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -1061,8 +1061,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261216-153846">
-<link rel="stylesheet" href="mobile.css?v=20261216-153846">
+<link rel="stylesheet" href="theme.css?v=20261216-161121">
+<link rel="stylesheet" href="mobile.css?v=20261216-161121">
 </head>
 <body>
 <header class="top">
@@ -1690,6 +1690,35 @@ html body .bmfind input { padding-left: 32px; }
   function flCss() {
     return ['vi', 'en', 'ja'].map((k) => { const s = flStack(k); return s ? `body:lang(${k}), body :lang(${k})${FL_NOT} { font-family: ${s} !important; }` : ''; }).join('\n      ');
   }
+  /* 表示する言語（本ごと）: S.sl = '' → すべて、'vi' など → その言語だけ。対訳・三言語ブックの 1 組ごとに、その言語の行があるときだけ ほかの行をかくす。
+     かくれた行に付いている しおり・検索・直した所は vis() で 同じ組の見えている行へ。検索で かくれた行の言葉が見つかったら reveal() で その組だけ全部見せる */
+  S.sl = '';
+  const slClean = (v) => (/^[a-z]{2,3}$/.test(v || '') ? v : '');
+  const lineLg = (e) => (e.getAttribute('lang') || e.getAttribute('xml:lang') || '').toLowerCase().split(/[-_]/)[0] || ['vi', 'en', 'ja'].find((k) => e.classList.contains(k)) || (e.classList.contains('jp') ? 'ja' : '');
+  async function bkLangs(b) {   // 本にある言語 → b.lgs（VI・EN・JP・ほか の順）。表紙や目次を開いていても分かるよう 最初の章を読む
+    if (b.lgs) return b.lgs;
+    const t = (b.spine || []).findIndex((x) => /(^|\/)toc_page\.x?html$/.test(x)), got = new Set();
+    if (t >= 0) for (const h of b.spine.slice(t + 1, t + 9)) {
+      try { (await picDoc(rdUrl(b.id, h))).querySelectorAll('.pair > .lang-line, .trio > .lang-line').forEach((e) => { const k = lineLg(e); if (k) got.add(k); }); } catch { /* 次の章で */ }
+      if (got.size > 1) break;
+    }
+    return (b.lgs = [...LGS.filter((k) => got.has(k)), ...[...got].filter((k) => !LGS.includes(k))]);
+  }
+  function slCss() {
+    const k = S.sl; if (!k) return '';
+    return `:is(.pair, .trio):not([data-rdshow]):has(> .lang-line:lang(${k})) > .lang-line:not(:lang(${k})), .chapter-header:has(> :is(.vi-title, .en-title, .ja-title):lang(${k})) > :is(.vi-title, .en-title, .ja-title):not(:lang(${k})) { display: none !important; }`;
+  }
+  function vis(el) {   // かくれている行 → 同じ組の 見えている行（見えている・対訳でない → そのまま）
+    if (!S.sl || !el || S.mode !== 'epub' || !el.classList.contains('lang-line') || el.matches(`:lang(${S.sl})`)) return el;
+    const p = el.parentElement; if (!p || !p.matches('.pair:not([data-rdshow]), .trio:not([data-rdshow])')) return el;
+    return [...p.children].find((x) => x.classList.contains('lang-line') && x.matches(`:lang(${S.sl})`)) || el;
+  }
+  function reveal(els) {   // この行の組だけ ほかの言語も見せる（前に見せた組は 元に戻す）
+    const d = frameDoc(); if (!d) return;
+    d.querySelectorAll('[data-rdshow]').forEach((p) => p.removeAttribute('data-rdshow'));
+    els = typeof els === 'function' ? els() : els;
+    els.forEach((e) => e.parentElement.setAttribute('data-rdshow', ''));
+  }
   /* 言語ごとの 太字・斜体・大きさ（本ごと）: z = ほかの文とくらべた大きさ %（A− / A＋ の大きさに かける） */
   const txClean = (v) => Object.fromEntries(LGS.map((k) => { const o = (v && v[k]) || {}; return [k, { b: !!o.b, i: !!o.i, z: Math.min(200, Math.max(50, Math.round(+o.z) || 100)) }]; }));
   S.tx = txClean();
@@ -1760,7 +1789,7 @@ html body .bmfind input { padding-left: 32px; }
   function tcColor(id, lang, rt) {   // → CSS の色（'' = 標準）
     const c = RT_C[rt] || RT_C.light, t = TCOLS.find((x) => x[0] === id);
     const soft = `color-mix(in srgb, ${c[1]} 66%, ${c[0]})`;
-    if (!t || !id) return lang === 'vi' ? c[1] : soft;
+    if (!t || !id) return lang === 'vi' || S.sl === lang ? c[1] : soft;   // その言語だけのとき = 本文の色
     if (id === 'ink') return c[1];
     if (id === 'soft') return soft;
     return rt === 'dark' ? t[3] : t[2];
@@ -1786,7 +1815,9 @@ html body .bmfind input { padding-left: 32px; }
     const list = lg ? [{ id: '', name: '全体と同じ', note: fontOf(S.font).name, stack: fontOf(S.font).stack }, ...FONTS.filter((f) => flOk(lg, f.id))] : FONTS.filter((f) => !f.jaOnly);
     const SMP = { '': 'Reading · Đọc sách · 読書', vi: 'Gió xuân khẽ thổi qua.', en: 'A spring breeze blew softly.', ja: '春の風が、そっと吹いた。' };
     const pv = (s) => FONTS.reduce((t, f) => (f.jp ? t.replaceAll(`"${f.name}"`, `"${f.name} smp"`).replaceAll(`"${f.name} JP"`, `"${f.name} smp"`) : t), s || '');   // 見本は 見本の字だけの小さいファイル（smp-*.woff2）で
-    $('fontPop').innerHTML = `<div class="fp-own">この本だけの設定</div><div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
+    const lgs = (S.mode === 'epub' && S.book && S.book.lgs) || [], lgN = (k) => (k ? (k === 'ja' ? 'JP' : k.toUpperCase()) : 'すべて');
+    $('fontPop').innerHTML = `<div class="fp-own">この本だけの設定</div>${lgs.length > 1 ? `<div class="fp-h">表示する言語</div>
+      <div class="fp-al fp-tk">${['', ...lgs].map((k) => `<button data-sl="${k}" class="${S.sl === k ? 'on' : ''}" aria-pressed="${S.sl === k}"${k ? ' translate="no"' : ''}>${lgN(k)}</button>`).join('')}</div>` : ''}<div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
       <div class="fp-h">揃え</div>
       <div class="fp-al"><button data-al="" class="fp-bk ${S.al ? '' : 'on'}" title="本のデザインどおり">本のまま</button>${ALIGNS.map(([k, t, d]) => `<button data-al="${k}" class="${S.al === k ? 'on' : ''}" title="${t}">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}</div>
@@ -1814,6 +1845,8 @@ html body .bmfind input { padding-left: 32px; }
     if (z) return keepRead(() => { S.fs = Math.max(70, Math.min(200, S.fs + 10 * Math.sign(+z.dataset.fs))); styPut(); renderFontPop(); setRT(); });
     const a = e.target.closest('[data-al]'), t = e.target.closest('[data-tc]'), b = e.target.closest('[data-font]'), l = e.target.closest('[data-fl]');
     if (l) { S.flTab = l.dataset.fl; renderFontPop(); return; }
+    const sl = e.target.closest('[data-sl]');
+    if (sl) return keepRead(() => { S.sl = sl.dataset.sl; styPut(true); renderFontPop(); setRT(); });
     const tk = e.target.closest('[data-tk]'); if (tk) { S.tcTab = tk.dataset.tk; renderFontPop(); return; }
     if (a) return keepRead(() => { S.al = a.dataset.al; styPut(true); renderFontPop(); setRT(); });
     if (t) { const [lg, id] = t.dataset.tc.split(':'); S.tc = { ...S.tc, [lg]: id }; styPut(true); renderFontPop(); setRT(); return; }
@@ -1907,6 +1940,7 @@ html body .bmfind input { padding-left: 32px; }
     S.font = own && FONTS.some((f) => f.id === st.font) ? st.font : STY0.font;
     S.fl = flClean(own && st.fl); S.tx = txClean(own && st.tx);
     S.al = own && ALIGNS.some((a) => a[0] === st.al) ? st.al : '';
+    S.sl = slClean(own && st.sl);
     S.tc = own ? { vi: '', en: '', ja: '', ...(st.tc || {}) } : { ...STY0.tc };
     S.lay = { ...STY0.lay };
     for (const x of ['w', 'pos', 'pad']) if (dev[x] != null) S.lay[x] = dev[x];
@@ -1919,7 +1953,7 @@ html body .bmfind input { padding-left: 32px; }
     LS('bkDev', Object.fromEntries(Object.entries(m).slice(-500)));
     if (!sync) return;
     S.styT = Date.now();
-    styQ[k] = { font: S.font, fl: { ...S.fl }, tx: S.tx, al: S.al, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
+    styQ[k] = { font: S.font, fl: { ...S.fl }, tx: S.tx, al: S.al, sl: S.sl, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
     clearTimeout(styT); styT = setTimeout(styFlush, 600);   // つまみを動かしている間は まとめて
   }
   function styFlush(beacon) {
@@ -2523,7 +2557,7 @@ html body .bmfind input { padding-left: 32px; }
   function markHere(tb) {   // しおり ở chỗ đang đọc (đoạn đang chọn, nếu không thì khối trên cùng màn hình)
     if (!S.book || S.mode === 'pdf') return null;
     tb = tb || topBlock(); if (!tb) return null;
-    return bookMarks().find((m) => m.i === S.idx && findBlock(m) === tb.el) || null;
+    return bookMarks().find((m) => m.i === S.idx && vis(findBlock(m)) === vis(tb.el)) || null;
   }
   function updateMarkBtn() {
     const on = !!markHere();
@@ -2690,7 +2724,7 @@ html body .bmfind input { padding-left: 32px; }
   function ribbonClick(e) {
     const el = e.target && e.target.closest && e.target.closest('[data-rdbm]'); if (!el) return;
     const r = el.getBoundingClientRect(); if (e.clientX >= r.left) return;
-    const ms = bookMarks().filter((m) => m.i === S.idx && findBlock(m) === el); if (!ms.length) return;
+    const ms = bookMarks().filter((m) => m.i === S.idx && vis(findBlock(m)) === el); if (!ms.length) return;
     e.preventDefault(); e.stopPropagation();
     removeMarks(ms);
   }
@@ -2705,13 +2739,14 @@ html body .bmfind input { padding-left: 32px; }
     const els = blocks();
     els.forEach((e) => { if (e.hasAttribute('data-rdbm') || e.hasAttribute('data-rdbmx')) { e.removeAttribute('data-rdbm'); e.removeAttribute('data-rdbms'); e.removeAttribute('data-rdbmx'); e.style.removeProperty('--bmc'); } });
     for (const m of bookMarks().filter((x) => x.i === S.idx)) {
-      const grp = markSpan(m, els); if (!grp.length) continue;
+      let grp = markSpan(m, els); if (!grp.length) continue;
       if (m.span && !m.from && (m.snip || '').length >= 1190 && (m.snip || '').length < SNIP_MAX && !fixedSnip.has(m.id)) {   // 以前 1200 字で切れたしおり → 本文から直す
         fixedSnip.add(m.id);
         const st = spanText(grp);
         if (st.snip.replace(/\s+/g, '').length > (m.snip || '').replace(/\s+/g, '').length + 10) setTimeout(() => saveMark(Object.assign({ id: m.id, snip: st.snip.slice(0, SNIP_MAX) }, st.vi ? { vi: st.vi.slice(0, SNIP_MAX) } : {}), true), 0);
       }
       const col = m.color || BM_COLORS[0];
+      grp = [...new Set(grp.map(vis))];   // 1 つの言語だけのとき: リボンは 見えている行に
       grp.forEach((e, q) => {
         if (q === 0) { e.setAttribute('data-rdbm', ''); if (grp.length > 1) e.setAttribute('data-rdbms', ''); }
         else if (!e.hasAttribute('data-rdbm')) e.setAttribute('data-rdbmx', '');
@@ -2720,7 +2755,7 @@ html body .bmfind input { padding-left: 32px; }
     }
   }
   function scrollToMark(m) {
-    const el = findBlock(m);
+    const el = vis(findBlock(m));
     if (S.mode === 'live') {
       const box = $('liveBox');
       if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16;
@@ -2730,7 +2765,7 @@ html body .bmfind input { padding-left: 32px; }
       if (el) se.scrollTop += el.getBoundingClientRect().top - 16;
       else se.scrollTop = (m.y || 0) * (se.scrollHeight - se.clientHeight);
     }
-    const grp = markSpan(m); (grp.length ? grp : [el]).forEach(flash); saveSoon();
+    const grp = markSpan(m).map(vis); (grp.length ? grp : [el]).forEach(flash); saveSoon();
   }
   function goMark(m) {
     const k = m.k;
@@ -2750,7 +2785,7 @@ html body .bmfind input { padding-left: 32px; }
     const r0 = k.el.getBoundingClientRect(), y0 = r0.top;
     const f = y0 < top ? Math.min(1, (top - y0) / (r0.height || 1)) : 0;   // 段落の途中から読んでいた → 段落の中の同じ割合の所を 上にそろえる
     return () => {
-      const r = k.el.getBoundingClientRect(), want = f ? top - f * r.height : y0;
+      const r = vis(k.el).getBoundingClientRect(), want = f ? top - f * r.height : y0;
       const d = r.top - want; if (Math.abs(d) < 1) return;
       const sc = S.mode === 'live' ? $('liveBox') : (frameDoc() || {}).scrollingElement;
       if (sc) sc.scrollTop += d;
@@ -3876,6 +3911,7 @@ html body .bmfind input { padding-left: 32px; }
     const tocDraw = () => { const v = $('rdToc').value; $('rdToc').innerHTML = toc.map((t, i) => `<option value="${i}">${'　'.repeat(Math.min(3, t.depth || 0))}${esc(t.label || '—')}</option>`).join(''); if (v) $('rdToc').value = v; };
     $('rdToc').value = ''; tocDraw();
     tocVi(b).then((ok) => { if (ok && S.book === b) tocDraw(); });
+    bkLangs(b).then(() => { if (S.book === b && !$('fontPop').classList.contains('hidden')) renderFontPop(); });
     $('rdToc').onchange = (e) => { const t = S.toc[+e.target.value]; const i = b.spine.indexOf(t.href); if (i >= 0) goEpub(i, t.frag ? '#' + t.frag : ''); };
     $('rdBody').innerHTML = '<iframe class="rframe" id="frame" title="本文"></iframe>';
     $('frame').addEventListener('load', onFrame);
@@ -4108,6 +4144,7 @@ html body .bmfind input { padding-left: 32px; }
   };
   function edSee(e, pk) {   // 直した段落（pk = 絵）を 画面の上から 3 割の所へ
     const d = frameDoc(), el = d && ((pk && (pkFind(d, pk) || {}).el) || edEls(d)[e]), se = d && d.scrollingElement; if (!el) return;
+    reveal(() => (vis(el) === el ? [] : [el]));   // 直した行が かくれている言語 → その組は全部見せる
     se.scrollTop += el.getBoundingClientRect().top - d.defaultView.innerHeight * 0.3; flash(el); saveSoon();
   }
 
@@ -4756,6 +4793,7 @@ html body .bmfind input { padding-left: 32px; }
     let k;
     if (SR.cur < 0) {   // 最初: 読んでいる所から 前 / 後ろ
       const tb = S.mode === 'epub' ? topBlock() : null, here = [S.idx, tb ? tb.n : 0];
+      if (tb && S.sl && tb.el.classList.contains('lang-line')) here[1] = blocks().findIndex((x) => x.parentElement === tb.el.parentElement);   // 上の行がかくれている → 組の頭から
       const after = (h) => h[0] > here[0] || (h[0] === here[0] && h[1] >= here[1]);
       k = d > 0 ? H.findIndex(after) : H.length - 1 - [...H].reverse().findIndex((h) => !after(h));
       if (k < 0 || k >= n) k = d > 0 ? 0 : n - 1;
@@ -4768,8 +4806,10 @@ html body .bmfind input { padding-left: 32px; }
     const els = blocks(), el = els[at.n];
     srPaint();
     if (!el) return;
-    se.scrollTop += el.getBoundingClientRect().top - Math.round(d.defaultView.innerHeight * 0.28);
-    els.slice(at.n, at.n + 1 + (at.span || 0)).forEach(flash); saveSoon();
+    const grp = els.slice(at.n, at.n + 1 + (at.span || 0)), hit = (e) => srRanges(e.textContent, SR.terms).length > 0;
+    reveal(() => (grp.some((e) => vis(e) === e && hit(e)) ? [] : grp.filter((e) => vis(e) !== e && hit(e))));   // かくれている言語で見つかった → その組は全部見せる
+    se.scrollTop += vis(el).getBoundingClientRect().top - Math.round(d.defaultView.innerHeight * 0.28);
+    grp.forEach(flash); saveSoon();
   }
   function srUnpaint() {
     const d = frameDoc(), w = d && d.defaultView;
@@ -5218,7 +5258,7 @@ html body .bmfind input { padding-left: 32px; }
       .pair:has(+ .pair.cont), .trio:has(+ .trio.cont) { margin-bottom: .55em !important; }
       .pair > .lang-line, .trio > .lang-line { margin: 0 !important; ${S.lay.lh ? '' : 'line-height: 1.7 !important;'} }
       .pair > .lang-line + .lang-line, .trio > .lang-line + .lang-line { margin-top: .1em !important; }
-      .pair > .lang-line:not(.vi), .trio > .lang-line:not(.vi) { font-size: 1em !important; color: color-mix(in srgb, ${c[1]} 66%, ${c[0]}) !important; }
+      .pair > .lang-line:not(.vi), .trio > .lang-line:not(.vi) { font-size: 1em !important; color: ${S.sl && S.sl !== 'vi' ? c[1] : `color-mix(in srgb, ${c[1]} 66%, ${c[0]})`} !important; }
       .pair > .lang-line.vi, .trio > .lang-line.vi { font-size: 1em !important; color: ${c[1]} !important; }
       .pair.quote > .lang-line, .trio.quote > .lang-line { font-style: italic; }
       .pair.caption > .lang-line, .pair.note > .lang-line, .pair.row > .lang-line { font-size: .86em !important; }
@@ -5226,6 +5266,7 @@ html body .bmfind input { padding-left: 32px; }
       .pair.subhead, .pair.dateline, .trio.subhead, .trio.dateline { margin-top: 1.6em !important; }
       .pair.gap, .trio.gap { margin-top: 2.4em !important; }   /* 原文の空行（場面の区切り）: JP–VN の本 */
       ${tcCss}
+      ${slCss()}
       ${S.al ? `body :is(p, li, dd, dt, blockquote, div):not([data-rdka]) { text-align: ${S.al} !important; text-align-last: auto !important; }
       ${S.al === 'justify' ? 'body { hyphens: auto; -webkit-hyphens: auto; }' : ''}` : ''}
       [data-rdbm] { position: relative; }
@@ -5259,6 +5300,7 @@ html body .bmfind input { padding-left: 32px; }
     let ht = d.getElementById('rd-htc');   // 章のタイトルの色は 別の <style>（「標準」の色を測るとき これだけ外す）
     if (!ht) { ht = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); ht.id = 'rd-htc'; d.head.appendChild(ht); }
     ht.textContent = htCss(rt);
+    if ((d.body.dataset.rdsl || '') !== S.sl) { d.body.dataset.rdsl = S.sl; reveal([]); markRibbons(); updateMarkBtn(); }   // 表示する言語が変わった
     bmBookSize(d); bmBookFont(d);
     if (ED.cur && ED.cur.size) setTimeout(ED.cur.size, 60);
   }
@@ -5667,8 +5709,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261216-153846"></script>
+<script src="emoji.js?v=20261216-161121"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261216-153846"></script>
+<script src="mobile.js?v=20261216-161121"></script>
 </body>
 </html>
