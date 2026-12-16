@@ -260,7 +260,7 @@
     changed('like');
     return library();
   }
-  /* 🎨 本ごとの見た目（server.py の api_rd_style と同じ）: kv styles:<名前> = {ファイル名（小文字）: {font, fl, al, tc, lh, pg, t}} */
+  /* 🎨 本ごとの見た目（server.py の api_rd_style と同じ）: kv styles:<名前> = {ファイル名（小文字）: {font, fl, tx, al, tc, lh, pg, t}} */
   async function styleGet(k) { return { style: ((await kvGet(await uk('styles'))) || {})[k] || null }; }
   function styleMerge(items) {   // 同じ本は t の新しい方。変わったら true
     return lock(async () => {
