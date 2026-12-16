@@ -1120,6 +1120,7 @@ TB_I18N.load({
 "章だけ作る": "Make chapters only",
 "章に分け直しました": "chapters re-split",
 "章に分け直しました — 再チェックします": "chapters re-split — re-checking",
+"章のタイトル": "Chapter title",
 "章の一覧が空でした:": "The chapter list was empty:",
 "章の分け直し:": "Chapter re-split:",
 "章の区切りがおかしいときは Claude が本文を読んで分け直します": "If the chapter breaks look wrong, Claude reads the text and re-splits them",

@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261216-151848';</script>
+<script>window.MB_VER = '20261216-153846';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261216-151848"></script>
-<script src="epub_edit.js?v=20261216-151848"></script>
-<script src="backend.js?v=20261216-151848"></script>
-<script src="i18n.js?v=20261216-151848"></script>
+<script src="shared.js?v=20261216-153846"></script>
+<script src="epub_edit.js?v=20261216-153846"></script>
+<script src="backend.js?v=20261216-153846"></script>
+<script src="i18n.js?v=20261216-153846"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -660,6 +660,7 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .fontpop .fp-al button { width: auto; flex: 1 1 0; justify-content: center; padding: 6px 4px; min-height: 36px; border: 1.5px solid var(--line); font-size: 11.5px; font-weight: 700; }
 .fontpop .fp-al button.fp-bk { flex: 1.6 1 0; }
 .fontpop .fp-al button.on { border-color: var(--accent); color: var(--accent-hover); }
+.fontpop .fp-tk button { font-size: 12.5px; }
 .fontpop .fp-al svg { width: 20px; height: 20px; }
 /* フォント: どの言語に使うか（全体 / VI / EN / JP）。下の小さい字 = いまの字体 */
 .fontpop .fp-lg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 8px 6px; }
@@ -689,6 +690,7 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 #rdBody .live .b .en { font-family: var(--rfen, inherit); } #rdBody .live .b .vi { font-family: var(--rfvi, inherit); }   /* 言語ごとの字体 */
 #rdBody.cen .live .b .en { color: var(--rcen) !important; }
 #rdBody.cvi .live .b .vi:not(.none) { color: var(--rcvi) !important; }
+#rdBody.chen .live h1 { color: var(--rchen); } #rdBody.chvi .live .tvi { color: var(--rchvi); }   /* 章のタイトルの色 */
 .ttsbar { position: fixed; z-index: 95; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: #1b2232; color: #fff;
   box-shadow: 0 8px 24px rgba(0,0,0,.25); font: 13px system-ui, "Segoe UI", sans-serif; user-select: none; }
 .ttsbar[hidden] { display: none; }
@@ -1059,8 +1061,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261216-151848">
-<link rel="stylesheet" href="mobile.css?v=20261216-151848">
+<link rel="stylesheet" href="theme.css?v=20261216-153846">
+<link rel="stylesheet" href="mobile.css?v=20261216-153846">
 </head>
 <body>
 <header class="top">
@@ -1714,6 +1716,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   function langMark(d) {   // lang が抜けている所に付ける: 対訳ブックの class ／ どこにも lang がない本（かな → 日本語、ベトナム語の字 → VI、ほか → EN）
     const b = d.body, h = d.documentElement; if (!b || b.dataset.rdlg != null) return;
+    if (d.contentType === 'text/html') d.querySelectorAll('[xml\\:lang]:not([lang])').forEach((e) => e.setAttribute('lang', e.getAttribute('xml:lang')));   // .html の本: xml:lang だけだと :lang() が効かない
     for (const [k, sel] of [['vi', '.vi-title, .lang-line.vi'], ['en', '.en-title:not(.ja-title), .lang-line.en'], ['ja', '.ja-title, .lang-line:is(.jp, .ja)']])
       b.querySelectorAll(sel).forEach((e) => { if (!lgAttr(e)) e.setAttribute('lang', k); });
     b.dataset.rdlg = ''; if (lgAttr(h) || lgAttr(b)) return;
@@ -1739,8 +1742,20 @@ html body .bmfind input { padding-left: 32px; }
     // ユーザーが選んだ 5 色（2026-12）。4 つ目 = 夜のテーマ用の明るい色
     ['teal', '青緑', '#447F83', '#8FC1C5'], ['jade', '翡翠', '#649485', '#9CC7B9'], ['mint', '白緑', '#D9E8DD', '#D9E8DD'], ['sage', '灰緑', '#739484', '#AFC7BA'], ['cocoa', 'こげ茶', '#523C2F', '#CDB09E']];
   const TC_LANGS = [['vi', 'VI'], ['en', 'EN'], ['ja', 'JP']];
+  /* 章のタイトルの色: S.tc の hvi / hen / hja（'' = 本のデザインの色）。対訳・三言語ブックは class、ほかの本は h1–h3。言語は lang（langMark が補う） */
+  S.tcTab = '';   // Aa の「文字の色」で いま選んでいるほう: '' = 本文、'h' = 章のタイトル
+  const htSel = (k) => `:is(h1, h2, h3, .vi-title, .en-title, .ja-title):lang(${k})`;
+  function htCss(rt) {
+    return TC_LANGS.filter(([k]) => S.tc['h' + k]).map(([k]) => `${htSel(k)}, ${htSel(k)} * { color: ${tcColor(S.tc['h' + k], k, rt)} !important; }`).join(' ');
+  }
+  function htDef(k, rt) {   // 「標準」の見本 = いま開いている章のタイトルの もとの色（選んだ色を いったん外して測る）。タイトルがない章は 本文の色
+    const d = S.mode === 'epub' && frameDoc(), st = d && d.getElementById('rd-htc'), e = st && d.querySelector(htSel(k));
+    if (!e) return (RT_C[rt] || RT_C.light)[1];
+    st.disabled = true; const c = d.defaultView.getComputedStyle(e).color; st.disabled = false;
+    return c;
+  }
   S.al = '';   // 揃えは本ごと（ほかの本に広げない）
-  S.tc = { vi: '', en: '', ja: '', ...(LS('tc') || {}) };
+  S.tc = { vi: '', en: '', ja: '', ...(LS('tc') || {}) };   // hvi / hen / hja = 章のタイトル
   const RT_C = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], mist: ['#e8eeea', '#2c3a33', '#3f6e5a'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] };
   function tcColor(id, lang, rt) {   // → CSS の色（'' = 標準）
     const c = RT_C[rt] || RT_C.light, t = TCOLS.find((x) => x[0] === id);
@@ -1757,6 +1772,10 @@ html body .bmfind input { padding-left: 32px; }
       B.classList.toggle(v, !!S.tc[k]);
       if (S.tc[k]) B.style.setProperty('--r' + v, tcColor(S.tc[k], k, rt)); else B.style.removeProperty('--r' + v);
     }
+    for (const [v, id] of [['chen', S.tc.hen || S.tc.hja], ['chvi', S.tc.hvi]]) {   // 章のタイトル（原文 = h1、VI = .tvi）
+      B.classList.toggle(v, !!id);
+      if (id) B.style.setProperty('--r' + v, tcColor(id, '', rt)); else B.style.removeProperty('--r' + v);
+    }
     let st = $('rdLiveTx'); if (!st) { st = document.createElement('style'); st.id = 'rdLiveTx'; document.head.appendChild(st); }
     st.textContent = ['en', 'vi'].map((k) => { const x = S.tx[k], q = `.${k}:not(.none)`, z = x.z / 100;
       return (x.b ? `#rdBody .live .b ${q} { font-weight: 700; }` : '') + (x.i ? `#rdBody .live .b ${q} { font-style: italic; }` : '')
@@ -1772,8 +1791,9 @@ html body .bmfind input { padding-left: 32px; }
       <div class="fp-al"><button data-al="" class="fp-bk ${S.al ? '' : 'on'}" title="本のデザインどおり">本のまま</button>${ALIGNS.map(([k, t, d]) => `<button data-al="${k}" class="${S.al === k ? 'on' : ''}" title="${t}">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}</div>
       <div class="fp-h">文字の色</div>
-      ${TC_LANGS.map(([lg, lb]) => `<div class="fp-tc"><b translate="no">${lb}</b><span class="cs">${TCOLS.map(([id, n]) => `<button data-tc="${lg}:${id}" class="${id ? '' : 'fp-auto'} ${(S.tc[lg] || '') === id ? 'on' : ''}"
-        title="${n}" style="background:${bg};color:${tcColor(id, lg, rt)}" translate="no">A</button>`).join('')}</span></div>`).join('')}
+      <div class="fp-al fp-tk">${[['', '本文'], ['h', '章のタイトル']].map(([k, n]) => `<button data-tk="${k}" class="${S.tcTab === k ? 'on' : ''}" aria-pressed="${S.tcTab === k}">${n}</button>`).join('')}</div>
+      ${TC_LANGS.map(([lg, lb]) => { const key = S.tcTab + lg; return `<div class="fp-tc"><b translate="no">${lb}</b><span class="cs">${TCOLS.map(([id, n]) => `<button data-tc="${key}:${id}" class="${id ? '' : 'fp-auto'} ${(S.tc[key] || '') === id ? 'on' : ''}"
+        title="${n}" style="background:${bg};color:${!id && S.tcTab ? htDef(lg, rt) : tcColor(id, lg, rt)}" translate="no">A</button>`).join('')}</span></div>`; }).join('')}
       <div class="fp-h">太字 ・ 斜体 ・ 大きさ</div>
       ${TC_LANGS.map(([lg, lb]) => { const x = S.tx[lg]; return `<div class="fp-tc fp-tx"><b translate="no">${lb}</b><button data-tx="${lg}:b" class="tb ${x.b ? 'on' : ''}" aria-pressed="${x.b}" title="太字" translate="no">B</button><button data-tx="${lg}:i" class="tl ${x.i ? 'on' : ''}" aria-pressed="${x.i}" title="斜体" translate="no">I</button>
         <span class="tz"><button data-tx="${lg}:-" title="文字を小さく" ${x.z <= 60 ? 'disabled' : ''}>A−</button><button data-tx="${lg}:0" class="zv ${x.z !== 100 ? 'set' : ''}" title="100% に戻す" translate="no">${x.z}%</button><button data-tx="${lg}:+" title="文字を大きく" ${x.z >= 180 ? 'disabled' : ''}>A＋</button></span></div>`; }).join('')}
@@ -1794,6 +1814,7 @@ html body .bmfind input { padding-left: 32px; }
     if (z) return keepRead(() => { S.fs = Math.max(70, Math.min(200, S.fs + 10 * Math.sign(+z.dataset.fs))); styPut(); renderFontPop(); setRT(); });
     const a = e.target.closest('[data-al]'), t = e.target.closest('[data-tc]'), b = e.target.closest('[data-font]'), l = e.target.closest('[data-fl]');
     if (l) { S.flTab = l.dataset.fl; renderFontPop(); return; }
+    const tk = e.target.closest('[data-tk]'); if (tk) { S.tcTab = tk.dataset.tk; renderFontPop(); return; }
     if (a) return keepRead(() => { S.al = a.dataset.al; styPut(true); renderFontPop(); setRT(); });
     if (t) { const [lg, id] = t.dataset.tc.split(':'); S.tc = { ...S.tc, [lg]: id }; styPut(true); renderFontPop(); setRT(); return; }
     const x = e.target.closest('[data-tx]');
@@ -3808,6 +3829,22 @@ html body .bmfind input { padding-left: 32px; }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadInbox(); });
 
   /* ---------- EPUB ---------- */
+  /* 目次の名前は ベトナム語で（対訳ブック）。本の中の目次ページ toc_page.xhtml に 原題と ベトナム語の題が 並んでいる → b.toc の label を入れ替える。
+     ベトナム語の題がない本（原書など）は もとのまま。→ 入れ替えたら true */
+  async function tocVi(b) {
+    const h = b && b.spine && b.toc && b.spine.find((x) => /(^|\/)toc_page\.x?html$/.test(x)); if (!h) return false;
+    const dir = h.slice(0, h.lastIndexOf('/') + 1), m = {};
+    try {
+      for (const p of (await picDoc(rdUrl(b.id, h))).querySelectorAll('p[style*="#555"]')) {   // #555 = ベトナム語の行（generate_bilingual_epub.py）
+        const a = p.previousElementSibling && p.previousElementSibling.querySelector('a[href]'), t = clean(p.textContent);
+        if (a && t) m[dir + decodeURIComponent(a.getAttribute('href'))] = t;
+      }
+    } catch { return false; }
+    if (!Object.keys(m).length) return false;
+    m[h] = 'Mục lục'; m[dir + 'cover.xhtml'] = 'Bìa';
+    for (const t of b.toc) if (!t.frag && m[t.href]) t.label = m[t.href];
+    return true;
+  }
   async function openBook(id, at) {
     let b;
     try { b = await api('/api/rd/book?id=' + id); } catch (e) { return toast(e.message, 'err'); }
@@ -3836,7 +3873,9 @@ html body .bmfind input { padding-left: 32px; }
     if (!b.spine.length) { $('rdBody').innerHTML = '<div class="empty" style="margin:30px">⚠️ 本文が見つかりません</div>'; return; }
     const toc = b.toc && b.toc.length ? b.toc : b.spine.map((h, i) => ({ label: `${i + 1}. ${h.split('/').pop()}`, href: h, frag: '', depth: 0 }));
     S.toc = toc;
-    $('rdToc').innerHTML = toc.map((t, i) => `<option value="${i}">${'　'.repeat(Math.min(3, t.depth || 0))}${esc(t.label || '—')}</option>`).join('');
+    const tocDraw = () => { const v = $('rdToc').value; $('rdToc').innerHTML = toc.map((t, i) => `<option value="${i}">${'　'.repeat(Math.min(3, t.depth || 0))}${esc(t.label || '—')}</option>`).join(''); if (v) $('rdToc').value = v; };
+    $('rdToc').value = ''; tocDraw();
+    tocVi(b).then((ok) => { if (ok && S.book === b) tocDraw(); });
     $('rdToc').onchange = (e) => { const t = S.toc[+e.target.value]; const i = b.spine.indexOf(t.href); if (i >= 0) goEpub(i, t.frag ? '#' + t.frag : ''); };
     $('rdBody').innerHTML = '<iframe class="rframe" id="frame" title="本文"></iframe>';
     $('frame').addEventListener('load', onFrame);
@@ -4556,12 +4595,18 @@ html body .bmfind input { padding-left: 32px; }
   }
   const srLocal = (id) => !(window.MB && MB.cloudIds && MB.cloudIds.has(id));   // iPhone: まだ iPhone に入れていない本は 読めない
   const srSig = (lb) => `${lb.size}:${lb.mtime}`;
-  async function srBuild(lb, prog) {
-    const bk = await api('/api/rd/book?id=' + encodeURIComponent(lb.id));
+  async function srChaps(id) {   // → { bk, ch: 章ごとの名前 }
+    const bk = await api('/api/rd/book?id=' + encodeURIComponent(id));
     if (bk.kind !== 'epub' || !bk.spine || !bk.spine.length) return null;
+    await tocVi(bk);
     const ch = bk.spine.map(() => ''); let lab = '';
     const toc = bk.toc || [];
     for (let i = 0; i < bk.spine.length; i++) { for (const t of toc) if (bk.spine.indexOf(t.href) === i) { lab = t.label || lab; break; } ch[i] = lab; }
+    return { bk, ch };
+  }
+  async function srBuild(lb, prog) {
+    const r = await srChaps(lb.id); if (!r) return null;
+    const { bk, ch } = r;
     const per = []; let next = 0, done = 0, err = false;
     const work = async () => {
       while (next < bk.spine.length) {
@@ -4571,7 +4616,7 @@ html body .bmfind input { padding-left: 32px; }
       }
     };
     await Promise.all([0, 1, 2, 3].map(work));
-    const rec = { v: SR_V, sig: srSig(lb), title: bk.title || lb.name, ch, rows: per.flat() };
+    const rec = { v: SR_V, cv: 1, sig: srSig(lb), title: bk.title || lb.name, ch, rows: per.flat() };
     if (!err) await srIdb('readwrite', (st) => st.put(rec, lb.id)).catch(() => {});
     return rec;
   }
@@ -4583,6 +4628,7 @@ html body .bmfind input { padding-left: 32px; }
       SR.building.set(id, (async () => {
         let rec = await srIdb('readonly', (st) => st.get(id)).catch(() => null);
         if (!rec || rec.v !== SR_V || rec.sig !== srSig(lb)) rec = await srBuild(lb, prog).catch(() => null);
+        else if (!rec.cv) { const r = await srChaps(id).catch(() => null); if (r) { rec.ch = r.ch; rec.cv = 1; await srIdb('readwrite', (st) => st.put(rec, id)).catch(() => {}); } }   // 前に作った索引 → 章の名前だけ ベトナム語に
         if (!rec) return null;
         const mm = { id, sig: rec.sig, title: rec.title, ch: rec.ch, rows: rec.rows.map((r) => { const lo = srLow(r[3] + '\n' + r[4]), ba = srBare(lo); return { r, lo, ba: ba === lo ? lo : ba }; }) };
         SR.mem.set(id, mm); return mm;
@@ -5210,6 +5256,9 @@ html body .bmfind input { padding-left: 32px; }
       img[data-rdflash], svg[data-rdflash] { animation: rdflashpic 1.8s ease-out; outline-offset: 4px; }
       @keyframes rdflashpic { 0%, 35% { outline: 4px solid rgba(240,167,58,.75); } 100% { outline: 4px solid rgba(240,167,58,0); } }`;
     if (txOn()) { txMark(d); st.textContent += '\n' + txCss(); }
+    let ht = d.getElementById('rd-htc');   // 章のタイトルの色は 別の <style>（「標準」の色を測るとき これだけ外す）
+    if (!ht) { ht = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); ht.id = 'rd-htc'; d.head.appendChild(ht); }
+    ht.textContent = htCss(rt);
     bmBookSize(d); bmBookFont(d);
     if (ED.cur && ED.cur.size) setTimeout(ED.cur.size, 60);
   }
@@ -5618,8 +5667,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261216-151848"></script>
+<script src="emoji.js?v=20261216-153846"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261216-151848"></script>
+<script src="mobile.js?v=20261216-153846"></script>
 </body>
 </html>
