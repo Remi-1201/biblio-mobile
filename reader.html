@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261216-170036';</script>
+<script>window.MB_VER = '20261216-171813';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261216-170036"></script>
-<script src="epub_edit.js?v=20261216-170036"></script>
-<script src="backend.js?v=20261216-170036"></script>
-<script src="i18n.js?v=20261216-170036"></script>
+<script src="shared.js?v=20261216-171813"></script>
+<script src="epub_edit.js?v=20261216-171813"></script>
+<script src="backend.js?v=20261216-171813"></script>
+<script src="i18n.js?v=20261216-171813"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -1061,8 +1061,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261216-170036">
-<link rel="stylesheet" href="mobile.css?v=20261216-170036">
+<link rel="stylesheet" href="theme.css?v=20261216-171813">
+<link rel="stylesheet" href="mobile.css?v=20261216-171813">
 </head>
 <body>
 <header class="top">
@@ -1722,6 +1722,8 @@ html body .bmfind input { padding-left: 32px; }
   /* 言語ごとの 太字・斜体・大きさ（本ごと）: z = ほかの文とくらべた大きさ %（A− / A＋ の大きさに かける） */
   const txClean = (v) => Object.fromEntries(LGS.map((k) => { const o = (v && v[k]) || {}; return [k, { b: !!o.b, i: !!o.i, z: Math.min(200, Math.max(50, Math.round(+o.z) || 100)) }]; }));
   S.tx = txClean();
+  const zMap = (tx) => Object.fromEntries(LGS.map((k) => [k, tx[k].z])), txWithZ = (tx, z) => txClean(Object.fromEntries(LGS.map((k) => [k, { ...tx[k], z: z[k] }])));   // 大きさ（%）だけ 取り出す・入れかえる
+  S.txz0 = zMap(S.tx);
   const txZ = () => LGS.some((k) => S.tx[k].z !== 100), txOn = () => txZ() || LGS.some((k) => S.tx[k].b || S.tx[k].i), zOf = (k) => (k ? S.tx[k].z / 100 : 1);
   function txCss() {
     const on = (k, css) => `body:lang(${k}), body :lang(${k}) { ${css} }`;
@@ -1816,7 +1818,7 @@ html body .bmfind input { padding-left: 32px; }
     const SMP = { '': 'Reading · Đọc sách · 読書', vi: 'Gió xuân khẽ thổi qua.', en: 'A spring breeze blew softly.', ja: '春の風が、そっと吹いた。' };
     const pv = (s) => FONTS.reduce((t, f) => (f.jp ? t.replaceAll(`"${f.name}"`, `"${f.name} smp"`).replaceAll(`"${f.name} JP"`, `"${f.name} smp"`) : t), s || '');   // 見本は 見本の字だけの小さいファイル（smp-*.woff2）で
     const lgs = (S.mode === 'epub' && S.book && S.book.lgs) || [], lgN = (k) => (k ? (k === 'ja' ? 'JP' : k.toUpperCase()) : 'すべて');
-    $('fontPop').innerHTML = `<div class="fp-own">この本だけの設定</div>${lgs.length > 1 ? `<div class="fp-h">表示する言語</div>
+    $('fontPop').innerHTML = `<div class="fp-own">この本だけの設定 ・ 文字の大きさは この端末だけ</div>${lgs.length > 1 ? `<div class="fp-h">表示する言語</div>
       <div class="fp-al fp-tk">${['', ...lgs].map((k) => `<button data-sl="${k}" class="${S.sl === k ? 'on' : ''}" aria-pressed="${S.sl === k}"${k ? ' translate="no"' : ''}>${lgN(k)}</button>`).join('')}</div>` : ''}<div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
       <div class="fp-h">揃え</div>
       <div class="fp-al"><button data-al="" class="fp-bk ${S.al ? '' : 'on'}" title="本のデザインどおり">本のまま</button>${ALIGNS.map(([k, t, d]) => `<button data-al="${k}" class="${S.al === k ? 'on' : ''}" title="${t}">
@@ -1854,7 +1856,8 @@ html body .bmfind input { padding-left: 32px; }
     if (x) return keepRead(() => {
       const [lg, c] = x.dataset.tx.split(':'), o = { ...S.tx[lg] };
       if (c === 'b' || c === 'i') o[c] = !o[c]; else o.z = c === '0' ? 100 : Math.min(180, Math.max(60, o.z + (c === '+' ? 5 : -5)));
-      S.tx = { ...S.tx, [lg]: o }; styPut(true); renderFontPop(); setRT();
+      S.tx = { ...S.tx, [lg]: o }; styPut(c === 'b' || c === 'i');   // 大きさは この端末だけ
+      renderFontPop(); setRT();
     });
     if (!b) return;
     keepRead(() => { if (S.flTab) S.fl = { ...S.fl, [S.flTab]: b.dataset.font }; else flAll(b.dataset.font); styPut(true); renderFontPop(); setRT(); });
@@ -1920,8 +1923,9 @@ html body .bmfind input { padding-left: 32px; }
   const W_FULL = 91;
   S.lay = { ...LAY_DEF, ...(LS('lay') || {}) };
   /* ---------- 🎨 見た目は本ごとに覚える ----------
-     字体（全体・言語ごと）・言語ごとの太字/斜体/大きさ・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。iPhone ⇄ PC で同期（同じ本は t の新しい方）
-     文字の大きさ・本文の幅・位置・左右の余白 → 画面の大きさで変わるので 本ごと・端末ごと（localStorage rd_bkDev）
+     字体（全体・言語ごと）・言語ごとの太字/斜体・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。iPhone ⇄ PC で同期（同じ本は t の新しい方）
+     文字の大きさ（全体・言語ごとの %）・本文の幅・位置・左右の余白 → 画面の大きさで変わるので 本ごと・端末ごと（localStorage rd_bkDev）
+     サーバーの tx.z（言語ごとの %）= 同期していたころの値。この端末でまだ大きさを変えていない本の 最初の値にだけ使い、もう書きかえない（S.txz0）
      まだ何も選んでいない本 = STY0（前からこのブラウザで使っていた設定）。揃えだけは「本のまま」から */
   const STY0 = { fs: S.fs, font: S.font, al: '', tc: { ...S.tc }, lay: { ...S.lay } };
   const styQ = {}; let styT = null;
@@ -1938,7 +1942,8 @@ html body .bmfind input { padding-left: 32px; }
     S.styT = own ? +st.t : 0;
     S.fs = dev.fs || STY0.fs;
     S.font = own && FONTS.some((f) => f.id === st.font) ? st.font : STY0.font;
-    S.fl = flClean(own && st.fl); S.tx = txClean(own && st.tx);
+    S.fl = flClean(own && st.fl); S.tx = txClean(own && st.tx); S.txz0 = zMap(S.tx);
+    if (dev.z) S.tx = txWithZ(S.tx, dev.z);
     S.al = own && ALIGNS.some((a) => a[0] === st.al) ? st.al : '';
     S.sl = slClean(own && st.sl);
     S.tc = own ? { vi: '', en: '', ja: '', ...(st.tc || {}) } : { ...STY0.tc };
@@ -1949,11 +1954,11 @@ html body .bmfind input { padding-left: 32px; }
   function styPut(sync) {   // sync = 同期する項目（字体・揃え・色・行間・段落の間）を変えた
     const k = styKey(); if (!k) return;
     const m = LS('bkDev') || {}; delete m[k];
-    m[k] = { fs: S.fs, w: S.lay.w, pos: S.lay.pos, pad: S.lay.pad };
+    m[k] = { fs: S.fs, z: zMap(S.tx), w: S.lay.w, pos: S.lay.pos, pad: S.lay.pad };
     LS('bkDev', Object.fromEntries(Object.entries(m).slice(-500)));
     if (!sync) return;
     S.styT = Date.now();
-    styQ[k] = { font: S.font, fl: { ...S.fl }, tx: S.tx, al: S.al, sl: S.sl, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
+    styQ[k] = { font: S.font, fl: { ...S.fl }, tx: txWithZ(S.tx, S.txz0), al: S.al, sl: S.sl, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
     clearTimeout(styT); styT = setTimeout(styFlush, 600);   // つまみを動かしている間は まとめて
   }
   function styFlush(beacon) {
@@ -5709,8 +5714,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261216-170036"></script>
+<script src="emoji.js?v=20261216-171813"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261216-170036"></script>
+<script src="mobile.js?v=20261216-171813"></script>
 </body>
 </html>

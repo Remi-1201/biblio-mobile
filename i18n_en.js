@@ -435,6 +435,7 @@ TB_I18N.load({
 "このサーバーは再起動に対応していません。黒い画面を閉じて .bat をもう一度起動してください": "This server does not support restarting. Close the black window and start the .bat file again",
 "このパソコンに保存": "Saved on this computer",
 "この本だけの設定": "For this book only",
+"この本だけの設定 ・ 文字の大きさは この端末だけ": "For this book only · Text size: this device only",
 "このブラウザに保存する": "Save in this browser",
 "このブラウザに保存（ランチャーと共通）": "Saved in this browser (shared with the Launcher)",
 "この分類のしおりはありません": "No bookmarks in this category",
