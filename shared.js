@@ -74,6 +74,7 @@
     let o = 0;
     while (o + 46 <= cd.byteLength && u32(cd, o) === 0x02014b50) {
       const method = u16(cd, o + 10);
+      const crc = u32(cd, o + 16);
       let csize = u32(cd, o + 20), usize = u32(cd, o + 24), lho = u32(cd, o + 42);
       const nl = u16(cd, o + 28), el = u16(cd, o + 30), cl = u16(cd, o + 32);
       const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + o + 46, nl));
@@ -90,7 +91,7 @@
           x += 4 + sz;
         }
       }
-      if (!name.endsWith('/')) entries.set(name, { name, method, csize, usize, lho, off: null });
+      if (!name.endsWith('/')) entries.set(name, { name, method, crc, csize, usize, lho, off: null });
       o += 46 + nl + el + cl;
     }
     return { blob, entries };
@@ -118,6 +119,34 @@
     return b ? b.text() : null;
   }
 
+  /* 新しい版の EPUB を組み立てる: nz（新しい版。ドライブを必要な所だけ読む）の形に、変わっていない中身は 手元の oz から写す。
+     1 章だけ直した 50MB の本でも 数十 KB の通信ですむ。変わった所が多ければ null（ふつうに全部ダウンロード） */
+  async function patch(oz, nz) {
+    const list = [...nz.entries.values()].sort((a, b) => a.lho - b.lho), enc = new TextEncoder();
+    const same = (e) => { const x = oz.entries.get(e.name); return x && x.crc === e.crc && x.csize === e.csize && x.usize === e.usize && x.method === e.method ? x : null; };
+    const diff = list.filter((e) => !same(e)), sum = (l) => l.reduce((n, e) => n + e.csize, 0);
+    if (!list.length || list.length > 60000 || nz.blob.size > 3e9 || sum(diff) > sum(list) / 3 || diff.length > 60) return null;
+    const parts = [], cen = []; let pos = 0;
+    for (const e of list) {
+      const x = same(e), z = x ? oz : nz, off = await dataOff(z, x || e), nm = enc.encode(e.name);
+      const head = (sig, n, at) => {
+        const v = new DataView(new ArrayBuffer(n)); let o = 0; const w = (b, k) => { if (k === 4) v.setUint32(o, b, true); else v.setUint16(o, b, true); o += k; };
+        w(sig, 4); if (at != null) w(20, 2); w(20, 2); w(0x800, 2); w(e.method, 2); w(0, 2); w(0x21, 2); w(e.crc, 4); w(e.csize, 4); w(e.usize, 4); w(nm.length, 2);
+        if (at != null) v.setUint32(42, at, true);
+        return v.buffer;
+      };
+      cen.push(head(0x02014b50, 46, pos), nm);
+      parts.push(head(0x04034b50, 30), nm, await part(z.blob, off, off + e.csize));
+      pos += 30 + nm.length + e.csize;
+    }
+    const cs = cen.reduce((n, x) => n + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, list.length, true); end.setUint16(10, list.length, true); end.setUint32(12, cs, true); end.setUint32(16, pos, true);
+    const out = new Blob([...parts, ...cen, end.buffer], { type: 'application/epub+zip' }), t = await open(out);
+    if (t.entries.size !== nz.entries.size) return null;
+    for (const e of diff) if ((await blob(t, e.name)).size !== e.usize) return null;     // 取ってきた章が ちゃんと読めるか
+    return out;
+  }
+
   const MIME = {
     xhtml: 'application/xhtml+xml', html: 'text/html', htm: 'text/html', css: 'text/css', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
     gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2',
@@ -127,5 +156,5 @@
   const mimeOf = (name) => MIME[(String(name).split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
 
   g.MDB = MDB;
-  g.ZipRead = { open, blob, text, mimeOf };
+  g.ZipRead = { open, blob, text, mimeOf, patch };
 })(self);

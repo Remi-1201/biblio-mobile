@@ -16,6 +16,12 @@
   unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
 }
 @font-face {
+  font-family: 'Klee One smp';
+  font-display: swap;
+  src: url(smp-kleeone-400-55251d.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
   font-family: 'Zen Kurenaido';
   font-style: normal;
   font-weight: 400;
@@ -30,6 +36,12 @@
   font-display: swap;
   src: url(jp-zenkurenaido-400-728083.woff2) format('woff2');
   unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Zen Kurenaido smp';
+  font-display: swap;
+  src: url(smp-zenkurenaido-400-67e5cf.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
 }
 @font-face {
   font-family: 'Yomogi';
@@ -48,6 +60,12 @@
   unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
 }
 @font-face {
+  font-family: 'Yomogi smp';
+  font-display: swap;
+  src: url(smp-yomogi-400-49e800.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
   font-family: 'Kiwi Maru';
   font-style: normal;
   font-weight: 400;
@@ -64,6 +82,12 @@
   unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
 }
 @font-face {
+  font-family: 'Kiwi Maru smp';
+  font-display: swap;
+  src: url(smp-kiwimaru-400-7a6973.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
   font-family: 'Yuji Syuku';
   font-style: normal;
   font-weight: 400;
@@ -78,4 +102,98 @@
   font-display: swap;
   src: url(jp-yujisyuku-400-813fdd.woff2) format('woff2');
   unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Yuji Syuku smp';
+  font-display: swap;
+  src: url(smp-yujisyuku-400-d01c3a.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
+  font-family: 'New Tegomin';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-newtegomin-400-2413e5.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'New Tegomin JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-newtegomin-400-2413e5.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'New Tegomin smp';
+  font-display: swap;
+  src: url(smp-newtegomin-400-f8229e.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
+  font-family: 'Yuji Mai';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yujimai-400-200ee5.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Yuji Mai JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yujimai-400-200ee5.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Yuji Mai smp';
+  font-display: swap;
+  src: url(smp-yujimai-400-81b761.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
+  font-family: 'Hachi Maru Pop';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-hachimarupop-400-0df7e1.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Hachi Maru Pop JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-hachimarupop-400-0df7e1.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Hachi Maru Pop smp';
+  font-display: swap;
+  src: url(smp-hachimarupop-400-9c004d.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
+}
+@font-face {
+  font-family: 'Yusei Magic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yuseimagic-400-50d58e.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Yusei Magic JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yuseimagic-400-50d58e.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Yusei Magic smp';
+  font-display: swap;
+  src: url(smp-yuseimagic-400-645e18.woff2) format('woff2');
+  unicode-range: U+3001, U+3002, U+3044, U+304C, U+305D, U+305F, U+3063, U+3068, U+306E, U+5439, U+6625, U+66F8, U+8AAD, U+98A8;
 }

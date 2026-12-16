@@ -181,10 +181,14 @@
     let b = await MDB.get('books', id);
     if (!b) throw new Error('本が見つかりません（移動・削除された可能性があります）');
     if (isCloudOnly(b)) { await cloudFetch(b); b = await MDB.get('books', id); }
+    else if (b.stale && navigator.onLine) {   // PC で 新しくなった本 → 取り直す。取れなければ 前に入れた分を読む（オフラインでも読める）
+      try { await cloudFetch(b); b = await MDB.get('books', id); } catch { /* 次に開いたとき */ }
+    }
     if (!b.sizes && b.spine && b.spine.length) {   // 前に入れた本 → 1 回だけ測って覚える
       try { const f = await MDB.get('files', id); if (f) { b.sizes = spineSizes(await ZipRead.open(f), b.spine); await MDB.put('books', b); } } catch { /* 測れなくても読める */ }
     }
-    return { id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null, sizes: b.sizes || null };
+    const eds = await edAll(), ed = edItems(eds[id]);
+    return { can_edit: await edCan(b), edits: ed.length, edits_lost: ed.filter((x) => x.lost).length, id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null, sizes: b.sizes || null };
   }
   /* EPUB を iPhone の中に入れる（file = File / Blob、fn = ファイル名、label = 本棚のフォルダ表示） */
   async function importEpub(file, fn, label) {
@@ -201,6 +205,7 @@
     await MDB.put('files', file, id);
     await MDB.put('books', rec);
     swDrop(id);
+    await lock(async () => edRebuild(id, (await edAll())[id])).catch(() => {});   // ✏️ 直した所を 新しい EPUB の上に 置き直す
     await lock(async () => { const m = (await kvGet('fnof')) || {}; if (m[id] !== fn) { m[id] = fn; await kvPut('fnof', m); } });
     return id;
   }
@@ -273,6 +278,178 @@
     if (!b.items || typeof b.items !== 'object') throw new Error('items がありません');
     if (await styleMerge(b.items)) changed('style');
     return { ok: true };
+  }
+  /* ---------- ✏️ 文を直す（server.py の api_rd_edit と同じ答え方。中身の書き換え = epub_edit.js） ----------
+     EPUB のファイルには書かない。直した章の本文だけ kv edov:<本の id> = {章: 本文} に置く（上書き）→ sw.js・chapterUrl が EPUB より先に読む。
+     kv eds = {本の id: {fn, pc:[PC にある直し], q:[iPhone で直して PC に まだ入っていない分]}}
+       q の 1 件 = {id, u: 直した人, href, e, pre, old: 最初の文, was:[PC にありそうな文…], text: 今の文, t(ms), sid, undo_html, sent, err}
+     同期: q → mobile.json の edits → PC が EDIT.save / undo で本に入れる → pc.json の ed_done（済んだ id）と edits（PC にある直しの全部）。
+     同じ所を PC でも直していたら 後から直した方（PC が決める）。EPUB が新しくなったら edRebuild で 上書きを作り直す。 */
+  const X = () => self.EpubEdit;
+  const edAll = async () => (await kvGet('eds')) || {};
+  const edOf = (all, id, fn) => (all[id] = Object.assign({ fn, pc: [], q: [] }, all[id], fn ? { fn } : {}));
+  const edKeyOf = (x) => x.href + '|' + x.e;
+  const edFile = async (id) => { const f = await MDB.get('files', id); if (!f) throw new Error('本が見つかりません（移動・削除された可能性があります）'); return ZipRead.open(f); };
+  async function edOver(id, href) { const o = await kvGet('edov:' + id); return (o && o[href]) || null; }
+  async function edCan(bk) {   // PC で 直してよい人 + PC の本棚にある本だけ（PC に入れてもらうので）
+    const u = await user(), ok = u && (await kvGet('edOk:' + u));
+    return !!(ok && bk && bk.fn && ok.includes(bk.fn.toLowerCase()));
+  }
+  function edItems(r) {   // 一覧: PC にある直し + まだ送っていない直し（同じ所は 新しい方）
+    const m = new Map();
+    for (const p of (r && r.pc) || []) m.set(p.lost ? 'lost|' + p.id : edKeyOf(p), { id: p.lost ? 'lost|' + p.id : edKeyOf(p), href: p.href, e: p.e, old: p.old, new: p.new, lost: !!p.lost });
+    for (const q of (r && r.q) || []) {
+      if (q.drop) { m.delete('lost|' + q.drop); continue; }
+      m.set(edKeyOf(q), { id: edKeyOf(q), href: q.href, e: q.e, old: q.old, new: q.text, lost: !!q.err });
+    }
+    return [...m.values()].filter((x) => x.lost || x.new !== x.old);
+  }
+  async function edBook(b) {
+    const bk = await MDB.get('books', String(b.id || ''));
+    if (!bk) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    if (!(await edCan(bk))) throw new Error('本の文を直せるのは 持ち主（Rema）と 許可された人だけです');
+    return bk;
+  }
+  async function edChapter(id, href) {
+    const t = (await edOver(id, href)) || (await ZipRead.text(await edFile(id), href));
+    if (t == null) throw new Error('本文が変わっています。章を開き直してください');
+    return t;
+  }
+  const edPutOver = async (id, href, text) => { const o = (await kvGet('edov:' + id)) || {}; o[href] = text; await kvPut('edov:' + id, o); };
+  async function edOpen(b) {
+    const bk = await edBook(b), src = await edChapter(bk.id, b.href), it = X().at(src, b.e), inner = src.slice(it.s, it.e);
+    if (X().squash(X().plain(inner)) !== X().squash(b.t)) throw new Error('本文が変わっています。章を開き直してください');
+    return { text: X().toText(inner, it.tag === 'pre') };
+  }
+  /* 1 か所を書き換える。make(中身, pre) → 新しい中身。lock の中で呼ぶ */
+  async function edSet(bk, href, e, was, sid, make) {
+    const src = await edChapter(bk.id, href), it = X().at(src, e), pre = it.tag === 'pre', inner = src.slice(it.s, it.e), cur = X().toText(inner, pre);
+    if (was != null && cur !== was) throw new Error('本文が変わっています。章を開き直してください');
+    const nw = make(inner, pre), text = X().toText(nw, pre), all = await edAll(), r = edOf(all, bk.id, bk.fn);
+    if (nw !== inner) {
+      const out = src.slice(0, it.s) + nw + src.slice(it.e);
+      X().checkXml(out, src);
+      let q = r.q.find((x) => !x.drop && x.href === href && x.e === e);
+      if (q && q.err) { r.q = r.q.filter((x) => x !== q); q = null; }
+      if (!q) {
+        const p = r.pc.find((x) => !x.lost && x.href === href && x.e === e);
+        q = { u: await user(), href, e, pre, old: p ? p.old : cur, was: [cur], sent: false };
+        if (!p) q.old_html = inner;
+        r.q.push(q);
+      } else if (q.sent && !q.was.includes(q.text)) q.was = q.was.concat(q.text).slice(-30);   // 送った後に また直した → PC は どちらの文かもしれない
+      if (!sid || q.sid !== sid) { q.sid = sid || ''; q.undo_html = inner; }
+      Object.assign(q, { id: 'ed' + hex(12), text, t: Date.now(), ever: q.ever || q.sent, sent: false });
+      if (!q.ever && text === q.was[0]) r.q = r.q.filter((x) => x !== q);   // 送る前に 元に戻した → なかったことに
+      await edPutOver(bk.id, href, out);
+      await kvPut('eds', all);
+      changed('edit');
+    }
+    return { href, e, text, html: X().forPage(nw), changed: nw !== inner, count: edItems(r).length };
+  }
+  async function edSave(b) {
+    const bk = await edBook(b), text = String(b.text == null ? '' : b.text);
+    if (text.length > 100000) throw new Error('文が長すぎます');
+    return lock(() => edSet(bk, String(b.href), b.e, String(b.was), String(b.sid || '').slice(0, 40), (h, pre) => X().applyText(h, text, pre)));
+  }
+  async function edUndo1(bk, b) {   // lock の中で。sid = いま直した分だけ / eid = 最初の文に
+    const all = await edAll(), r = edOf(all, bk.id, bk.fn), eid = String(b.eid || '');
+    if (eid.startsWith('lost|')) {   // もう本にない文（PC の記録）→ PC に 消してもらう
+      r.q.push({ id: 'ed' + hex(12), u: await user(), drop: eid.slice(5), href: '', e: -1, t: Date.now() });
+      await kvPut('eds', all); changed('edit');
+      return { count: edItems(r).length };
+    }
+    const q = r.q.find((x) => !x.drop && (b.sid ? x.sid === b.sid : edKeyOf(x) === eid)), p = !b.sid && r.pc.find((x) => !x.lost && edKeyOf(x) === eid);
+    if (!q && !p) throw new Error('直した所が見つかりません');
+    if (q && q.err) { r.q = r.q.filter((x) => x !== q); await kvPut('eds', all); return { count: edItems(r).length }; }
+    const html = b.sid ? q.undo_html : q && q.old_html, old = (q || p).old;
+    return edSet(bk, (q || p).href, (q || p).e, null, '', (h, pre) => (html != null ? html : X().applyText(h, old, pre)));
+  }
+  async function edUndo(b) { const bk = await edBook(b); return lock(() => edUndo1(bk, b)); }
+  async function edUndoAll(b) {
+    const bk = await edBook(b);
+    return lock(async () => {
+      const l = edItems((await edAll())[bk.id]); let n = 0;
+      for (const x of l) { await edUndo1(bk, { eid: x.id }); n++; }
+      return { n, count: edItems((await edAll())[bk.id]).length };
+    });
+  }
+  async function edList(b) {
+    const bk = await edBook(b), sp = bk.spine || [];
+    const items = edItems((await edAll())[bk.id]).map((x) => Object.assign(x, { i: sp.indexOf(x.href) }));
+    return { items: items.sort((x, y) => (y.lost - x.lost) || x.i - y.i || x.e - y.e) };
+  }
+  /* 上書きを EPUB から作り直す（EPUB が新しくなった・PC の直しが届いた）。lock の中で呼ぶ */
+  async function edRebuild(id, r) {
+    const list = r ? r.pc.filter((p) => !p.lost).map((p) => ({ href: p.href, e: p.e, was: [p.old], to: p.new }))
+      .concat(r.q.filter((q) => !q.drop && !q.err).map((q) => ({ href: q.href, e: q.e, was: q.was.concat(q.old), to: q.text, q: true }))) : [];
+    const over = {};
+    if (list.length) {
+      let zip; try { zip = await edFile(id); } catch { return; }   // まだ iPhone に入っていない本 → 入れたとき importEpub から
+      for (const href of new Set(list.map((x) => x.href))) {
+        const base = await ZipRead.text(zip, href).catch(() => null); if (base == null) continue;
+        let src = base;
+        for (const x of list) {
+          if (x.href !== href) continue;
+          try {
+            let it = null; try { it = X().at(src, x.e); } catch { /* 段落が動いた */ }
+            const get = (k) => X().toText(src.slice(k.s, k.e), k.tag === 'pre');
+            let cur = it && get(it);
+            if (cur === x.to) continue;
+            if (!it || !x.was.includes(cur)) {   // 作り直された本: 同じ文が 1 つだけあれば そこ
+              const c = X().scan(src).filter((k) => k.leaf && x.was.includes(get(k)));
+              if (c.length !== 1 || X().squash(x.was[0]).length < 8) continue;
+              it = c[0];
+            }
+            const out = src.slice(0, it.s) + X().applyText(src.slice(it.s, it.e), x.to, it.tag === 'pre') + src.slice(it.e);
+            X().checkXml(out, src); src = out;
+          } catch { /* この 1 か所は PC に まかせる */ }
+        }
+        if (src !== base) over[href] = src;
+      }
+    }
+    if (Object.keys(over).length) await kvPut('edov:' + id, over); else await MDB.del('kv', 'edov:' + id);
+  }
+  /* pc.json から: 直してよい人か・PC にある直し・済んだもの。→ {ch: 変わった, msgs} */
+  async function edMerge(P) {
+    const u = await user(), msgs = []; if (!u || !P || !('can_edit' in P)) return { ch: false, msgs };
+    const okKey = 'edOk:' + u, fns = P.can_edit ? (P.shelf || []).map((e) => String((e && e.fn) || '').toLowerCase()).filter(Boolean) : [];
+    return lock(async () => {
+      let ch = false;
+      if (JSON.stringify((await kvGet(okKey)) || []) !== JSON.stringify(fns)) { await kvPut(okKey, fns); ch = true; }
+      if (!P.can_edit) return { ch, msgs };
+      const all = await edAll(), done = new Map((P.ed_done || []).map((x) => [x.id, x])), inc = {};
+      for (const [fn, l] of Object.entries(P.edits || {})) inc[await idOfFn(fn)] = [fn, l];
+      let save = false;
+      for (const id of new Set([...Object.keys(all), ...Object.keys(inc)])) {
+        const r = edOf(all, id, inc[id] && inc[id][0]), before = JSON.stringify([r.pc, r.q]);
+        r.pc = (inc[id] && inc[id][1]) || [];
+        r.q = r.q.filter((q) => {
+          const d = done.get(q.id); if (!d || q.err) return true;
+          if (d.err) { q.err = String(d.err); msgs.push(['✏️ ⚠️ 「' + q.text.slice(0, 20) + '…」 ' + (self.TB_I18N ? TB_I18N.t(q.err) : q.err), true]); return true; }
+          if (d.newer) msgs.push([L('✏️ PC で 後から直した文を 残しました', '✏️ Kept the newer edit made on the PC'), false]);
+          return false;
+        });
+        if (JSON.stringify([r.pc, r.q]) === before) continue;
+        save = ch = true;
+        await edRebuild(id, r);
+        if (!r.pc.length && !r.q.length) delete all[id];
+      }
+      if (save) await kvPut('eds', all);
+      return { ch, msgs };
+    });
+  }
+  async function edPayload() {   // mobile.json の edits（送った印をつける → このあと直したら 新しい id になる）
+    const u = await user();
+    return lock(async () => {
+      const all = await edAll(), out = [];
+      for (const r of Object.values(all)) for (const q of r.q) {
+        if (q.u !== u || q.err) continue;
+        q.sent = true;
+        out.push(q.drop ? { id: q.id, fn: r.fn, drop: q.drop, t: q.t } : { id: q.id, fn: r.fn, href: q.href, e: q.e, old: q.old, was: q.was, text: q.text, t: q.t });
+      }
+      if (out.length) await kvPut('eds', all);
+      return out;
+    });
   }
   async function shelfTrash(b) {
     const ids = Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')];   // ☑️ まとめて削除 = ids
@@ -815,6 +992,12 @@
       case '/api/rd/bookmark/export': return bookmarkExport(b);
       case '/api/rd/reading': return post ? readingSave(b) : lock(readLoad);
       case '/api/rd/style': return post ? styleSave(b) : styleGet(q.get('k') || '');
+      case '/api/rd/edit/open': return edOpen(b);
+      case '/api/rd/edit/save': return edSave(b);
+      case '/api/rd/edit/undo': return edUndo(b);
+      case '/api/rd/edit/undo-all': return edUndoAll(b);
+      case '/api/rd/edit/list': return edList(b);
+      case '/api/rd/edit/flush': return { ok: true };
       case '/api/rd/shelf/add': return shelfAdd(b);
       case '/api/rd/shelf/mkdir': return shelfMkdir(b);
       case '/api/rd/shelf/hide': return shelfHide(b);
@@ -859,5 +1042,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, library, changed, hex, epubInfo, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, library, changed, hex, epubInfo, swDrop, EMAIL });
 })();

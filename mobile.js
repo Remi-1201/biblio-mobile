@@ -299,8 +299,8 @@
         if (same && b.folder === e.folder && b.mtime === mtime) continue;
         if (!was) b.local = true;                                          // 自分で入れた本が PC の本棚にもあった
         else if (!same) {                                                  // PC で作り直された本 → 新しい方を取り直す
-          if (b.local) { await MDB.del('files', id); MB.swDrop(id); }
-          b.local = false; b.meta = false; b.size = cloud.size;
+          if (b.local) b.stale = true;                                     // 前の分は 取り直すまで残す（オフラインでも読める）→ 開くとき backend.js の bookGet が取り直す
+          else { b.meta = false; b.size = cloud.size; }
         }
         Object.assign(b, { cloud, folder: e.folder, path, mtime });
         await MDB.put('books', b); changed = true;
@@ -356,7 +356,14 @@
     if (!tokenOk()) throw new Error(L('☁️ をタップして Google にログインしてください', 'Tap ☁️ and sign in with Google'));
     const name = b.name.replace(/_/g, ' ').slice(0, 40), total = b.cloud.size || b.size || 0;
     const show = (got) => dlBar([`⬇️ ${total ? Math.round(got / total * 100) + '%' : (got / 1048576).toFixed(1) + ' MB'}  ${name}`, total ? Math.min(100, got / total * 100) : 30]);
+    if (b.stale) await Promise.race([gapi(`${DRV}/${b.cloud.id}?fields=id`), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);   // 前の分が読める → ネットが返ってこなければ すぐあきらめる
     show(0);
+    if (b.stale) {   // 変わった章だけ取る（✏️ 直しただけの本は これで すぐ終わる）
+      try {
+        const old = await MDB.get('files', b.id), bl = old && (await ZipRead.patch(await ZipRead.open(old), await ZipRead.open(remoteBlob(b.cloud))));
+        if (bl) { dlBar(null); return bl; }
+      } catch (e) { if (netErr(e) && e.status) { dlBar(null); throw e; } }   // うまくいかない → 全部ダウンロード
+    }
     try {
       const r = await dBytes(b.cloud.id);
       if (!(r.body && r.body.getReader)) return await r.blob();
@@ -442,6 +449,9 @@
       });
     }
     if (P.styles && typeof P.styles === 'object' && await MB.styleMerge(P.styles)) changed = true;   // 🎨 本ごとの見た目
+    const ed = await MB.edMerge(P);   // ✏️ 直した文
+    if (ed.ch) changed = true;
+    ed.msgs.forEach(([m, e]) => toast(m, e));
     await mergeShare(P);
     return changed;
   }
@@ -578,6 +588,7 @@
     const likes = (await MB.kvGet(await MB.uk('likes'))) || {};   // ♥ お気に入りの本（全部送る。PC が新しい方を残す）
     const styles = (await MB.kvGet(await MB.uk('styles'))) || {};   // 🎨 本ごとの見た目（同じく PC が新しい方を残す）
     const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes, styles };
+    const edits = await MB.edPayload(); if (edits.length) out.edits = edits;   // ✏️ 直した文（PC が本に入れたら pc.json の ed_done で消える）
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
     const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];
@@ -642,6 +653,22 @@
   let hideT = null;
   const onHide = () => { clearTimeout(autoT); clearTimeout(hideT); hideT = setTimeout(pushNow, 150); };   // 150ms = reader.html が読んだ位置を保存し終わるのを待つ
   addEventListener('online', () => auto(1000));
+  /* ✏️ 文を直す: キーボードの上に 帯を出す（--kb = キーボードの高さ）・直す欄が 隠れたら 見える所まで送る */
+  const VV = self.visualViewport;
+  function kbFit() {
+    const kb = VV.scale > 1.05 ? 0 : Math.max(0, Math.round(innerHeight - VV.height - VV.offsetTop));
+    document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px');
+    document.documentElement.classList.toggle('kbon', kb > 80);
+    const f = $('frame'); let ta = null;
+    try { ta = f && f.contentDocument.querySelector('textarea.rded'); } catch { /* なし */ }
+    if (!ta || kb <= 80) return;
+    const se = f.contentDocument.scrollingElement, top = f.getBoundingClientRect().top, r = ta.getBoundingClientRect();
+    const a = Math.max(0, VV.offsetTop - top) + 12, b = VV.offsetTop + VV.height - top - 70;   // 見える範囲（帯の分を引く）
+    const lh = parseFloat(f.contentWindow.getComputedStyle(ta).lineHeight) || 28, n = ta.value.slice(0, ta.selectionStart).length / Math.max(1, ta.value.length);
+    const y = r.top + n * r.height;                                                            // カーソルの だいたいの高さ
+    if (y + lh > b || y < a) se.scrollTop += y - (a + (b - a) * 0.35);
+  }
+  if (VV) { VV.addEventListener('resize', () => { kbFit(); setTimeout(kbFit, 250); }); VV.addEventListener('scroll', kbFit); }
   addEventListener('mb-changed', () => { G.chg = true; auto(4000); paint(); markCloud(); });
   /* 🆕 新しいバージョン: アプリに戻ってきたとき version.json を見て、変わっていたら自動で読み直す
      （iPhone はアプリを裏に置いたままにするので、読み直さないと古いまま）。読んでいた本はそのまま開き直す */
@@ -910,7 +937,7 @@
     if (!file) throw new Error('no file');
     const zip = await ZipRead.open(file), path = book.spine[idx];
     const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
-    const src = await ZipRead.text(zip, path);
+    const src = (await MB.edOver(book.id, path).catch(() => null)) || (await ZipRead.text(zip, path));   // ✏️ 直した章
     if (src == null) throw new Error('not in book');
     let doc = null, xml = false;
     if (/\.(xhtml|xml)$/i.test(path) || /^\s*<\?xml/.test(src)) {
