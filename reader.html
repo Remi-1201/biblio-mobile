@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261216-122138';</script>
+<script>window.MB_VER = '20261216-124218';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261216-122138"></script>
-<script src="backend.js?v=20261216-122138"></script>
-<script src="i18n.js?v=20261216-122138"></script>
+<script src="shared.js?v=20261216-124218"></script>
+<script src="backend.js?v=20261216-124218"></script>
+<script src="i18n.js?v=20261216-124218"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -126,7 +126,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .seg { display: inline-flex; border: 1px solid var(--rline); border-radius: 10px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: transparent; color: var(--rfg); padding: 6px 10px; cursor: pointer; font-weight: 700; }
 .seg button.on { background: var(--accent); color: #fff; }
-.rframe { width: 100%; height: 100%; border: 0; display: block; background: var(--rbg); }
+.rframe { width: 100%; height: 100%; border: 0; display: block; background: var(--rbg); transition: opacity .16s ease-out; }
+.rframe.turn { opacity: 0; }   /* 📖 章をめくる間: 消えて → 次の章が ふわっと出る */
 .rprog { display: flex; align-items: center; gap: 10px; min-width: 200px; color: var(--rmuted); font-size: 12.5px; }
 .rprog .bar { flex: 1; height: 5px; border-radius: 3px; background: var(--rline); overflow: hidden; min-width: 80px; }
 .rprog .bar i { display: block; height: 100%; background: var(--accent); }
@@ -217,13 +218,14 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
   .rbar.bottom .rinfo[hidden] { display: none; }
 }
 .bmwrap { position: relative; min-height: 0; }
-.bmwrap > #rdBody { position: relative; height: 100%; }
+.bmwrap > #rdBody { position: relative; height: 100%; background: var(--rbg); }
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }   /* 輪が なめらかに たまる */
 /* 📖 章送り: 最後まで読んでさらに下へスクロール → 次の章（下の吹き出し） / 指で左右に払う → 章を移る（真ん中の吹き出し） */
 .chgo { position: absolute; left: 50%; bottom: 16px; z-index: 8; --dx: 0px; transform: translate(calc(-50% + var(--dx)), 10px); opacity: 0; pointer-events: none;
   transition: opacity .18s, transform .18s; display: flex; align-items: center; gap: 10px; max-width: min(92%, 520px); padding: 8px 16px 8px 8px; border-radius: 999px;
   background: var(--rbar); color: var(--rfg); border: 1px solid var(--rline); box-shadow: 0 8px 24px rgba(0, 0, 0, .16); font-size: 13.5px; }
 .chgo.show { opacity: 1; transform: translate(calc(-50% + var(--dx)), 0); }
-.chgo .ring { --p: 0; width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--p) * 1turn), var(--rline) 0); }
+.chgo .ring { --p: 0; width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--p) * 1turn), var(--rline) 0); transition: --p .14s linear; }
 .chgo .ring i { width: 26px; height: 26px; border-radius: 50%; background: var(--rbar); display: grid; place-items: center; font-style: normal; font-size: 13px; }
 .chgo.ready .ring i { background: var(--accent); color: #fff; }
 .chgo .tx { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
@@ -1039,8 +1041,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261216-122138">
-<link rel="stylesheet" href="mobile.css?v=20261216-122138">
+<link rel="stylesheet" href="theme.css?v=20261216-124218">
+<link rel="stylesheet" href="mobile.css?v=20261216-124218">
 </head>
 <body>
 <header class="top">
@@ -4550,7 +4552,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   function goEpub(i, frag) {
     if (ED.cur) edFinish();
-    S.idx = i; S.pendingFrag = frag || ''; S.pendingPic = null; nxReset();
+    S.idx = i; S.pendingFrag = frag || ''; S.pendingPic = null; nxReset(); NX.wait = Date.now() + 2500;   // 次の章が出るまで ホイールは数えない（2 章とばし防止）
     $('frame').src = rdUrl(S.book.id, S.book.spine[i]) + (frag || '');
     setProg(i, S.book.spine.length, 0);
   }
@@ -4899,6 +4901,7 @@ html body .bmfind input { padding-left: 32px; }
     else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => holdFrac(d, se, y), 60); }
     else if (!S.pendingFrag && se) se.scrollTop = 0;
     S.pendingFrag = '';
+    nxShown(d);
     setTimeout(srPaint, 120);   // 🔍 探している言葉に色（この章にあれば）
     d.addEventListener('keydown', srKeys);
     d.addEventListener('keydown', keyNav);
@@ -4925,16 +4928,18 @@ html body .bmfind input { padding-left: 32px; }
   }
 
   /* ---------- 📖 章送り ----------
-     PC（ホイール）: 章の最後まで読んだあと、さらに下へ回す → 次の章の頭へ。最後に着いた勢い（慣性スクロール）では進まない:
-         いったん止まってから もう一度下へ回すと 下の吹き出しの輪 がたまって次の章へ。↓ / PageDown / Space は章の最後で 2 回。
+     PC（ホイール）: 章の最後まで読んだあと、さらに下へ回す → 下の吹き出しの輪 がたまって次の章の頭へ。止まらずに回し続けてもよい（着いてから NX_REST ms たてば数える）。
+         最後に着いた勢い（だんだん弱まる慣性スクロール）だけでは進まない。↓ / PageDown / Space は章の最後で 2 回。
      タッチ（iPhone）: 指を左へ払う → 次の章の頭、右へ払う → 前の章の頭（本のページをめくる向き）。
          直前に払った向きと逆へ払う → 払う前に読んでいた章の、その位置へ戻る（続けて払った分だけ さかのぼれる）。
-         章の最後まで読んだら、指を離して もう一度 上へなぞる（さらに下を読む動き）→ 下の吹き出しの輪 がたまって次の章へ。 */
+         章の最後まで読んだら さらに上へなぞる（さらに下を読む動き）→ 下の吹き出しの輪 がたまって次の章へ。
+         なぞっている途中で最後に着いても そのまま続ければよい（少し長めに）。短く 2 回 払っても 足し算される。 */
   const SWIPE_NEXT = -1;                      // 指を左へ = 次の章（1 にすると逆向き）
   const NX_NEED = 320;                        // 次の章へ進むのに要るスクロール量（px。マウスなら 3 目盛りほど）
+  const NX_REST = 450;                        // 章の最後に着いてから この間（ms）の回し続けは 勢いとみなす
   const PULL_NEED = () => Math.min(140, Math.max(80, innerHeight * 0.12));   // 指で: 章の最後から さらに上へなぞる長さ
-  const NX = { acc: 0, last: 0, armed: false, t: null };
-  const SW = { on: false, h: false, v: false, end: false, x: 0, y: 0, t: 0, w: 0, d: null, stack: [], ft: null };
+  const NX = { acc: 0, last: 0, armed: false, t: null, wait: 0, endAt: 0, h: [], turn: false, seen: false };   // seen = この操作の前から もう章の最後にいた
+  const SW = { on: false, h: false, v: false, sc: false, end: false, x: 0, y: 0, ey: 0, carry: 0, carryAt: 0, carryI: -1, t: 0, w: 0, d: null, stack: [], ft: null };
   const chCount = () => (!S.book ? 0 : S.mode === 'epub' ? S.book.spine.length : S.mode === 'live' && S.liveData ? S.liveData.chapters.length : 0);
   function chName(i) {
     if (S.mode === 'live') { const c = S.liveData.chapters[i]; return c ? `${c.no}. ${c.title_vi || c.title}` : ''; }
@@ -4948,6 +4953,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   function chHook(t) {   // t = 本文の document（iframe の中）か #liveBox
     t.addEventListener('wheel', nxWheel, { passive: true });
+    t.addEventListener('scroll', () => { if (!(NX.seen = chAtEnd())) { NX.endAt = 0; NX.armed = false; } }, { passive: true }); NX.seen = chAtEnd();
     t.addEventListener('touchstart', swStart, { passive: true });
     t.addEventListener('touchmove', swMove, { passive: true });
     t.addEventListener('touchend', swEnd, { passive: true });
@@ -4967,7 +4973,21 @@ html body .bmfind input { padding-left: 32px; }
     el.classList.toggle('ready', p >= 1); el.classList.add('show');
   }
   /* --- ホイールで次の章 --- */
-  function nxReset() { NX.acc = 0; NX.armed = false; NX.lock = false; clearTimeout(NX.t); const el = $('chGo'); if (el) el.classList.remove('show'); }
+  function nxReset() { NX.acc = 0; NX.armed = false; NX.endAt = 0; NX.lock = false; clearTimeout(NX.t); const el = $('chGo'); if (el) el.classList.remove('show'); }
+  function nxTurn(i, wheel) {   // 本文をふっと消して 章 i へ（出すのは nxShown）
+    S.pendingAt = null; S.restoreY = 0; NX.lock = true; NX.turn = !!wheel; clearTimeout(NX.t);
+    const f = S.mode === 'epub' && $('frame');
+    if (f) { f.classList.add('turn'); setTimeout(() => f.classList.remove('turn'), 1500); }   // 読み込みに失敗しても 消えたままにしない
+    setTimeout(() => chGoTo(i), 130);
+  }
+  function nxShown(d) {         // 新しい章が出た
+    $('frame').classList.remove('turn'); NX.wait = Date.now() + 500; NX.endAt = 0; NX.h = [];
+    if (!NX.turn) return;
+    NX.turn = false;                                        // 回し続けている勢いで 新しい章の頭を とばさない（止まるか 0.7 秒まで）
+    const t0 = Date.now(); let last = NX.last;
+    const eat = (e) => { const n = Date.now(); if (n - last > 180 || n - t0 > 700) d.removeEventListener('wheel', eat); else if (e.cancelable && !e.ctrlKey) e.preventDefault(); last = n; };
+    d.addEventListener('wheel', eat, { passive: false }); setTimeout(() => d.removeEventListener('wheel', eat), 800);
+  }
   function nxPush(amount, fresh) {   // fresh = 新しい操作（止まってから回した / キーを押した）
     if (NX.lock) return;                                    // もう次の章へ向かっている
     const n = chCount();
@@ -4976,20 +4996,24 @@ html body .bmfind input { padding-left: 32px; }
     if (S.idx >= n - 1) hintSet(el, '🏁', 'おわり', '', 0);
     else {
       if (fresh) NX.armed = true;
-      if (NX.armed) NX.acc += amount;
+      NX.acc += amount;
       const p = Math.min(1, NX.acc / NX_NEED);
       hintSet(el, '⬇', '次の章へ', chName(S.idx + 1), p);
-      if (p >= 1) { const i = S.idx + 1; S.pendingAt = null; S.restoreY = 0; NX.lock = true; clearTimeout(NX.t); setTimeout(() => chGoTo(i), 120); return; }
+      if (p >= 1) return nxTurn(S.idx + 1, true);
     }
-    clearTimeout(NX.t); NX.t = setTimeout(nxReset, 1100);
+    clearTimeout(NX.t); NX.t = setTimeout(nxReset, 1600);
   }
   function nxWheel(e) {
     if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const now = Date.now(), gap = now - NX.last; NX.last = now;
-    if (NX.lock) return;
-    if (e.deltaY <= 0) return nxReset();
+    if (NX.lock || now < NX.wait) return;
     const d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
-    nxPush(Math.min(d, 140), gap > 280);
+    if (d <= 0) { if (d < -3) nxReset(); return; }          // タッチパッドの ごく小さい逆向きの揺れは 無視
+    NX.h = NX.h.filter((x) => now - x[0] < 450); NX.h.push([now, d]);
+    if (!chAtEnd()) return nxReset();
+    if (!NX.endAt) NX.endAt = now;
+    const fresh = gap > 250 && NX.seen, old = NX.h.filter((x) => now - x[0] >= 180).pop(), coast = !!old && d < old[1] * 0.92;   // coast = 弱まっていく慣性
+    nxPush(fresh || NX.armed || (now - NX.endAt > NX_REST && !coast) ? Math.min(d, 140) : 0, fresh);
   }
   /* --- 指で払って章を移る --- */
   const selTxt = (d) => { try { const s = d.getSelection(); return !!s && !s.isCollapsed && !!String(s).trim(); } catch { return false; } };
@@ -5016,19 +5040,30 @@ html body .bmfind input { padding-left: 32px; }
     if (e.touches.length !== 1 || !chCount() || (window.visualViewport && visualViewport.scale > 1.05)) return;   // 2 本指・拡大中は払わない
     const p = e.touches[0], d = e.target.ownerDocument || document;
     if (selTxt(d) || hScroll(e.target)) return;
-    // end = 指を置いた時点で もう章の最後（読み終わってから新しくなぞった。最後に着いた勢いでは進まない）
-    Object.assign(SW, { on: true, h: false, v: false, end: chAtEnd(), x: p.clientX, y: p.clientY, t: Date.now(), w: (d.defaultView || window).innerWidth, d });
+    // end = 指を置いた時点で もう章の最後。ey = さらに下へ なぞり始めた所（途中で最後に着いたときは その時の指の位置）
+    Object.assign(SW, { on: true, h: false, v: false, sc: false, end: chAtEnd(), x: p.clientX, y: p.clientY, ey: p.clientY, t: Date.now(), w: (d.defaultView || window).innerWidth, d });
   }
-  function pullP(dy) { return Math.max(0, Math.min(1, -dy / PULL_NEED())); }
+  function pullP(dy) {
+    if (dy >= 0) return 0;
+    const c = SW.carryI === S.idx && SW.t - SW.carryAt < 1500 ? SW.carry : 0;             // 直前に足りなかった分に 足す
+    return Math.max(0, Math.min(1, c - dy / (PULL_NEED() * (SW.end ? 1 : 1.4))));
+  }
   function swMove(e) {
     if (!SW.on) return;
     if (e.touches.length !== 1) return swCancel();
     const p = e.touches[0], dx = p.clientX - SW.x, dy = p.clientY - SW.y;
-    if (SW.v) return pullShow(dy);
+    if (SW.v) return pullShow(p.clientY - SW.ey);
+    if (SW.sc) {                                                                            // 縦にスクロール中
+      if (!chAtEnd()) { SW.ey = p.clientY; return; }
+      if (p.clientY > SW.ey) SW.ey = p.clientY;
+      if (p.clientY < SW.ey - 10) { SW.v = true; pullShow(p.clientY - SW.ey); }             // なぞったまま最後に着いて さらに下へ
+      return;
+    }
     if (!SW.h) {
       if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {   // 縦のスクロール
         if (SW.end && dy < 0 && !selTxt(SW.d)) { SW.v = true; return pullShow(dy); }   // 章の最後から さらに下へ → 次の章の準備
-        SW.on = false; return;
+        if (selTxt(SW.d)) SW.on = false; else { SW.sc = true; SW.ey = p.clientY; }
+        return;
       }
       if (Math.abs(dx) < 14 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
       SW.h = true;
@@ -5050,22 +5085,25 @@ html body .bmfind input { padding-left: 32px; }
   function pullEnd(dy) {
     SW.v = false;
     if (NX.lock) return;
-    if (pullP(dy) < 1 || S.idx >= chCount() - 1) { NX.t = setTimeout(nxReset, S.idx >= chCount() - 1 ? 900 : 250); return; }
+    const q = pullP(dy), last = S.idx >= chCount() - 1;
+    if (q < 1 || last) { SW.carry = q; SW.carryAt = Date.now(); SW.carryI = S.idx; clearTimeout(NX.t); NX.t = setTimeout(nxReset, last ? 900 : q > 0.1 ? 1300 : 250); return; }
+    SW.carry = 0;
     const i = S.idx + 1;
     SW.stack.push({ dir: 1, i: S.idx, y: curPct()[0], k: bookKey(), to: i });   // 右へ払えば 読み終えた所へ戻れる
-    S.pendingAt = null; S.restoreY = 0; NX.lock = true; setTimeout(() => chGoTo(i), 120);
+    nxTurn(i);
   }
   function swEnd(e) {
     if (!SW.on) return; SW.on = false;
     const p = e.changedTouches[0], dx = p.clientX - SW.x, dy = p.clientY - SW.y;
-    if (SW.v) return pullEnd(dy);
-    if (!SW.h || Math.abs(dx) < swMin() || Math.abs(dx) < 1.6 * Math.abs(dy) || Date.now() - SW.t > 1500 || selTxt(SW.d)) return swCancel();
+    if (SW.v) return pullEnd(p.clientY - SW.ey);
+    const flick = Math.abs(dx) >= 36 && Date.now() - SW.t < 260;                            // すばやく払えば 短くてもよい
+    if (!SW.h || (Math.abs(dx) < swMin() && !flick) || Math.abs(dx) < 1.3 * Math.abs(dy) || Date.now() - SW.t > 1500 || selTxt(SW.d)) return swCancel();
     swGo(dx > 0 ? SWIPE_NEXT : -SWIPE_NEXT);
   }
   function swGo(dir) {
     const plan = swPlan(dir);
     if (plan.back) { SW.stack.pop(); S.pendingAt = null; S.restoreY = plan.back.y; chGoTo(plan.back.i); }
-    else if (!plan.none) { SW.stack.push({ dir, i: S.idx, y: curPct()[0], k: bookKey(), to: plan.to }); S.pendingAt = null; S.restoreY = 0; chGoTo(plan.to); }
+    else if (!plan.none) { SW.stack.push({ dir, i: S.idx, y: curPct()[0], k: bookKey(), to: plan.to }); nxTurn(plan.to); }
     const el = hintEl('swHint', 'swhint');
     hintSet(el, plan.icon, plan.text, plan.sub, plan.none ? 0 : 1); el.style.setProperty('--dx', '0px');
     clearTimeout(SW.ft); SW.ft = setTimeout(() => el.classList.remove('show'), plan.none ? 1300 : 1100);
@@ -5117,7 +5155,7 @@ html body .bmfind input { padding-left: 32px; }
   };
   async function goLive(i, keepScroll) {
     const d = S.liveData; const c = d.chapters[i]; if (!c) return;
-    S.idx = i; $('rdToc').value = String(i); nxReset();
+    S.idx = i; $('rdToc').value = String(i); nxReset(); NX.wait = Date.now() + 700;
     const box = $('liveBox'); const y = keepScroll ? box.scrollTop : 0;
     let r;
     try { r = await api(`/api/bi/chapter?key=${encodeURIComponent(S.book.key)}&no=${c.no}`); } catch (e) { $('livePage').innerHTML = `<div class="empty">⚠️ ${esc(e.message)}</div>`; return; }
@@ -5221,8 +5259,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261216-122138"></script>
+<script src="emoji.js?v=20261216-124218"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261216-122138"></script>
+<script src="mobile.js?v=20261216-124218"></script>
 </body>
 </html>
