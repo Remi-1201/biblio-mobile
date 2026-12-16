@@ -2077,5 +2077,16 @@ TB_I18N.load({
 "⚠️ この本には 絵を足せません": "⚠️ Pictures cannot be added to this book",
 "⚠️ 絵が大きすぎます（20 MB まで）": "⚠️ The picture is too large (max 20 MB)",
 "⚠️ この形式の絵は 入れられません（JPEG・PNG・GIF・WebP だけ）": "⚠️ This image format is not supported (JPEG, PNG, GIF, WebP only)",
-"⚠️ 保存できませんでした: {0}": "⚠️ Could not save: {0}"
+"⚠️ 保存できませんでした: {0}": "⚠️ Could not save: {0}",
+"🖼️ 表紙の画像を取得しました": "🖼️ Cover image downloaded",
+"🙈 Chrome を画面の外へ移しました — そのまま他の作業をして大丈夫です": "🙈 Chrome moved off screen — you can keep working on other things",
+"🏁 最後のページに着きました": "🏁 Reached the last page",
+"⏹ 上限 {0} ページに達しました": "⏹ Reached the limit of {0} pages",
+"✅ 撮影おわり: {0} ページ": "✅ Capture finished: {0} pages",
+"本の途中で「次のページ」ボタンがなくなりました（{0}%） — Chrome で本を開き直してから「続きを撮影」を押してください": "The “Next page” button disappeared partway through the book ({0}%) — reopen the book in Chrome, then press “Continue capturing”",
+"本の途中で「次のページ」ボタンがなくなりました — Chrome で本を開き直してから「続きを撮影」を押してください": "The “Next page” button disappeared partway through the book — reopen the book in Chrome, then press “Continue capturing”",
+"✨ 文字起こし → EPUB": "✨ Recognize text → EPUB",
+"表紙の画像を取得しました": "Cover image downloaded",
+"Chrome を画面の外へ移しました — そのまま他の作業をして大丈夫です": "Chrome moved off screen — you can keep working on other things",
+"最後のページに着きました": "Reached the last page"
 });

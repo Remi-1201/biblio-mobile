@@ -119,13 +119,36 @@
     return b ? b.text() : null;
   }
 
+  /* ⚠️ Safari（WebKit の BlobRegistryImpl::writeFilePathsOrDataBuffersToFile）: ファイルの一部（slice）を集めた Blob を IndexedDB に入れると、
+     一部ではなく「元のファイル全部」を 集めた数だけ書きこむ（6 MB の本が 423 MB になり、開き直すと ZIP として読めない）。Chrome では起きない。
+     → IndexedDB に入れる Blob は、必ず ここで 中身を実際に読んで 作り直してから。 */
+  async function solid(b, type) {
+    const out = [], N = 8 * 1024 * 1024;
+    for (let a = 0; a < b.size; a += N) out.push(new Blob([await b.slice(a, Math.min(b.size, a + N)).arrayBuffer()]));
+    return new Blob(out, { type: type || b.type });
+  }
+  /* しまってある EPUB が 壊れていないか（目次と、はじめ・まん中・おわりの中身の頭だけ 見る = 大きな本でも すぐ）。壊れていれば err.zip = true */
+  async function check(f) {
+    const ng = () => Object.assign(new Error('EPUB が壊れています'), { zip: true });
+    if (!f || !f.size) throw ng();
+    let z;
+    try { z = await open(f); } catch (e) { if (/ZIP ではありません/.test(e.message) || e instanceof RangeError) throw ng(); throw e; }
+    const l = [...z.entries.values()];
+    if (!l.length) throw ng();
+    for (const e of new Set([l[0], l[l.length >> 1], l[l.length - 1]])) {
+      const h = await (await part(f, e.lho, e.lho + 30)).arrayBuffer();
+      if (h.byteLength < 30 || u32(new DataView(h), 0) !== 0x04034b50) throw ng();
+    }
+    return z;
+  }
+
   /* 新しい版の EPUB を組み立てる: nz（新しい版。ドライブを必要な所だけ読む）の形に、変わっていない中身は 手元の oz から写す。
      1 章だけ直した 50MB の本でも 数十 KB の通信ですむ。変わった所が多ければ null（ふつうに全部ダウンロード） */
   async function patch(oz, nz) {
     const list = [...nz.entries.values()].sort((a, b) => a.lho - b.lho), enc = new TextEncoder();
     const same = (e) => { const x = oz.entries.get(e.name); return x && x.crc === e.crc && x.csize === e.csize && x.usize === e.usize && x.method === e.method ? x : null; };
     const diff = list.filter((e) => !same(e)), sum = (l) => l.reduce((n, e) => n + e.csize, 0);
-    if (!list.length || list.length > 60000 || nz.blob.size > 3e9 || sum(diff) > sum(list) / 3 || diff.length > 60) return null;
+    if (!list.length || list.length > 60000 || nz.blob.size > 3e8 || sum(diff) > sum(list) / 3 || diff.length > 60) return null;
     const parts = [], cen = []; let pos = 0;
     for (const e of list) {
       const x = same(e), z = x ? oz : nz, off = await dataOff(z, x || e), nm = enc.encode(e.name);
@@ -141,7 +164,7 @@
     }
     const cs = cen.reduce((n, x) => n + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
     end.setUint32(0, 0x06054b50, true); end.setUint16(8, list.length, true); end.setUint16(10, list.length, true); end.setUint32(12, cs, true); end.setUint32(16, pos, true);
-    const out = new Blob([...parts, ...cen, end.buffer], { type: 'application/epub+zip' }), t = await open(out);
+    const out = await solid(new Blob([...parts, ...cen, end.buffer]), 'application/epub+zip'), t = await check(out);   // solid: 手元の本の一部を 指したままにしない（↑ Safari）
     if (t.entries.size !== nz.entries.size) return null;
     for (const e of diff) if ((await blob(t, e.name)).size !== e.usize) return null;     // 取ってきた章が ちゃんと読めるか
     return out;
@@ -156,5 +179,5 @@
   const mimeOf = (name) => MIME[(String(name).split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
 
   g.MDB = MDB;
-  g.ZipRead = { open, blob, text, mimeOf, patch };
+  g.ZipRead = { open, blob, text, mimeOf, patch, solid, check };
 })(self);

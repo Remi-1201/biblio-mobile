@@ -169,17 +169,51 @@
     if (!GETTING.has(b.id)) {
       GETTING.set(b.id, (async () => {
         if (!MB.cloudGet) throw new Error(L('☁️ をタップして Google にログインしてください', 'Tap ☁️ and sign in with Google'));
-        const blob = await MB.cloudGet(b);
-        await importEpub(blob, b.fn, b.folder);
+        try { await importEpub(await MB.cloudGet(b), b.fn, b.folder); } catch (e) {
+          if (!e || !e.zip || !b.stale) throw e;
+          await importEpub(await MB.cloudGet(Object.assign({}, b, { stale: false })), b.fn, b.folder);   // 変わった所だけ取るのが うまくいかない → 全部
+        }
         await libItems(); changed('shelf');
       })().finally(() => GETTING.delete(b.id)));
     }
     return GETTING.get(b.id);
   }
   async function library() { return { items: await libItems(), folders: (await kvGet('folders')) || [] }; }
+  /* 壊れた EPUB（2026-12-16 まで: 「変わった所だけ取る」で作った本が Safari で壊れていた。shared.js の solid）を 見つけて 取り直す */
+  async function fileBad(id) {
+    for (let n = 0; ; n++) {
+      try { const f = await MDB.get('files', id); if (!f) return 'zip'; await ZipRead.check(f); return ''; } catch (e) {
+        if (e && e.zip) return 'zip';
+        if (n) return /NotFound|NotReadable/i.test((e && e.name) || '') ? 'io' : '';   // io = いまは読めない（アプリを開き直すと 読めることもある）。時間切れなど = 壊れているとは言えない
+        MDB.reset();
+      }
+    }
+  }
+  async function fileDrop(b) {          // ドライブの本: 壊れた分だけ消して ☁️ に戻す（しおり・直した所・読んだ位置は そのまま）
+    await MDB.del('files', b.id); swDrop(b.id);
+    const x = Object.assign({}, b, { local: false }); delete x.stale;
+    await MDB.put('books', x);
+    return x;
+  }
+  /* 1 回だけ: 前の版で壊れた本を 全部さがして消す（1 冊で 数 GB になっていることがある → 場所を空ける） */
+  async function sweepBad() {
+    if (await kvGet('sweep1')) return 0;
+    let n = 0;
+    for (const b of await MDB.all('books')) if (b.local && b.cloud && !GETTING.has(b.id) && (await fileBad(b.id)) === 'zip' && !GETTING.has(b.id)) { await fileDrop(b); n++; }
+    await kvPut('sweep1', 1);
+    if (n) { await libItems(); changed('shelf'); }
+    return n;
+  }
+  MB.sweepBad = sweepBad;
+  setTimeout(() => sweepBad().catch(() => {}), 4000);
   async function bookGet(id) {
     let b = await MDB.get('books', id);
     if (!b) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    const bad = b.local ? await fileBad(id) : '';
+    if (bad === 'zip' || (bad && b.cloud && navigator.onLine && localStorage.getItem('gtok'))) {   // iPhone の中の分が 壊れている → 取り直す
+      if (!b.cloud) throw new Error(L('⚠️ この本のファイルが壊れています。もう一度 入れてください', '⚠️ This book file is damaged. Please import it again'));
+      b = await fileDrop(b);
+    }
     if (isCloudOnly(b)) { await cloudFetch(b); b = await MDB.get('books', id); }
     else if (b.stale && navigator.onLine) {   // PC で 新しくなった本 → 取り直す。取れなければ 前に入れた分を読む（オフラインでも読める）
       try { await cloudFetch(b); b = await MDB.get('books', id); } catch { /* 次に開いたとき */ }
@@ -197,12 +231,13 @@
     if (!info.spine.length) throw new Error('本文が見つかりません');
     const id = await idOfFn(fn);
     let cover = null;
-    if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover));
+    if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.solid(await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover)));
     const prev = await MDB.get('books', id);
     const rec = { id, fn, name: fn.replace(/\.epub$/i, ''), ext: 'epub', path: label + '/' + fn, folder: label, size: file.size, mtime: now(), local: true,
       title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover };
     if (prev && prev.cloud) Object.assign(rec, { cloud: prev.cloud, meta: true, folder: prev.folder, path: prev.path, mtime: prev.mtime });   // Drive の本 → 本棚の場所はそのまま
     await MDB.put('files', file, id);
+    if ((await fileBad(id)) === 'zip') throw Object.assign(new Error(L('⚠️ 本を iPhone に しまえませんでした', '⚠️ The book could not be stored on the iPhone')), { zip: true });   // ちゃんと しまえたか
     await MDB.put('books', rec);
     swDrop(id);
     await lock(async () => { const all = await edAll(); if (!all[id]) return edRebuild(id, null); await edRebuild(id, edOf(all, id)); await kvPut('eds', all); }).catch(() => {});   // ✏️ 直した所を 新しい EPUB の上に 置き直す

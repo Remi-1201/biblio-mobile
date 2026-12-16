@@ -337,7 +337,7 @@
         try {
           const zip = await ZipRead.open(remoteBlob(b0.cloud));
           info = await MB.epubInfo(zip);
-          if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover));
+          if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.solid(await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover)));
         } catch (e) { if (netErr(e)) return; bad = true; }
         const b = await MDB.get('books', b0.id);
         if (!b || b.local || !b.cloud || b.cloud.id !== b0.cloud.id) return;
