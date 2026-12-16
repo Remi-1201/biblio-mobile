@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261216-140057';</script>
+<script>window.MB_VER = '20261216-151848';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261216-140057"></script>
-<script src="epub_edit.js?v=20261216-140057"></script>
-<script src="backend.js?v=20261216-140057"></script>
-<script src="i18n.js?v=20261216-140057"></script>
+<script src="shared.js?v=20261216-151848"></script>
+<script src="epub_edit.js?v=20261216-151848"></script>
+<script src="backend.js?v=20261216-151848"></script>
+<script src="i18n.js?v=20261216-151848"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -702,6 +702,12 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .edbar .st { font-weight: 700; white-space: nowrap; }
 .edbar #edSt { min-width: 10.5em; }   /* 「…」→「保存しました」で 帯の幅が変わって ゆれないように */
 .edbar .vn { padding: 0 2px; font-size: 13px; }
+.edbar .pkth { height: 34px; max-width: 64px; object-fit: contain; border-radius: 5px; background: #fff; }
+.edbar #pkW { display: inline-block; min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.edbar button.sq { min-width: 36px; font-size: 18px; line-height: 1; }
+body:has(#edBar:not([hidden]) #pkW) .vswrap { display: none; }   /* 絵の右の ● と 重ならないように */
+.edi .ep { display: flex; align-items: center; gap: 12px; } .edi .ep img { width: 84px; height: 64px; object-fit: contain; border-radius: 8px; }
+.edi .ep.hide img { opacity: .4; }
 body.edm .toasts { bottom: 78px; }
 #rdEdit.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .xs.edx { width: min(720px, 100%); }
@@ -1053,8 +1059,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261216-140057">
-<link rel="stylesheet" href="mobile.css?v=20261216-140057">
+<link rel="stylesheet" href="theme.css?v=20261216-151848">
+<link rel="stylesheet" href="mobile.css?v=20261216-151848">
 </head>
 <body>
 <header class="top">
@@ -1124,7 +1130,7 @@ html body .bmfind input { padding-left: 32px; }
     <button class="rb" id="rdFind" title="本の中を探す（F・Ctrl+F）">🔍</button>
     <button class="rb" id="rdLike" title="お気に入りに入れる"><svg class="ti lkh" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></button>
     <button class="rb" id="rdPics" title="本の中の絵（I）">🖼️</button>
-    <button class="rb hidden" id="rdEdit" title="文を直す（E）">✏️</button>
+    <button class="rb hidden" id="rdEdit" title="文・絵を直す（E）">✏️</button>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
     <button class="rb" id="rdMarks" title="しおりの一覧（M）">📑 <span class="cnt" id="rdMarkN">0</span></button>
     </div>
@@ -1673,6 +1679,11 @@ html body .bmfind input { padding-left: 32px; }
   const flClean = (v) => Object.fromEntries(['vi', 'en', 'ja'].map((k) => [k, v && flOk(k, v[k]) ? v[k] : '']));
   const flStack = (lg) => { const f = S.fl[lg] && fontOf(S.fl[lg]); return f ? (lg === 'ja' && f.ja) || f.stack : ''; };
   const flAny = () => !!(S.fl.vi || S.fl.en || S.fl.ja);
+  // 「全体」で選んだ → 前に言語ごとに選んだ字が残っていると そちらが勝って 何も変わらないように見える → その言語は「全体と同じ」に戻す
+  function flAll(id) {   // 日本語の字 = JP だけ、英語・ベトナム語の字 = VI・EN、本のまま = ぜんぶ
+    S.font = id; const f = fontOf(id);
+    S.fl = !id ? { vi: '', en: '', ja: '' } : f.jp ? { ...S.fl, ja: '' } : { ...S.fl, vi: '', en: '' };
+  }
   const LGS = ['vi', 'en', 'ja'], FL_NOT = ':not(code):not(pre):not(kbd):not(samp):not(tt)';
   function flCss() {
     return ['vi', 'en', 'ja'].map((k) => { const s = flStack(k); return s ? `body:lang(${k}), body :lang(${k})${FL_NOT} { font-family: ${s} !important; }` : ''; }).join('\n      ');
@@ -1792,7 +1803,7 @@ html body .bmfind input { padding-left: 32px; }
       S.tx = { ...S.tx, [lg]: o }; styPut(true); renderFontPop(); setRT();
     });
     if (!b) return;
-    keepRead(() => { if (S.flTab) S.fl = { ...S.fl, [S.flTab]: b.dataset.font }; else S.font = b.dataset.font; styPut(true); renderFontPop(); setRT(); });
+    keepRead(() => { if (S.flTab) S.fl = { ...S.fl, [S.flTab]: b.dataset.font }; else flAll(b.dataset.font); styPut(true); renderFontPop(); setRT(); });
   };
   // 押したボタンは描き直しで消える → composedPath で「ポップの中だったか」を見る（閉じないで続けて選べる）
   document.addEventListener('click', (e) => { if (!e.composedPath().some((n) => n.classList && n.classList.contains('fontwrap'))) $('fontPop').classList.add('hidden'); });
@@ -2016,6 +2027,7 @@ html body .bmfind input { padding-left: 32px; }
   const typing = (e) => /^(input|select|textarea)$/i.test((e.target && e.target.tagName) || '') || !!(e.target && e.target.isContentEditable);
   function keyNav(e) {
     if (e.key === 'Escape' && !$('edModal').classList.contains('hidden')) { e.preventDefault(); edClose(); return; }
+    if ((PK.cur || PK.put) && !typing(e) && (e.key === 'Escape' || (PK.cur && (e.key === 'Delete' || e.key === 'Backspace')))) { e.preventDefault(); if (e.key !== 'Escape') pkDel(); else if (PK.put) pkCancel(); else pkEnd(); return; }
     if (e.key === 'Escape' && (ED.cur || ED.on) && !$('rd').classList.contains('hidden')) { e.preventDefault(); if (ED.cur) edFinish(); else edSet(false); return; }
     if ($('rd').classList.contains('hidden') || typing(e)) return;
     if (e.key === 'ArrowLeft' && !$('rdPrev').disabled) { e.preventDefault(); $('rdPrev').click(); }
@@ -3871,7 +3883,7 @@ html body .bmfind input { padding-left: 32px; }
       b.addEventListener('mousedown', (e) => e.preventDefault());   // 直す欄から カーソルを外さない
       b.addEventListener('click', (e) => {
         const t = e.target.closest('[data-ed]'); if (!t) return;
-        if (t.dataset.ed === 'done') edFinish(); else if (t.dataset.ed === 'off') edSet(false); else if (t.dataset.ed === 'list') edList();
+        if (PK_ACT[t.dataset.ed]) PK_ACT[t.dataset.ed](); else if (t.dataset.ed === 'done') edFinish(); else if (t.dataset.ed === 'off') edSet(false); else if (t.dataset.ed === 'list') edList();
       });
       document.body.appendChild(b);
     }
@@ -3880,19 +3892,25 @@ html body .bmfind input { padding-left: 32px; }
     document.body.classList.toggle('edm', !b.hidden);
     $('rdEdit').classList.toggle('on', ED.on || !!o);
     if (b.hidden) return;
-    b.innerHTML = o
-      ? `<span class="st" id="edSt">💾 自動保存</span>${o.ta && /[｜\u3040-\u30ff]/.test(o.ta.value) ? '<span class="vn">｜漢字《かんじ》 = ふりがな</span>' : ''}<button data-ed="done" class="main" title="閉じる（Esc・Ctrl+Enter）">✓ 完了</button>`
-      : `<span class="st">✏️ 直す文を押してください</span>${n ? `<button data-ed="list" title="直した所の一覧・元に戻す">📋 直した所 ${n}</button>` : ''}<button data-ed="off" class="main" title="直すのを終わる（E・Esc）">✓ 終わる</button>`;
+    const pk = pkCan(), add = (t) => (pk ? `<button data-ed="add" title="${t}">🖼️ 絵を足す</button>` : '');
+    b.innerHTML = PK.put
+      ? `<img class="pkth" alt="" src="${PK.put.url}"><span class="st">👆 絵を入れる所を押してください</span><button data-ed="pcancel">✕ やめる</button>`
+      : PK.cur
+      ? `<span class="st">🖼️ <span id="pkW" translate="no">${pkPct(PK.cur)}%</span></span><button data-ed="pm" class="sq" title="小さく">−</button><button data-ed="pp" class="sq" title="大きく">＋</button><button data-ed="pf" title="本文の幅いっぱいに">↔️ 幅いっぱい</button><button data-ed="po" title="直す前の大きさに戻す">↺ 元の大きさ</button><button data-ed="pdel" title="この絵を消す（Delete）">🗑️ 消す</button><button data-ed="pdone" class="main" title="閉じる（Esc）">✓ 完了</button>`
+      : o
+      ? `<span class="st" id="edSt">💾 自動保存</span>${o.ta && /[｜\u3040-\u30ff]/.test(o.ta.value) ? '<span class="vn">｜漢字《かんじ》 = ふりがな</span>' : ''}${add('この段落の下に 絵を足す')}<button data-ed="done" class="main" title="閉じる（Esc・Ctrl+Enter）">✓ 完了</button>`
+      : `<span class="st">${pk ? '✏️ 直す文・絵を押してください' : '✏️ 直す文を押してください'}</span>${add('絵のファイルを選ぶ（ドラッグ・貼り付けでも足せます）')}${n ? `<button data-ed="list" title="直した所の一覧・元に戻す">📋 直した所 ${n}</button>` : ''}<button data-ed="off" class="main" title="直すのを終わる（E・Esc）">✓ 終わる</button>`;
   }
   function edSet(on) {
     if (on && !edCan()) return;
-    ED.on = on; if (!on) edFinish();
-    const d = frameDoc(); if (d && d.documentElement) d.documentElement.toggleAttribute('data-rded', on);
+    ED.on = on; if (!on) { edFinish(); pkEnd(); pkCancel(); }
+    const d = frameDoc(); if (d && d.documentElement) { d.documentElement.toggleAttribute('data-rded', on); d.documentElement.toggleAttribute('data-rdpk', on && pkCan()); }
     if (on) ttsHide();
     edBar();
   }
   function edGot(id, r) {   ED.did = true;   // サーバーの返事 → しおり・件数・検索の索引を 新しく
     if (r.marks) setData(r.marks);
+    delete PICS[id];   // 絵の一覧も 次に開いたとき 集め直す
     SR.mem.delete(id); srIdb('readwrite', (st) => st.delete(id)).catch(() => {});
     if (S.book && S.book.id === id) { if (r.count != null) S.book.edits = r.count; renderMarks(); }
   }
@@ -3902,6 +3920,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   async function edOpen(el, k) {
     if (ED.cur) { if (ED.cur.el === el) return; edFinish(); }
+    pkEnd();
     const d = frameDoc(), e = edEls(d).indexOf(el); if (e < 0) return;
     const o = ED.cur = { book: S.book.id, href: S.book.spine[S.idx], e, el, sid: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
     ttsHide();
@@ -3967,6 +3986,7 @@ html body .bmfind input { padding-left: 32px; }
   function edBack(id, r) {   // 元に戻した → 開いている章なら すぐ描き直す
     edGot(id, r); edBar();
     const d = frameDoc();
+    if (r.pic) { if (d && S.book && S.book.id === id && S.book.spine[S.idx] === r.href) pkBack(d, r.pic); return; }
     if (!r.href || !d || !S.book || S.book.id !== id || S.book.spine[S.idx] !== r.href) return;
     const el = edEls(d)[r.e]; if (el) { edPut(el, r.html); flash(el); }
   }
@@ -3975,6 +3995,7 @@ html body .bmfind input { padding-left: 32px; }
     if (o && o.ta && (o.ta === e.target || o.held)) return;   // held = 欄の中で押して 外で離した（文字を選んでいた）→ 閉じない
     if (o && o.ta && o.el.contains(e.target)) return o.ta.focus({ preventScroll: true });
     if (o) edFinish();
+    if (pkClick(e, d)) { e.preventDefault(); e.stopPropagation(); return; }
     if (!ED.on || !edCan() || (d.getSelection() && d.getSelection().toString().trim())) return;
     const el = edLeaf(e.target); if (!el || e.clientX < el.getBoundingClientRect().left) return;   // 左の余白 = しおりのリボン
     e.preventDefault(); e.stopPropagation();
@@ -3989,8 +4010,9 @@ html body .bmfind input { padding-left: 32px; }
   function edKey() { const s = edSel(); if (s) { frameDoc().getSelection().removeAllRanges(); edOpen(s.el, s.k); } else edSet(!ED.on); }
   $('rdEdit').onclick = () => edSet(!ED.on);
   document.addEventListener('click', (e) => { if (ED.cur && e.target.closest && !e.target.closest('#edBar, .toasts, #rdEdit')) edFinish(); }, true);
-  addEventListener('resize', () => { if (ED.cur && ED.cur.size) ED.cur.size(); });
+  addEventListener('resize', () => { if (ED.cur && ED.cur.size) ED.cur.size(); pkBox(); });
   addEventListener('pagehide', () => {   // 書いている途中で タブを閉じた → 最後の分も送る
+    const k = PK.cur; if (k && k.dirty) navigator.sendBeacon('/api/rd/edit/pic', JSON.stringify(pkMsg(k)));
     const o = ED.cur; if (!o || !o.ta || o.ta.value === o.sent) return;
     navigator.sendBeacon('/api/rd/edit/save', JSON.stringify({ id: o.book, href: o.href, e: o.e, was: o.was, text: o.ta.value, sid: o.sid }));
   });
@@ -4009,6 +4031,12 @@ html body .bmfind input { padding-left: 32px; }
     $('edInfo').textContent = `${r.items.length} か所`;
     $('edAll').classList.toggle('hidden', r.items.length < 2);
     $('edItems').innerHTML = r.items.map((x) => {
+      if (x.pic) {
+        return `<div class="edi${x.lost ? ' lost' : ''}" data-id="${x.id}"><small translate="no">${esc((x.i >= 0 && scLabel(x.i)) || '')}</small>
+        <div class="ep ${x.pic}"><img alt="" loading="lazy" src="${esc(rdUrl(id, x.name))}" onerror="this.style.visibility='hidden'"><b>${{ add: '🖼️ 足した絵', hide: '🗑️ 消した絵', size: '↔️ 大きさを変えた絵' }[x.pic]}</b></div>
+        ${x.lost ? '<p>⚠️ 作り直された本の中に この絵の場所が見つかりません（直しは入っていません）</p>' : ''}
+        <div class="eb">${x.lost ? '<button class="xb" data-eu>🗑️ 記録を消す</button>' : '<button class="xb" data-eg>📍 ページへ</button><button class="xb" data-eu>↺ 元に戻す</button>'}</div></div>`;
+      }
       const [a, b] = edDiff(x.old, x.new);
       return `<div class="edi${x.lost ? ' lost' : ''}" data-id="${x.id}"><small translate="no">${esc((x.i >= 0 && scLabel(x.i)) || '')}</small>
         <div class="eo" translate="no">${a}</div><div class="en2" translate="no">${b || '—'}</div>
@@ -4024,7 +4052,8 @@ html body .bmfind input { padding-left: 32px; }
     const it = e.target.closest('.edi'), x = it && ED.items.find((y) => y.id === it.dataset.id); if (!x) return;
     if (e.target.closest('[data-eg]')) {
       edClose();
-      if (x.i === S.idx) edSee(x.e); else { S.pendingAt = { ed: x.e }; goEpub(x.i); }
+      const pk = x.pic && x.pic !== 'hide' ? x : null;
+      if (x.i === S.idx) edSee(x.e, pk); else { S.pendingAt = { ed: x.e, pk }; goEpub(x.i); }
     } else if (e.target.closest('[data-eu]')) {
       const id = S.book.id;
       try { edBack(id, await api('/api/rd/edit/undo', { id, eid: x.id })); toast(x.lost ? '🗑️ 記録を消しました' : '↺ 元に戻しました'); } catch (er) { toast(er.message, 'err'); }
@@ -4033,14 +4062,261 @@ html body .bmfind input { padding-left: 32px; }
   };
   $('edAll').onclick = async () => {
     const n = ED.items.length;
-    if (!confirm(`↺ 直した ${n} か所を すべて 元の文に戻しますか？`)) return;
+    if (!confirm(`↺ 直した ${n} か所を すべて 元に戻しますか？`)) return;
     const id = S.book.id;
     try { edGot(id, await api('/api/rd/edit/undo-all', { id })); S.restoreY = frameY(); goEpub(S.idx); toast('↺ 元に戻しました'); } catch (er) { toast(er.message, 'err'); }
     edClose(); edBar();
   };
-  function edSee(e) {   // 直した段落を 画面の上から 3 割の所へ
-    const d = frameDoc(), el = d && edEls(d)[e], se = d && d.scrollingElement; if (!el) return;
+  function edSee(e, pk) {   // 直した段落（pk = 絵）を 画面の上から 3 割の所へ
+    const d = frameDoc(), el = d && ((pk && (pkFind(d, pk) || {}).el) || edEls(d)[e]), se = d && d.scrollingElement; if (!el) return;
     se.scrollTop += el.getBoundingClientRect().top - d.defaultView.innerHeight * 0.3; flash(el); saveSoon();
+  }
+
+  /* ---------- 🖼️ 絵を直す（✏️ の間だけ。サーバー: epub_edit.py の pic / pic_add、iPhone: mobile/backend.js の pkSave / pkAdd） ----------
+     絵を押す → 四隅の ● を引いて 大きさを変える・🗑️ 消す。🖼️ 絵を足す（ファイルを選ぶ・ドラッグ・貼り付け）→ 入れる所を押す。すべて 自動保存。
+     大きさ = 本文の幅に対する %（画面の大きさが違っても 同じ見え方）。絵は src と「同じ src の何番目か」j で指す（epub_edit.py の pics() と同じ数え方） */
+  const PK = { cur: null, put: null, spots: null, line: null };
+  const pkCan = () => edCan();
+  const edSid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const edIsLeaf = (u) => u.matches(ED_SEL) && !u.querySelector(ED_SEL);
+  function edPics(d) {
+    const n = {};
+    return [...d.body.querySelectorAll('img, svg')].map((el) => {
+      if (el.localName === 'svg' && el.parentElement.closest('svg')) return null;
+      const im = el.localName === 'svg' ? el.querySelector('image') : el, src = im && (im.getAttribute('data-src0') || picSrc(im)); if (!src) return null;   // data-src0 = mobile.js が 自分で組み立てた章
+      n[src] = src in n ? n[src] + 1 : 0;
+      return { el, src, j: n[src] };
+    }).filter(Boolean);
+  }
+  const pkFind = (d, x) => edPics(d).find((y) => y.src === x.src && y.j === (x.j || 0));
+  const pkInner = (el) => { const s = el.ownerDocument.defaultView.getComputedStyle(el); return el.getBoundingClientRect().width - ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + (parseFloat(s[k]) || 0), 0); };   // clientWidth は DOCTYPE のない章の body で 画面の幅になる
+  function pkSize(el) {   // 見えている絵の幅（object-fit の余白は除く）と 本文の幅
+    const r = el.getBoundingClientRect(), w = el.naturalWidth && el.naturalHeight ? Math.min(r.width, r.height * el.naturalWidth / el.naturalHeight) : r.width;
+    return { w, col: Math.max(40, pkInner(el.ownerDocument.body)), r };
+  }
+  const pkPct = (p) => { const s = pkSize(p.el); return Math.round(s.w / s.col * 100); };
+  function pkCss(el, st) {   // epub_edit.py の pic_style と同じ形（保存の返事で 正しいものに置き換わる）
+    const set = (k, v) => (v == null ? el.style.removeProperty(k) : el.style.setProperty(k, v, 'important'));
+    set('width', st.w ? st.w + '%' : st.px + 'px'); set('height', 'auto'); set('max-height', 'none'); set('max-width', st.w > 100 ? 'none' : '100%'); set('margin-left', st.m ? st.m + '%' : null);
+  }
+  function pkWidth(p, px) {   // 見た目の幅 px にする
+    const el = p.el, d = el.ownerDocument, { col } = pkSize(el), r2 = (x) => Math.round(x * 100) / 100;
+    px = Math.max(24, Math.min(col, px));
+    let cb = el.parentElement; while (cb !== d.body && /^(inline|contents)$/.test(d.defaultView.getComputedStyle(cb).display)) cb = cb.parentElement;
+    const cw = Math.max(1, pkInner(cb)); let st = { w: r2(px / cw * 100) };
+    if (st.w > 99.5 && st.w < 100.5) st.w = 100;
+    pkCss(el, st);
+    if (st.w > 100) {   // 本の CSS の箱が 本文より狭い → はみ出す分を 左右に分けて まん中に
+      const b = d.body.getBoundingClientRect(), want = b.left + parseFloat(d.defaultView.getComputedStyle(d.body).paddingLeft) + (col - px) / 2;
+      st.m = r2(Math.max(100 - st.w, Math.min(0, (want - el.getBoundingClientRect().left) / cw * 100))) || 0;
+      if (!st.m) delete st.m;
+      pkCss(el, st);
+    }
+    if (Math.abs(el.getBoundingClientRect().width - px) > Math.max(4, px * 0.04)) { st = { px: Math.round(px) }; pkCss(el, st); }   // 箱の幅が 絵の幅で決まる所（% が使えない）
+    p.st = st; p.dirty = true; pkBox();
+  }
+  function pkBox() {   // 選んだ絵の わく
+    const p = PK.cur; if (!p || !p.box) return;
+    if (!p.el.isConnected) return pkEnd();
+    const { w, r } = pkSize(p.el), b = p.box, s = b.style; s.width = w + 'px'; s.height = r.height + 'px'; s.left = s.top = '0px';
+    const o = b.getBoundingClientRect(); s.left = r.left + (r.width - w) / 2 - o.left + 'px'; s.top = r.top - o.top + 'px';
+    const t = $('pkW'); if (t) t.textContent = pkPct(p) + '%';
+  }
+  const pkMsg = (p) => ({ id: p.book, href: p.href, src: p.src, j: p.j, st: p.st || {}, sid: p.sid });
+  function pkSoon(p) { clearTimeout(p.t); p.t = setTimeout(() => pkPush(p), 400); }
+  function pkPush(p) {   // 順番に 1 つずつ保存 → true / false
+    clearTimeout(p.t);
+    return (p.q = p.q.then(async () => {
+      if (!p.dirty) return true;
+      p.dirty = false;
+      try {
+        const r = await api('/api/rd/edit/pic', pkMsg(p));
+        p.did = true; edGot(p.book, r);
+        if (!p.dirty && p.el.isConnected) { pkStyle(p.el, r.pic.style); pkBox(); }
+        return true;
+      } catch (x) { p.dirty = true; p.err = x.message; return false; }
+    }));
+  }
+  const pkStyle = (el, v) => (v == null || v === '' ? el.removeAttribute('style') : el.setAttribute('style', v));
+  function pkSel(x) {
+    if (PK.cur && PK.cur.el === x.el) return;
+    pkEnd(); ttsHide();
+    const d = x.el.ownerDocument, box = d.createElementNS('http://www.w3.org/1999/xhtml', 'span'); box.className = 'rdpk';   // span = 段落として数えない
+    const p = PK.cur = { el: x.el, src: x.src, j: x.j, book: S.book.id, href: S.book.spine[S.idx], sid: edSid(), box, q: Promise.resolve(), st: null, dirty: false, did: false };
+    for (const h of ['nw', 'ne', 'sw', 'se']) { const k = d.createElementNS('http://www.w3.org/1999/xhtml', 'span'); k.setAttribute('data-h', h); box.append(k); }
+    d.body.append(box);
+    p.ro = new d.defaultView.ResizeObserver(() => pkBox()); p.ro.observe(d.body); p.ro.observe(p.el);
+    box.addEventListener('pointerdown', (e) => {
+      const g = e.target, h = g.getAttribute('data-h'); if (!h || e.button) return;
+      e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId);
+      const s = pkSize(p.el), b = d.body.getBoundingClientRect(), x0 = e.clientX, dir = /e/.test(h) ? 1 : -1, r = p.el.getBoundingClientRect();
+      const mid = Math.abs((r.left - b.left) - (b.right - r.right)) < 14 ? 2 : 1;   // まん中の絵は 両側にのびる
+      const move = (m) => {
+        let w = s.w + (m.clientX - x0) * dir * mid;
+        for (const q of [25, 50, 75, 100]) if (Math.abs(w / s.col * 100 - q) < 1.2) w = s.col * q / 100;   // 切りのよい所に 吸いつく
+        pkWidth(p, w);
+      };
+      const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); if (p.dirty) pkPush(p); };
+      g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    });
+    edBar(); pkBox();
+  }
+  async function pkEnd(quiet) {
+    const p = PK.cur; if (!p) return;
+    PK.cur = null; p.ro.disconnect(); p.box.remove(); edBar();
+    let ok = await pkPush(p);
+    if (!ok) { await new Promise((r) => setTimeout(r, 1200)); ok = await pkPush(p); }
+    if (!ok) return toast('⚠️ 保存できませんでした: ' + p.err, 'err');
+    if (p.did && quiet !== true) pkToast('🖼️ 大きさを変えました', p.book, { sid: p.sid });
+  }
+  function pkToast(t, id, what) {
+    document.querySelectorAll('.toast.undo.ed').forEach((x) => x.remove());
+    undoToast(t, async () => edBack(id, await api('/api/rd/edit/undo', { id, ...what })));
+    $('toasts').lastElementChild.classList.add('ed');
+  }
+  async function pkDel() {
+    const p = PK.cur; if (!p) return;
+    const el = p.el, sid = edSid(); await pkEnd(true);
+    try {
+      const r = await api('/api/rd/edit/pic', { ...pkMsg(p), st: { hide: true }, sid });
+      edGot(p.book, r); if (el.isConnected) pkStyle(el, r.pic.style); PK.spots = null; edBar();
+      pkToast('🗑️ 絵を消しました', p.book, { sid });
+    } catch (x) { toast('⚠️ ' + x.message, 'err'); }
+  }
+  function pkBack(d, x) {   // 元に戻した → 画面の絵も
+    const hit = pkFind(d, x); PK.spots = null; if (!hit) return;
+    if (PK.cur && PK.cur.el === hit.el) { PK.cur.dirty = false; pkEnd(true); }
+    if (x.gone) { (hit.el.closest('figure[data-bb]') || hit.el).remove(); return; }
+    pkStyle(hit.el, x.style); if (!x.hide) flash(hit.el);
+  }
+  const PK_ACT = {
+    add: () => pkPick(), pcancel: () => pkCancel(), pdel: () => pkDel(), pdone: () => pkEnd(),
+    pm: () => pkStep(-5), pp: () => pkStep(5), pf: () => { const p = PK.cur; pkWidth(p, pkSize(p.el).col); pkSoon(p); },
+    po: () => { const p = PK.cur; p.st = {}; p.dirty = true; pkPush(p); },
+  };
+  function pkStep(k) { const p = PK.cur, s = pkSize(p.el), now = s.w / s.col * 100; pkWidth(p, s.col * Math.max(5, Math.min(100, (k > 0 ? Math.floor(now / 5 + 0.1) : Math.ceil(now / 5 - 0.1)) * 5 + k)) / 100); pkSoon(p); }
+
+  // ---- 足す: ファイル → PK.put → 入れる所を押す
+  function pkPick() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
+    document.body.append(i);   // 画面に付けておかないと Safari が 選んだ結果を 知らせてくれないことがある
+    i.onchange = () => { i.remove(); if (i.files[0]) pkTake(i.files[0]); }; i.addEventListener('cancel', () => i.remove());
+    i.click();
+  }
+  function pkCancel() {
+    const u = PK.put; PK.put = null; if (u) URL.revokeObjectURL(u.url);
+    pkLine(null); const d = frameDoc(); if (d && d.documentElement) d.documentElement.removeAttribute('data-rdput'); edBar();
+  }
+  async function pkLoad(f) {   // 大きすぎる写真は 縮める。JPEG に撮影情報（向き・場所）が入っていれば 描き直して 取り除く
+    const bad = () => new Error('この絵は 読めませんでした'), url = URL.createObjectURL(f), im = new Image();
+    try {
+      im.src = url; try { await im.decode(); } catch { throw bad(); }
+      const svg = /svg/.test(f.type), h = new Uint8Array(await f.slice(0, 65536).arrayBuffer()), at = (o, t) => [...t].every((c, i) => h[o + i] === c.charCodeAt(0));
+      const jpg = h[0] === 0xFF && h[1] === 0xD8, png = at(1, 'PNG'), gif = at(0, 'GIF8'), webp = at(0, 'RIFF') && at(8, 'WEBP');
+      let w = im.naturalWidth || 800, t = im.naturalHeight || 600, b = f;
+      const exif = jpg && new TextDecoder('latin1').decode(h).includes('Exif\0');
+      if (!(gif && f.size < 15e6) && !((jpg || png || webp) && !exif && f.size <= 4e6 && Math.max(w, t) <= 2600)) {
+        const k = svg ? 1600 / Math.max(w, t) : Math.min(1, 2000 / Math.max(w, t)), c = document.createElement('canvas');
+        c.width = w = Math.max(1, Math.round(w * k)); c.height = t = Math.max(1, Math.round(t * k));
+        const g = c.getContext('2d'), out = (ty) => new Promise((r) => c.toBlob(r, ty, 0.9));
+        g.drawImage(im, 0, 0, w, t);
+        b = jpg ? null : await out('image/png');
+        if (!b || b.size > 4e6) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, t); b = await out('image/jpeg'); }
+        if (!b) throw bad();
+      }
+      const data = await new Promise((r, n) => { const x = new FileReader(); x.onload = () => r(String(x.result).split(',')[1]); x.onerror = () => n(bad()); x.readAsDataURL(b); });
+      return { url, data, w, h: t };
+    } catch (x) { URL.revokeObjectURL(url); throw x; }
+  }
+  async function pkTake(f, y) {   // y = 落とした高さ（ドラッグのとき）
+    const el = ED.cur && ED.cur.el; let u;
+    try { u = await pkLoad(f); } catch (x) { return toast('⚠️ ' + x.message, 'err'); }
+    if (!ED.on && !el) return URL.revokeObjectURL(u.url);
+    if (ED.cur) await edFinish();
+    await pkEnd(); pkCancel(); PK.put = u; PK.spots = null;
+    const d = frameDoc();
+    if (el && el.isConnected) return pkInsert({ to: pkClimb(el), el, after: true });
+    if (y != null) { const s = pkSpot(d, y); if (s) return pkInsert(s); }
+    d.documentElement.toggleAttribute('data-rdput', true); edBar();
+  }
+  const PK_BOX = /^(body|div|section|article|main|aside|blockquote|header|footer|nav|center)$/;   // epub_edit.py の PIC_BOX・place() と同じ
+  function pkClimb(el) {   // 表・箇条書き・対訳の組の中には入れない → その外側
+    let to = el;
+    for (let u = el.parentElement; u && u.localName !== 'html'; u = u.parentElement) if (!PK_BOX.test(u.localName) || edIsLeaf(u) || u.classList.contains('pair') || u.classList.contains('trio')) to = u;
+    return to;
+  }
+  function pkSpot(d, y) {   // 高さ y に いちばん近い 段落のすき間
+    if (!PK.spots || PK.spots.d !== d) {
+      const m = new Map(), all = [...edEls(d).filter((e) => !e.querySelector(ED_SEL)), ...edPics(d).map((x) => x.el)].filter((e) => e.getClientRects().length);
+      all.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
+      for (const e of all) { const t = pkClimb(e), v = m.get(t); if (v) v.b = e; else m.set(t, { a: e, b: e }); }
+      PK.spots = { d, l: [...m] };
+    }
+    let best = null, bd = 1e9;
+    for (const [to, { a, b }] of PK.spots.l) {
+      const r = to.getBoundingClientRect(); if (!r.height) continue;
+      const t = Math.abs(y - r.top), z = Math.abs(y - r.bottom);
+      if (z <= bd) { bd = z; best = { to, el: b, after: true, y: r.bottom }; }
+      if (t < bd) { bd = t; best = { to, el: a, after: false, y: r.top }; }
+    }
+    return best;
+  }
+  function pkLine(s) {   // ここに入る、の線
+    let l = PK.line;
+    if (!s) { if (l) l.remove(); PK.line = null; return; }
+    const d = s.to.ownerDocument;
+    if (!l || l.ownerDocument !== d || !l.isConnected) { if (l) l.remove(); l = PK.line = d.createElementNS('http://www.w3.org/1999/xhtml', 'span'); l.className = 'rdins'; d.body.append(l); }
+    const b = d.body.getBoundingClientRect(), w = pkInner(d.body), pl = parseFloat(d.defaultView.getComputedStyle(d.body).paddingLeft);
+    l.style.left = l.style.top = '0px'; const o = l.getBoundingClientRect();
+    l.style.width = w + 'px'; l.style.left = b.left + pl - o.left + 'px'; l.style.top = s.y + (s.after ? 4 : -9) - o.top + 'px';
+  }
+  async function pkInsert(s) {
+    const u = PK.put, d = s.to.ownerDocument, id = S.book.id, href = S.book.spine[S.idx]; if (!u || u.busy) return;
+    const x = edPics(d).find((y) => y.el === s.el), col = pkInner(d.body);
+    const at = x ? { src: x.src, j: x.j, after: s.after } : { e: edEls(d).indexOf(s.el), after: s.after };
+    const st = { w: Math.max(5, Math.min(100, Math.round(Math.min(u.w, d.defaultView.innerHeight * 0.7 * u.w / u.h) / col * 100))) };
+    u.busy = true; pkLine(null); let r;
+    try { r = await api('/api/rd/edit/pic-add', { id, href, at, data: u.data, w: u.w, h: u.h, st, sid: edSid() }); }
+    catch (e) { u.busy = false; d.documentElement.toggleAttribute('data-rdput', true); edBar(); return toast('⚠️ ' + e.message, 'err'); }
+    if (PK.put === u) pkCancel();
+    edGot(id, r); PK.spots = null;
+    if (/^blob:/.test(d.URL) && d === frameDoc()) { S.restoreY = frameY(); goEpub(S.idx); }   // iPhone: mobile.js が 自分で組み立てた章 → 読み直す
+    else if (s.to.isConnected && d === frameDoc()) {
+      const t = d.createElementNS('http://www.w3.org/1999/xhtml', 'div'); t.innerHTML = r.html; const g = t.firstElementChild;
+      if (s.after) s.to.after(g); else s.to.before(g);
+      const y = g.getBoundingClientRect(); if (y.top < 0 || y.bottom > d.defaultView.innerHeight - 70) g.scrollIntoView({ block: 'center' });
+      const me = edPics(d).find((z) => g.contains(z.el)); if (me && ED.on) pkSel(me);
+    }
+    edBar(); pkToast('🖼️ 絵を足しました', id, { eid: r.id });
+  }
+  function pkClick(e, d) {   // → true = ここで済んだ
+    if (!pkCan() || !ED.on) return false;
+    if (PK.put) { const s = pkSpot(d, e.clientY); if (s) pkInsert(s); return true; }
+    if (e.target.closest && e.target.closest('.rdpk')) return true;
+    const x = edPics(d).find((y) => y.el.contains(e.target));
+    if (x) { pkSel(x); return true; }
+    pkEnd(); return false;
+  }
+  const pkFile = (dt) => dt && [...dt.files].find((f) => /^image\//.test(f.type));
+  function pkPaste(e) {
+    if (!pkCan() || (!ED.on && !ED.cur) || (typing(e) && !(ED.cur && e.target === ED.cur.ta))) return;
+    const f = pkFile(e.clipboardData); if (!f || (ED.cur && e.clipboardData.getData('text/plain'))) return;
+    e.preventDefault(); pkTake(f);
+  }
+  document.addEventListener('paste', pkPaste);
+  function pkHook(d) {
+    PK.spots = null; PK.line = null; PK.drag = false;
+    const files = (e) => ED.on && pkCan() && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    let y = 0, raf = 0; const soon = (v) => { y = v; if (!raf) raf = d.defaultView.requestAnimationFrame(() => { raf = 0; if (PK.put ? !PK.put.busy : PK.drag) pkLine(pkSpot(d, y)); }); };
+    d.addEventListener('mousemove', (e) => { if (PK.put) soon(e.clientY); });
+    d.addEventListener('dragover', (e) => { if (!files(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; PK.drag = true; soon(e.clientY); });
+    d.addEventListener('dragleave', (e) => { if (PK.drag && !e.relatedTarget) { PK.drag = false; pkLine(null); } });
+    d.addEventListener('drop', (e) => {
+      if (!files(e)) return; e.preventDefault(); PK.drag = false; pkLine(null);
+      const f = pkFile(e.dataTransfer); if (f) pkTake(f, e.clientY); else toast('⚠️ この絵は 読めませんでした', 'err');
+    });
+    d.addEventListener('dragstart', (e) => { if (ED.on && pkCan() && e.target.closest && e.target.closest('img, svg')) e.preventDefault(); });   // 絵を引っぱっても 動かない
+    d.addEventListener('paste', pkPaste);
   }
 
   /* ---------- 🖼️ 本の中の絵: すべての章から 絵を集めて 一覧に。押すと その絵の所へ（PC・iPhone 共通） ----------
@@ -4092,7 +4368,7 @@ html body .bmfind input { padding-left: 32px; }
         const i = next++, url = rdUrl(b.id, b.spine[i]);
         try {
           const d = await picDoc(url), base = new URL(url, location.href);
-          P.found[i] = [...d.querySelectorAll('img, image')].map((e, n) => { const s = picSrc(e); return s && !/^data:/.test(s) ? { i, n, src: new URL(s, base).href, alt: e.getAttribute('alt') || '', cap: picCap(e) } : null; }).filter(Boolean);
+          P.found[i] = [...d.querySelectorAll('img, image')].map((e, n) => { const s = picSrc(e); return s && !/^data:/.test(s) && !/display:\s*none/.test((e.closest('svg') || e).getAttribute('style') || '') ? { i, n, src: new URL(s, base).href, alt: e.getAttribute('alt') || '', cap: picCap(e) } : null; }).filter(Boolean);
         } catch { P.found[i] = []; P.err = true; }
         P.done++; P.list = P.found.flat();
         if (S.book && S.book.id === b.id) picDraw();
@@ -4916,6 +5192,16 @@ html body .bmfind input { padding-left: 32px; }
       html[data-rded] :is(${ED_SEL}):not(:has(${ED_SEL})):hover { outline: 2px dashed ${c[2]}; outline-offset: 4px; border-radius: 4px; cursor: text !important; }
       html[data-rded] a { cursor: text !important; }
       :is(${ED_SEL}):has(> textarea.rded) { outline: none !important; }
+      html[data-rdpk] :is(img, svg):hover { outline: 2px dashed ${c[2]}; outline-offset: 4px; cursor: pointer !important; }
+      html[data-rdpk] :is(${ED_SEL}):has(:is(img, svg):hover) { outline: none !important; }
+      html[data-rdput], html[data-rdput] * { cursor: copy !important; } html[data-rdput] * { outline: none !important; }
+      .rdpk { position: absolute !important; display: block !important; z-index: 9; box-sizing: border-box; border: 2px solid ${c[2]}; border-radius: 3px; pointer-events: none; margin: 0 !important; padding: 0 !important; }
+      .rdpk > span { position: absolute; display: block; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid ${c[2]}; border-radius: 50%; background: #fff; pointer-events: auto; touch-action: none; }
+      .rdpk > span::after { content: ""; position: absolute; inset: -9px; }
+      .rdpk > [data-h=nw] { left: -9px; top: -9px; cursor: nwse-resize !important; } .rdpk > [data-h=se] { right: -9px; bottom: -9px; cursor: nwse-resize !important; }
+      .rdpk > [data-h=ne] { right: -9px; top: -9px; cursor: nesw-resize !important; } .rdpk > [data-h=sw] { left: -9px; bottom: -9px; cursor: nesw-resize !important; }
+      @media (pointer: coarse) { .rdpk > span { width: 24px; height: 24px; } .rdpk > span::after { inset: -12px; } .rdpk > [data-h=nw] { left: -13px; top: -13px; } .rdpk > [data-h=se] { right: -13px; bottom: -13px; } .rdpk > [data-h=ne] { right: -13px; top: -13px; } .rdpk > [data-h=sw] { left: -13px; bottom: -13px; } }
+      .rdins { position: absolute !important; display: block !important; z-index: 9; height: 5px; border-radius: 3px; background: ${c[2]}; pointer-events: none; margin: 0 !important; padding: 0 !important; box-shadow: 0 0 0 3px ${c[0]}; }
       textarea.rdedm { position: absolute !important; visibility: hidden !important; pointer-events: none; height: 0 !important; left: 0; }
       textarea:is(.rded, .rdedm) { display: block; box-sizing: border-box; width: calc(100% + 20px); margin: -4px -10px; padding: 4px 10px; border: 0; border-radius: 8px; outline: 2px solid ${c[2]};
         background: color-mix(in srgb, ${c[2]} 9%, ${c[0]}); color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-indent: 0; resize: none; overflow: hidden; }
@@ -4967,7 +5253,7 @@ html body .bmfind input { padding-left: 32px; }
     const se = d.scrollingElement;
     markRibbons();
     if (S.pendingPic != null && se) { const n = S.pendingPic; S.pendingPic = null; S.pendingAt = null; S.restoreY = 0; setTimeout(() => picShow(n), 80); }
-    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => (at.sr ? srShow(at) : at.ed != null ? edSee(at.ed) : scrollToMark(at)), 80); }
+    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => (at.sr ? srShow(at) : at.ed != null ? edSee(at.ed, at.pk) : scrollToMark(at)), 80); }
     else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => holdFrac(d, se, y), 60); }
     else if (!S.pendingFrag && se) se.scrollTop = 0;
     S.pendingFrag = '';
@@ -4980,9 +5266,10 @@ html body .bmfind input { padding-left: 32px; }
     d.addEventListener('click', () => { if (S.editing) finishEdit(); });
     d.addEventListener('click', ribbonClick, true);
     if (ED.cur) edFinish();
+    pkEnd(); pkHook(d);
     d.addEventListener('click', edClick, true);
     d.addEventListener('pointerdown', (e) => { if (ED.cur) ED.cur.held = e.target === ED.cur.ta; }, true);
-    d.documentElement.toggleAttribute('data-rded', ED.on); edBar();
+    d.documentElement.toggleAttribute('data-rded', ED.on); d.documentElement.toggleAttribute('data-rdpk', ED.on && pkCan()); d.documentElement.toggleAttribute('data-rdput', !!PK.put); edBar();
     d.addEventListener('mousedown', closeCatPick);
     d.addEventListener('mousedown', () => closeCatEd());
     d.addEventListener('keydown', catPopKey, true);
@@ -5109,6 +5396,7 @@ html body .bmfind input { padding-left: 32px; }
   function swStart(e) {
     SW.on = false;
     if (ED.cur || e.touches.length !== 1 || !chCount() || (window.visualViewport && visualViewport.scale > 1.05)) return;   // 2 本指・拡大中は払わない
+    if (e.target.closest && e.target.closest('.rdpk')) return;   // 🖼️ 絵の ● を引いている → 章は めくらない
     const p = e.touches[0], d = e.target.ownerDocument || document;
     if (selTxt(d) || hScroll(e.target)) return;
     // end = 指を置いた時点で もう章の最後。ey = さらに下へ なぞり始めた所（途中で最後に着いたときは その時の指の位置）
@@ -5330,8 +5618,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261216-140057"></script>
+<script src="emoji.js?v=20261216-151848"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261216-140057"></script>
+<script src="mobile.js?v=20261216-151848"></script>
 </body>
 </html>

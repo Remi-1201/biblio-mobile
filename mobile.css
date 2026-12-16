@@ -245,4 +245,12 @@ html body .edbar .st { overflow: hidden; text-overflow: ellipsis; }
 html body .edbar .vn { max-width: none; }
 html body.edm .toasts { bottom: calc(126px + env(safe-area-inset-bottom)) !important; }
 html.kbon body.edm .toasts { bottom: calc(var(--kb, 0px) + 68px) !important; }
+/* 🖼️ 絵を選んでいる間（ボタンが多い）は 2 段に */
+@media (max-width: 700px) {
+  html body .edbar:has(#pkW) { flex-wrap: wrap; justify-content: center; width: calc(100vw - 16px); padding: 8px !important; row-gap: 6px !important; }
+  html body .edbar:has(#pkW) button { flex: 1 1 auto; background: rgba(255,255,255,.1); padding: 8px 10px !important; }
+  html body .edbar:has(#pkW) button.main { background: var(--accent); }
+  html body .edbar:has(#pkW) .st { flex: 0 0 auto; padding: 0 6px; }
+  html body.edm:has(.edbar #pkW) .toasts { bottom: calc(180px + env(safe-area-inset-bottom)) !important; }
+}
 @media (max-width: 420px) { html body .edbar { font-size: 13px; } html body .edbar .vn { font-size: 11.5px; } }

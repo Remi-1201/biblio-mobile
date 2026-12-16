@@ -5,7 +5,7 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261216-140057';
+const VER = 'biblio-m2-20261216-151848';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
 const SHELL = ['index.html', 'reader.html', 'shared.js', 'epub_edit.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'emoji.js', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png',
@@ -85,7 +85,10 @@ async function rdRead(id, inner, type, media) {
   const zip = await getZip(id);
   if (!zip) return { err: 404, msg: '本が見つかりません' };
   const ent = zip.entries.get(inner);
-  if (!ent) return { err: 404, msg: 'not in book' };
+  if (!ent) {   // 🖼️ iPhone で足したばかりの絵（backend.js の edpic）→ まだ EPUB に入っていない
+    const m = /(?:^|\/)bb-pics\/(p[0-9a-f]{10})\.\w+$/.exec(inner), f = m && (await MDB.get('kv', 'edpic:' + m[1]));
+    return f ? { b: new Blob([f.buf], { type }) } : { err: 404, msg: 'not in book' };
+  }
   if (/html/.test(type)) {   // ✏️ iPhone で直した章（backend.js の edov）→ EPUB より先
     const ov = await MDB.get('kv', 'edov:' + id);
     if (ov && ov[inner]) return { b: new Blob([ov[inner]], { type }) };

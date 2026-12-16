@@ -1,6 +1,6 @@
 /* ✏️ 文を直す — launcher/epub_edit.py の前半（章の XHTML を「直した段落の中だけ」書き換える）を JavaScript に移したもの。
    ⚠️ 段落の番号 e・直す画面の文字（text）は PC と まったく同じでなければならない（同期で PC が この 2 つで同じ段落を探す）。
-      epub_edit.py の scan / units / to_text / apply_text を直したら ここも合わせる。テスト: 同じ段落を両方に通して比べる。 */
+      epub_edit.py の scan / units / to_text / apply_text・絵（pics / place / pic_style など）を直したら ここも合わせる。テスト: 同じ段落を両方に通して比べる。 */
 (function (g) {
   'use strict';
   const set = (s) => new Set(s.split(' '));
@@ -254,5 +254,104 @@
     if (!Number.isInteger(e) || e < 0 || e >= its.length || !its[e].leaf) throw err('ここは 直せません');
     return its[e];
   }
-  g.EpubEdit = { scan, at, plain, squash, toText, applyText, checkXml, forPage, err };
+  /* ---------- 🖼️ 絵（epub_edit.py の「絵」の所と同じ。数え方・入れる所・style の形を そろえる） ---------- */
+  const ATTR = () => /\s+([^\s=/>"']+)\s*=\s*("[^"]*"|'[^']*')/g;
+  const PIC_CSS = /^\s*(?:(?:min-|max-)?(?:width|height)|display|margin-left|margin-right|margin-inline\S*)\s*:/i;
+  const PIC_BOX = set('body div section article main aside blockquote header footer nav center');
+  const PIC_EXT = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
+  const CHANGED = '本文が変わっています。章を開き直してください';
+  const attrs = (t) => { const o = {}; for (const m of t.matchAll(ATTR())) o[m[1].split(':').pop().toLowerCase()] = unesc(m[2].slice(1, -1)); return o; };
+  function walk(src, fn) { TOK.lastIndex = 0; try { for (let m; (m = TOK.exec(src));) { const k = tag(m[0]); if (k && fn(k[0], k[1], m[0], m.index, m.index + m[0].length) === false) break; } } finally { TOK.lastIndex = 0; } }
+  function pics(src, body = true) {   // [{s, e（style を書くタグの範囲）, src, j}]
+    const out = [], cnt = new Map(); let svg = null, depth = 0, on = !body;
+    const add = (s, e, x) => { const j = cnt.has(x) ? cnt.get(x) + 1 : 0; cnt.set(x, j); out.push({ s, e, src: x, j }); };
+    walk(src, (name, kind, t, s, e) => {
+      if (!on) { on = name === 'body'; return; }
+      if (name === 'svg') { if (kind === 'o') { if (++depth === 1) svg = [s, e]; } else if (kind === 'c') depth--; }
+      else if (depth > 0) { if (name === 'image' && svg && kind !== 'c') { const x = attrs(t).href; if (x) { add(svg[0], svg[1], x); svg = null; } } }
+      else if (name === 'img' && kind !== 'c') { const x = attrs(t).src; if (x) add(s, e, x); }
+    });
+    return out;
+  }
+  const findPic = (src, name, j, body) => pics(src, body).find((p) => p.src === name && p.j === j) || null;
+  const styAt = (t) => [...t.matchAll(ATTR())].find((m) => m[1].toLowerCase() === 'style');
+  const getStyle = (t) => { const m = styAt(t); return m ? unesc(m[2].slice(1, -1)) : null; };
+  function setStyle(t, style) {
+    const m = styAt(t), nw = style == null ? '' : ' style="' + esc(style).replace(/"/g, '&quot;') + '"';
+    if (m) return t.slice(0, m.index) + nw + t.slice(m.index + m[0].length);
+    const k = /^<[^\s/>]+/.exec(t)[0].length; return t.slice(0, k) + nw + t.slice(k);
+  }
+  function picState(st) {
+    const o = {}, num = (k, lo, hi) => (typeof (st || {})[k] === 'number' && st[k] === st[k] ? Math.round(Math.min(hi, Math.max(lo, st[k])) * 100) / 100 : null);
+    const w = num('w', 1, 1000), px = num('px', 8, 4000), m = num('m', -500, 0);
+    if (w != null) { o.w = w; if (w > 100 && m) o.m = m; } else if (px != null) o.px = px;
+    if (st && st.hide) o.hide = true;
+    return o;
+  }
+  function picStyle(old, st) {
+    if (!st || !Object.keys(st).length) return old == null ? null : old;
+    const keep = (old || '').split(';').map((x) => x.trim()).filter((x) => x && !PIC_CSS.test(x)), f = (x) => String(+x.toPrecision(6));
+    if ('w' in st || 'px' in st) {
+      keep.push('width:' + ('w' in st ? f(st.w) + '%' : f(st.px) + 'px') + ' !important', 'height:auto !important', 'max-height:none !important', 'max-width:' + ((st.w || 0) > 100 ? 'none' : '100%') + ' !important');
+      if (st.m) keep.push('margin-left:' + f(st.m) + '% !important');
+    }
+    if (st.hide) keep.push('display:none !important');
+    return keep.join(';');
+  }
+  function tree(src) {
+    const out = [], st = []; let on = false, n = 0;
+    walk(src, (name, kind, t, s, e) => {
+      if (!on && !(name === 'body' && kind === 'o')) return;
+      on = true;
+      if (kind === 'c') {
+        if (!st.length || out[st[st.length - 1]].name !== name) throw err('この章は 形がこわれているので 直せません');
+        out[st.pop()].e = e; return st.length > 0;
+      }
+      const it = { name, cls: (attrs(t).class || '').split(/\s+/), s, e, up: st.length ? st[st.length - 1] : -1, n: null, leaf: false };
+      if (EDITS.has(name)) { it.n = n++; it.leaf = true; for (const k of st) out[k].leaf = false; }
+      out.push(it); if (kind === 'o') st.push(out.length - 1);
+    });
+    return out;
+  }
+  function place(src, at) {   // 絵を足す所 → 文字の位置
+    const tr = tree(src); let k = -1;
+    if (Number.isInteger(at.e)) k = tr.findIndex((x) => x.n === at.e);
+    else if (at.src) { const p = findPic(src, at.src, at.j || 0); if (p) k = tr.findIndex((x) => x.s === p.s); }
+    if (k <= 0) throw err(CHANGED);
+    let to = k;
+    for (let u = tr[k].up; u >= 0; u = tr[u].up) if (!PIC_BOX.has(tr[u].name) || tr[u].leaf || tr[u].cls.includes('pair') || tr[u].cls.includes('trio')) to = u;
+    if (tr[to].name === 'body') throw err('ここには 絵を入れられません');
+    return at.after ? tr[to].e : tr[to].s;
+  }
+  const picHtml = (rid, href, w, h, style) => `<figure data-bb="${rid}" style="display:block;margin:1em 0;padding:0;text-align:center;text-indent:0">`
+    + `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" style="${esc(style || '')}">`
+    + `<image width="${w}" height="${h}" xlink:href="${esc(href).replace(/"/g, '&quot;')}"/></svg></figure>`;
+  function picKind(u) {
+    const s = String.fromCharCode(...u.slice(0, 12));
+    if (s.startsWith('\xff\xd8\xff')) return 'jpg';
+    if (s.startsWith('\x89PNG\r\n\x1a\n')) return 'png';
+    if (/^GIF8[79]a/.test(s)) return 'gif';
+    if (s.startsWith('RIFF') && s.slice(8) === 'WEBP') return 'webp';
+    throw err('この形式の絵は 入れられません（JPEG・PNG・GIF・WebP だけ）');
+  }
+  const cut80 = (t) => [...squash(t)].slice(0, 80).join('');   // Python の [:80] = 文字の数
+  function near(src, pos) {   // 絵の前後の文（作り直された本で 同じ所を探す目印）
+    const lv = []; scan(src).forEach((x, k) => { if (x.leaf) { const t = cut80(plain(src.slice(x.s, x.e))); if (t) lv.push([k, t, x.s]); } });
+    const a = lv.filter((x) => x[2] <= pos).pop(), b = lv.find((x) => x[2] > pos);
+    return { e: a ? a[0] : b ? b[0] : 0, prev: a ? a[1] : '', next: b ? b[1] : '' };
+  }
+  const subStyle = (t, p, style) => t.slice(0, p.s) + setStyle(t.slice(p.s, p.e), style) + t.slice(p.e);
+  /* 章の中の その絵の style を替える。recs（直した文の記録）の中の同じ絵も（「元の文に戻す」で 古い大きさに戻らないように） */
+  function restyle(src, name, j, style, recs) {
+    const p = findPic(src, name, j); if (!p) throw err(CHANGED);
+    let its = []; if (recs && recs.length) try { its = scan(src); } catch { its = []; }
+    for (const r of recs || []) {
+      const it = its[r.e]; if (!it || it.s > p.s || p.s >= it.e) continue;
+      const k = pics(src).filter((q) => q.src === name && it.s <= q.s && q.s < p.s).length;
+      for (const key of ['old_html', 'undo_html']) { const q = r[key] != null && findPic(r[key], name, k, false); if (q) r[key] = subStyle(r[key], q, style); }
+    }
+    return subStyle(src, p, style);
+  }
+  const picGone = (src, rid) => src.replace(new RegExp('<figure data-bb="' + rid + '"[\\s\\S]*?</figure>'), '');
+  g.EpubEdit = { scan, at, plain, squash, toText, applyText, checkXml, forPage, err, pics, findPic, getStyle, setStyle, picState, picStyle, tree, place, picHtml, picKind, near, restyle, picGone, PIC_EXT };
 })(self);

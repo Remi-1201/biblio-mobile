@@ -184,6 +184,11 @@
     const url = id ? `https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=multipart&fields=id` : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
     return (await gapi(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body, keepalive: !!keep && body.length < 60000 })).id;
   }
+  async function dPut(name, parent, type, buf) {   // 絵などのファイルを置く（同じ名前が もうあれば 置き直さない）
+    const old = await dFind(name, parent); if (old) return old.id;
+    const b = 'bibliob' + MB.hex(8), body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: type })}\r\n--${b}\r\nContent-Type: ${type}\r\n\r\n`, buf, `\r\n--${b}--`]);
+    return (await gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).id;
+  }
   const dRead = (id) => gapi(`${DRV}/${id}?alt=media`);
 
   /* ---------- 📚 Google ドライブの本（PC の本棚と同じ一覧を出す。中身は開くときに取ってくる） ---------- */
@@ -589,6 +594,7 @@
     const styles = (await MB.kvGet(await MB.uk('styles'))) || {};   // 🎨 本ごとの見た目（同じく PC が新しい方を残す）
     const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes, styles };
     const edits = await MB.edPayload(); if (edits.length) out.edits = edits;   // ✏️ 直した文（PC が本に入れたら pc.json の ed_done で消える）
+    const pics = await MB.picPayload(); if (pics.length) out.pics = pics;       // 🖼️ 直した絵（同じく）
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
     const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];
@@ -617,6 +623,8 @@
       let changed = await mergePc(P);
       try { if (await shareSync(D, P, manual)) changed = true; }   // 📤📥 Gmail の相手としおりを送り合う
       catch (e) { if (e.message === '401') throw e; if (manual) toast('📤 ' + e.message, true); }
+      const pf = await MB.picFiles();   // 🖼️ iPhone で足した絵 → 先に ファイルを置く（PC が 本に入れたら消す）
+      if (pf.length) { const dir = await dFolder('pics', D.dir); for (const f of pf) { await dPut(f.name, dir, f.type, f.buf); await MB.picUp(f.pid); } }
       G.chg = false;
       try { await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob); } catch (e) { G.chg = true; throw e; }
       await MB.lock(async () => { const s = await stLoad(); s.lastSync = Date.now(); s.pcAt = (P && P.at) || s.pcAt || 0; await stSave(s); });
@@ -953,10 +961,10 @@
       const out = [];
       for (const s of (base + p).split('/')) { if (!s || s === '.') continue; if (s === '..') out.pop(); else out.push(s); }
       const n = out.join('/');
-      return zip.entries.has(n) ? n : null;
+      return zip.entries.has(n) || MB.PIC_NAME.test(n) ? n : null;   // bb-pics = iPhone で足したばかりの絵
     };
     const toUrl = async (name) => {
-      if (!made.has(name)) { const u = URL.createObjectURL(await ZipRead.blob(zip, name, ZipRead.mimeOf(name))); urls.push(u); made.set(name, u); }
+      if (!made.has(name)) { const bl = (await ZipRead.blob(zip, name, ZipRead.mimeOf(name))) || (await MB.edPic(name)) || new Blob([]), u = URL.createObjectURL(bl); urls.push(u); made.set(name, u); }
       return made.get(name);
     };
     const cssFix = async (css, base) => {                                         // CSS の中の url(…)（字体・背景の絵）
@@ -976,7 +984,7 @@
     for (const [sel, at] of [['img[src]', 'src'], ['source[src]', 'src'], ['audio[src]', 'src'], ['video[src]', 'src'], ['video[poster]', 'poster'], ['image', 'href'], ['image', 'xlink:href']]) {
       for (const el of [...doc.querySelectorAll(sel)]) {
         const v = el.getAttribute(at), n = v && find(dirOf(path), v);
-        if (n) el.setAttribute(at, await toUrl(n));
+        if (n) { if (/^(img|image)$/i.test(el.localName)) el.setAttribute('data-src0', v); el.setAttribute(at, await toUrl(n)); }   // data-src0 = もとの名前（絵を直すとき どの絵か わかるように）
       }
     }
     const out = xml ? new XMLSerializer().serializeToString(doc) : '<!doctype html>' + doc.documentElement.outerHTML;

@@ -187,7 +187,7 @@
     if (!b.sizes && b.spine && b.spine.length) {   // 前に入れた本 → 1 回だけ測って覚える
       try { const f = await MDB.get('files', id); if (f) { b.sizes = spineSizes(await ZipRead.open(f), b.spine); await MDB.put('books', b); } } catch { /* 測れなくても読める */ }
     }
-    const eds = await edAll(), ed = edItems(eds[id]);
+    const eds = await edAll(), ed = edItems(eds[id]).concat(pkItems(eds[id]));
     return { can_edit: await edCan(b), edits: ed.length, edits_lost: ed.filter((x) => x.lost).length, id, kind: 'epub', path: b.path, title: b.title || b.name, authors: b.authors || [], spine: b.spine, toc: b.toc, cover: b.coverPath || null, sizes: b.sizes || null };
   }
   /* EPUB を iPhone の中に入れる（file = File / Blob、fn = ファイル名、label = 本棚のフォルダ表示） */
@@ -205,7 +205,7 @@
     await MDB.put('files', file, id);
     await MDB.put('books', rec);
     swDrop(id);
-    await lock(async () => edRebuild(id, (await edAll())[id])).catch(() => {});   // ✏️ 直した所を 新しい EPUB の上に 置き直す
+    await lock(async () => { const all = await edAll(); if (!all[id]) return edRebuild(id, null); await edRebuild(id, edOf(all, id)); await kvPut('eds', all); }).catch(() => {});   // ✏️ 直した所を 新しい EPUB の上に 置き直す
     await lock(async () => { const m = (await kvGet('fnof')) || {}; if (m[id] !== fn) { m[id] = fn; await kvPut('fnof', m); } });
     return id;
   }
@@ -287,7 +287,7 @@
      同じ所を PC でも直していたら 後から直した方（PC が決める）。EPUB が新しくなったら edRebuild で 上書きを作り直す。 */
   const X = () => self.EpubEdit;
   const edAll = async () => (await kvGet('eds')) || {};
-  const edOf = (all, id, fn) => (all[id] = Object.assign({ fn, pc: [], q: [] }, all[id], fn ? { fn } : {}));
+  const edOf = (all, id, fn) => (all[id] = Object.assign({ fn, pc: [], q: [], pp: [], pq: [], pf: [] }, all[id], fn ? { fn } : {}));
   const edKeyOf = (x) => x.href + '|' + x.e;
   const edFile = async (id) => { const f = await MDB.get('files', id); if (!f) throw new Error('本が見つかりません（移動・削除された可能性があります）'); return ZipRead.open(f); };
   async function edOver(id, href) { const o = await kvGet('edov:' + id); return (o && o[href]) || null; }
@@ -344,7 +344,7 @@
       await kvPut('eds', all);
       changed('edit');
     }
-    return { href, e, text, html: X().forPage(nw), changed: nw !== inner, count: edItems(r).length };
+    return { href, e, text, html: X().forPage(nw), changed: nw !== inner, count: edCount(r) };
   }
   async function edSave(b) {
     const bk = await edBook(b), text = String(b.text == null ? '' : b.text);
@@ -356,11 +356,11 @@
     if (eid.startsWith('lost|')) {   // もう本にない文（PC の記録）→ PC に 消してもらう
       r.q.push({ id: 'ed' + hex(12), u: await user(), drop: eid.slice(5), href: '', e: -1, t: Date.now() });
       await kvPut('eds', all); changed('edit');
-      return { count: edItems(r).length };
+      return { count: edCount(r) };
     }
     const q = r.q.find((x) => !x.drop && (b.sid ? x.sid === b.sid : edKeyOf(x) === eid)), p = !b.sid && r.pc.find((x) => !x.lost && edKeyOf(x) === eid);
-    if (!q && !p) throw new Error('直した所が見つかりません');
-    if (q && q.err) { r.q = r.q.filter((x) => x !== q); await kvPut('eds', all); return { count: edItems(r).length }; }
+    if (!q && !p) { const x = await pkUndo1(bk, b, all, r); if (x) return x; throw new Error('直した所が見つかりません'); }
+    if (q && q.err) { r.q = r.q.filter((x) => x !== q); await kvPut('eds', all); return { count: edCount(r) }; }
     const html = b.sid ? q.undo_html : q && q.old_html, old = (q || p).old;
     return edSet(bk, (q || p).href, (q || p).e, null, '', (h, pre) => (html != null ? html : X().applyText(h, old, pre)));
   }
@@ -368,24 +368,24 @@
   async function edUndoAll(b) {
     const bk = await edBook(b);
     return lock(async () => {
-      const l = edItems((await edAll())[bk.id]); let n = 0;
+      const r0 = (await edAll())[bk.id], l = edItems(r0).concat(pkItems(r0)); let n = 0;
       for (const x of l) { await edUndo1(bk, { eid: x.id }); n++; }
-      return { n, count: edItems((await edAll())[bk.id]).length };
+      return { n, count: edCount((await edAll())[bk.id]) };
     });
   }
   async function edList(b) {
     const bk = await edBook(b), sp = bk.spine || [];
-    const items = edItems((await edAll())[bk.id]).map((x) => Object.assign(x, { i: sp.indexOf(x.href) }));
+    const r = (await edAll())[bk.id], items = edItems(r).concat(pkItems(r)).map((x) => Object.assign(x, { i: sp.indexOf(x.href) }));
     return { items: items.sort((x, y) => (y.lost - x.lost) || x.i - y.i || x.e - y.e) };
   }
   /* 上書きを EPUB から作り直す（EPUB が新しくなった・PC の直しが届いた）。lock の中で呼ぶ */
   async function edRebuild(id, r) {
     const list = r ? r.pc.filter((p) => !p.lost).map((p) => ({ href: p.href, e: p.e, was: [p.old], to: p.new }))
       .concat(r.q.filter((q) => !q.drop && !q.err).map((q) => ({ href: q.href, e: q.e, was: q.was.concat(q.old), to: q.text, q: true }))) : [];
-    const over = {};
-    if (list.length) {
+    const over = {}, pl = r ? r.pp.concat(r.pq).filter((x) => x.href && !x.lost && !x.err) : [];
+    if (list.length || pl.length || (r && r.pf.length)) {
       let zip; try { zip = await edFile(id); } catch { return; }   // まだ iPhone に入っていない本 → 入れたとき importEpub から
-      for (const href of new Set(list.map((x) => x.href))) {
+      for (const href of new Set(list.concat(pl).map((x) => x.href))) {
         const base = await ZipRead.text(zip, href).catch(() => null); if (base == null) continue;
         let src = base;
         for (const x of list) {
@@ -404,8 +404,10 @@
             X().checkXml(out, src); src = out;
           } catch { /* この 1 か所は PC に まかせる */ }
         }
+        if (pl.length) src = await pkApply(src, href, r, zip);
         if (src !== base) over[href] = src;
       }
+      if (r.pf.length) await pkTidy(r, zip);
     }
     if (Object.keys(over).length) await kvPut('edov:' + id, over); else await MDB.del('kv', 'edov:' + id);
   }
@@ -418,21 +420,28 @@
       if (JSON.stringify((await kvGet(okKey)) || []) !== JSON.stringify(fns)) { await kvPut(okKey, fns); ch = true; }
       if (!P.can_edit) return { ch, msgs };
       const all = await edAll(), done = new Map((P.ed_done || []).map((x) => [x.id, x])), inc = {};
-      for (const [fn, l] of Object.entries(P.edits || {})) inc[await idOfFn(fn)] = [fn, l];
+      for (const [fn, l] of Object.entries(P.edits || {})) inc[await idOfFn(fn)] = [fn, l, []];
+      for (const [fn, l] of Object.entries(P.pics || {})) { const i = await idOfFn(fn); inc[i] = [fn, (inc[i] || [])[1] || [], l]; }
       let save = false;
       for (const id of new Set([...Object.keys(all), ...Object.keys(inc)])) {
-        const r = edOf(all, id, inc[id] && inc[id][0]), before = JSON.stringify([r.pc, r.q]);
-        r.pc = (inc[id] && inc[id][1]) || [];
+        const r = edOf(all, id, inc[id] && inc[id][0]), before = JSON.stringify([r.pc, r.q, r.pp, r.pq]);
+        r.pc = (inc[id] && inc[id][1]) || []; r.pp = (inc[id] && inc[id][2]) || [];
         r.q = r.q.filter((q) => {
           const d = done.get(q.id); if (!d || q.err) return true;
           if (d.err) { q.err = String(d.err); msgs.push(['✏️ ⚠️ 「' + q.text.slice(0, 20) + '…」 ' + (self.TB_I18N ? TB_I18N.t(q.err) : q.err), true]); return true; }
           if (d.newer) msgs.push([L('✏️ PC で 後から直した文を 残しました', '✏️ Kept the newer edit made on the PC'), false]);
           return false;
         });
-        if (JSON.stringify([r.pc, r.q]) === before) continue;
+        r.pq = r.pq.filter((q) => {
+          const d = done.get(q.id); if (!d || q.err) return true;
+          if (d.err && !q.drop) { q.err = String(d.err); msgs.push(['🖼️ ⚠️ ' + (self.TB_I18N ? TB_I18N.t(q.err) : q.err), true]); return true; }
+          if (d.newer) msgs.push([L('🖼️ PC で 後から直した絵を 残しました', '🖼️ Kept the newer picture change made on the PC'), false]);
+          return false;
+        });
+        if (JSON.stringify([r.pc, r.q, r.pp, r.pq]) === before) continue;
         save = ch = true;
         await edRebuild(id, r);
-        if (!r.pc.length && !r.q.length) delete all[id];
+        if (![r.pc, r.q, r.pp, r.pq, r.pf].some((l) => l.length)) delete all[id];
       }
       if (save) await kvPut('eds', all);
       return { ch, msgs };
@@ -446,6 +455,157 @@
         if (q.u !== u || q.err) continue;
         q.sent = true;
         out.push(q.drop ? { id: q.id, fn: r.fn, drop: q.drop, t: q.t } : { id: q.id, fn: r.fn, href: q.href, e: q.e, old: q.old, was: q.was, text: q.text, t: q.t });
+      }
+      if (out.length) await kvPut('eds', all);
+      return out;
+    });
+  }
+  /* ---------- 🖼️ 絵を直す（大きさ・消す・足す） ----------
+     文と同じ考え方: 章の本文（edov）に入れて見せる + 送る分を覚える。1 枚 = 今の状態だけ（st）を送る。
+     eds[本] の pp = PC にある絵の直し（pc.json の pics）、pq = まだ PC に入っていない分、pf = iPhone にしまってある 足した絵の id
+       pq の 1 件 = {id, u, href, src, j, name, crc, old: もとの style, st: 今の大きさ, e, t, sid, undo, sent, ever, err} + 足した絵は {add, pid, ext, at, size, near, len, up: Drive に置いた}
+                    / {id, u, drop: 消す記録, pid, ext, t}
+     足した絵の中身 = kv edpic:<pid>（sw.js が 本の中のファイルとして返す）→ 同期で Drive の Biblio-sync/<名前>/pics/ → PC が 本に入れる → 新しい EPUB に入ったら消す。 */
+  const PIC_NAME = /(?:^|\/)bb-pics\/(p[0-9a-f]{10})\.\w+$/;
+  const pkKey = (x) => 'pic|' + x.href + '|' + x.src + '|' + x.j, pkAt = (a, b) => a.href === b.href && a.src === b.src && a.j === b.j;
+  const pkId = (x) => x.pid || (x.add ? x.id : '');            // 足した絵の id（PC の記録は id が そのまま）
+  const pkNow = (r, x) => [r.pq.find((q) => !q.drop && !q.err && pkAt(q, x)), r.pp.find((p) => !p.lost && pkAt(p, x))];
+  const qu = (s) => s.split('/').map((x) => encodeURIComponent(x).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())).join('/');
+  function relTo(dir, path) { const a = dir ? dir.split('/') : [], b = path.split('/'); let n = 0; while (n < a.length && n < b.length - 1 && a[n] === b[n]) n++; return '../'.repeat(a.length - n) + b.slice(n).join('/'); }
+  async function edPic(name) {   // 足した絵（まだ EPUB に入っていないもの）→ Blob / null
+    const m = PIC_NAME.exec(name), f = m && (await MDB.get('kv', 'edpic:' + m[1]));
+    return f ? new Blob([f.buf], { type: f.type }) : null;
+  }
+  function pkItems(r) {   // 一覧に出す 絵の直し（文の edItems と同じ役目）
+    const m = new Map(), row = (x, id) => ({ id, href: x.href, e: x.e || 0, src: x.src, j: x.j, name: x.name, w: (x.st || {}).w, pic: x.add || x.pid ? 'add' : (x.st || {}).hide ? 'hide' : 'size', lost: !!(x.lost || x.err), st: x.st || {} });
+    for (const p of (r && r.pp) || []) { const id = p.lost ? 'plost|' + p.id : p.add ? p.id : pkKey(p); m.set(id, row(p, id)); }
+    for (const q of (r && r.pq) || []) { if (q.drop) { m.delete('plost|' + q.drop); m.delete(q.drop); } else { const id = q.pid || pkKey(q); m.set(id, row(q, id)); } }
+    return [...m.values()].filter((x) => x.lost || (x.pic === 'add' ? !x.st.hide : Object.keys(x.st).length));
+  }
+  const edCount = (r) => edItems(r).length + pkItems(r).length;
+  const pkRes = (r, x, style) => ({ href: x.href, pic: { src: x.src, j: x.j, style, hide: !!x.st.hide }, count: edCount(r) });
+  const sameSt = (a, b) => ['w', 'm', 'px', 'hide'].every((k) => (a || {})[k] === (b || {})[k]);
+  /* 1 枚の絵の状態を変える。make(今の st, 記録) → 新しい st。lock の中で */
+  async function pkSet(bk, at, sid, make) {
+    const all = await edAll(), r = edOf(all, bk.id, bk.fn), src = await edChapter(bk.id, at.href), p = X().findPic(src, at.src, at.j);
+    if (!p) throw new Error('本文が変わっています。章を開き直してください');
+    let [q, pc] = pkNow(r, at);
+    r.pq = r.pq.filter((x) => !(x.err && !x.add && !x.drop && pkAt(x, at)));
+    if (!q) {
+      const full = pjoin(dirname(at.href), decodeU(at.src.split('#')[0]));
+      q = { u: await user(), href: at.href, src: at.src, j: at.j, name: full, old: pc ? (pc.old == null ? null : pc.old) : X().getStyle(src.slice(p.s, p.e)), st: pc ? pc.st || {} : {}, e: pc ? pc.e : X().near(src, p.s).e, sent: false };
+      if (pc && pc.add) q.pid = pc.id;
+      else { const z = (await edFile(bk.id)).entries.get(full); q.crc = pc && pc.crc != null ? pc.crc : z ? z.crc : null; }
+      r.pq.push(q);
+    }
+    const st = make(q.st, q);
+    if (!sid || q.sid !== sid) { q.sid = sid || ''; q.undo = q.st; }
+    Object.assign(q, { id: 'ed' + hex(12), st, t: Date.now(), ever: q.ever || q.sent, sent: false });
+    if (!q.ever && !q.add && sameSt(st, pc && pc.st)) r.pq = r.pq.filter((x) => x !== q);   // 送る前に 元に戻した → なかったことに
+    const style = X().picStyle(q.old, st), out = X().restyle(src, at.src, at.j, style, r.q.filter((x) => x.href === at.href && !x.drop && !x.err));
+    X().checkXml(out, src);
+    await edPutOver(bk.id, at.href, out); await kvPut('eds', all); changed('edit');
+    return pkRes(r, q, style);
+  }
+  async function pkSave(b) {
+    const bk = await edBook(b), at = { href: String(b.href), src: String(b.src), j: +b.j || 0 }, st = X().picState(b.st || {});
+    return lock(() => pkSet(bk, at, String(b.sid || '').slice(0, 40), (now) => (st.hide && Object.keys(st).length === 1 ? Object.assign({}, now, st) : st)));   // 消す → 大きさは覚えておく
+  }
+  async function pkAdd(b) {
+    const bk = await edBook(b), bin = atob(String(b.data || '')), buf = new Uint8Array(bin.length), href = String(b.href), w = Math.round(+b.w), h = Math.round(+b.h);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    if (buf.length > 20 * 1048576) throw new Error('絵が大きすぎます（20 MB まで）');
+    const ext = X().picKind(buf);
+    if (!(w > 0 && h > 0 && w < 30000 && h < 30000)) throw new Error('この絵は 読めませんでした');
+    return lock(async () => {
+      const all = await edAll(), r = edOf(all, bk.id, bk.fn), src = await edChapter(bk.id, href), at = {};
+      for (const k of ['e', 'src', 'j', 'after']) if (k in (b.at || {})) at[k] = b.at[k];
+      const pos = X().place(src, at), near = X().near(src, pos), pid = 'p' + hex(10), zip = await edFile(bk.id);
+      const opf = dirname(byTag(parseXml(await ZipRead.text(zip, 'META-INF/container.xml')), 'rootfile')[0].getAttribute('full-path'));
+      const name = (opf ? opf + '/' : '') + 'bb-pics/' + pid + '.' + ext, st = X().picState(b.st || {});
+      const q = { id: 'ed' + hex(12), u: await user(), add: true, pid, ext, href, src: qu(relTo(dirname(href), name)), j: 0, name, old: 'width:100%;height:auto', st, at, near, e: near.e, size: [w, h], len: buf.length, t: Date.now(), sid: String(b.sid || '').slice(0, 40), undo: null, sent: false };
+      const fig = X().picHtml(pid, q.src, w, h, X().picStyle(q.old, st)), out = src.slice(0, pos) + fig + src.slice(pos);
+      X().checkXml(out, src);
+      await kvPut('edpic:' + pid, { id: bk.id, type: X().PIC_EXT[ext], buf: buf.buffer });
+      r.pq.push(q); r.pf = r.pf.concat(pid);
+      await edPutOver(bk.id, href, out); await kvPut('eds', all); changed('edit');
+      return { href, html: fig, id: pid, src: q.src, count: edCount(r) };
+    });
+  }
+  async function pkRemove(bk, all, r, pid) {   // 足した絵を なかったことに。lock の中で
+    const q = r.pq.find((x) => !x.drop && x.pid === pid), x = q || r.pp.find((p) => p.id === pid), src = await edChapter(bk.id, x.href), out = X().picGone(src, pid);
+    r.pq = r.pq.filter((y) => y !== q);
+    if (!q || !q.add || q.ever || q.sent || q.up) r.pq.push({ id: 'ed' + hex(12), u: await user(), drop: pid, pid, ext: x.name.split('.').pop(), href: x.href, t: Date.now() });
+    else { r.pf = r.pf.filter((y) => y !== pid); await MDB.del('kv', 'edpic:' + pid); }
+    await edPutOver(bk.id, x.href, out); await kvPut('eds', all); changed('edit');
+    return { href: x.href, pic: { id: pid, src: x.src, j: 0, gone: true }, count: edCount(r) };
+  }
+  async function pkUndo1(bk, b, all, r) {   // → 答え / null（絵の直しではない）
+    const eid = String(b.eid || '');
+    if (eid.startsWith('plost|')) {
+      r.pq.push({ id: 'ed' + hex(12), u: await user(), drop: eid.slice(6), href: '', t: Date.now() });
+      await kvPut('eds', all); changed('edit'); return { count: edCount(r) };
+    }
+    const hit = (x) => !x.drop && (b.sid ? x.sid === b.sid : (pkId(x) || pkKey(x)) === eid), q = r.pq.find(hit), p = !b.sid && r.pp.find((x) => !x.lost && hit(x)), x = q || p;
+    if (!x) return null;
+    if (q && q.err) { r.pq = r.pq.filter((y) => y !== q); await kvPut('eds', all); return { count: edCount(r) }; }
+    if (pkId(x) && (b.sid ? x.add && x.undo == null : true)) return pkRemove(bk, all, r, pkId(x));
+    return pkSet(bk, x, '', () => (b.sid ? q.undo || {} : {}));
+  }
+  /* 章の本文に 絵の直しを入れる（何度やっても同じ結果）。zip = iPhone にある EPUB */
+  async function pkApply(src, href, r, zip) {
+    const gone = new Set(r.pq.filter((q) => q.drop).map((q) => q.drop)), live = r.pq.filter((q) => !q.drop && !q.err);
+    const list = r.pp.filter((p) => !p.lost && !gone.has(p.id) && !live.some((q) => (pkId(q) ? pkId(q) === p.id : pkAt(q, p)))).map((p) => p)
+      .concat(live.map((q) => { const p = pkId(q) && r.pp.find((y) => y.id === pkId(q)); return p ? Object.assign({}, p, { st: q.st }) : q; }));
+    for (const id of gone) if (/^p[0-9a-f]{10}$/.test(id)) src = X().picGone(src, id);
+    for (const x of list) {
+      if (x.href !== href) continue;
+      try {
+        const id = x.add ? pkId(x) : '', style = X().picStyle(x.old, x.st);
+        if (id && !src.includes(`data-bb="${id}"`)) {
+          if (!zip.entries.has(x.name) && !(await MDB.get('kv', 'edpic:' + id))) continue;   // 絵が まだない（PC で足した分）→ 新しい EPUB で
+          const pos = X().place(src, x.at || {}), n = X().near(src, pos), w = x.near || x;
+          if ((w.prev || w.next) && !(w.prev && w.prev === n.prev) && !(w.next && w.next === n.next)) continue;   // 作り直された本 → PC にまかせる
+          src = src.slice(0, pos) + X().picHtml(id, x.src, x.size[0], x.size[1], style) + src.slice(pos);
+        } else {
+          const z = zip.entries.get(x.name);
+          if (!id && x.crc != null && z && z.crc !== x.crc) continue;
+          src = X().restyle(src, x.src, x.j, style, r.q.filter((y) => y.href === href && !y.drop && !y.err));
+        }
+      } catch { /* この 1 枚は PC に まかせる */ }
+    }
+    return src;
+  }
+  async function pkTidy(r, zip) {   // 新しい EPUB に入った・なくなった 足した絵 → しまってあった中身を消す
+    const keep = [];
+    for (const pid of r.pf) {
+      if (r.pq.some((q) => !q.drop && q.pid === pid && q.add) || (r.pp.some((p) => p.id === pid) && !zip.entries.has((r.pp.find((p) => p.id === pid)).name))) keep.push(pid);
+      else await MDB.del('kv', 'edpic:' + pid);
+    }
+    r.pf = keep;
+  }
+  async function picFiles() {   // Drive に置く 足した絵 [{pid, name, type, buf}]
+    const u = await user(), out = [];
+    for (const r of Object.values(await edAll())) for (const q of r.pq || []) {
+      if (!q.add || q.up || q.err || q.u !== u) continue;
+      const f = await MDB.get('kv', 'edpic:' + q.pid); if (f) out.push({ pid: q.pid, name: q.pid + '.' + q.ext, type: f.type, buf: f.buf });
+    }
+    return out;
+  }
+  const picUp = (pid) => lock(async () => {   // Drive に置いた
+    const all = await edAll(); for (const r of Object.values(all)) for (const q of r.pq || []) if (q.add && q.pid === pid) q.up = true;
+    await kvPut('eds', all);
+  });
+  async function picPayload() {   // mobile.json の pics
+    const u = await user();
+    return lock(async () => {
+      const all = await edAll(), out = [];
+      for (const r of Object.values(all)) for (const q of r.pq || []) {
+        if (q.u !== u || q.err || (q.add && !q.up)) continue;
+        q.sent = true;
+        const o = { id: q.id, fn: r.fn, t: q.t };
+        for (const k of ['drop', 'pid', 'ext', 'add', 'href', 'src', 'j', 'crc', 'st', 'at', 'near', 'size', 'len']) if (q[k] != null) o[k] = q[k];
+        out.push(o);
       }
       if (out.length) await kvPut('eds', all);
       return out;
@@ -994,6 +1154,8 @@
       case '/api/rd/style': return post ? styleSave(b) : styleGet(q.get('k') || '');
       case '/api/rd/edit/open': return edOpen(b);
       case '/api/rd/edit/save': return edSave(b);
+      case '/api/rd/edit/pic': return pkSave(b);
+      case '/api/rd/edit/pic-add': return pkAdd(b);
       case '/api/rd/edit/undo': return edUndo(b);
       case '/api/rd/edit/undo-all': return edUndoAll(b);
       case '/api/rd/edit/list': return edList(b);
@@ -1042,5 +1204,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, library, changed, hex, epubInfo, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, library, changed, hex, epubInfo, swDrop, EMAIL });
 })();
