@@ -1,0 +1,81 @@
+/* Biblio: 手書き風の日本語フォント — Google Fonts (SIL OFL 1.1)。get_jp_fonts.py が作る。 */
+@font-face {
+  font-family: 'Klee One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-kleeone-400-4b26d3.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Klee One JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-kleeone-400-4b26d3.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Zen Kurenaido';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-zenkurenaido-400-728083.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Zen Kurenaido JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-zenkurenaido-400-728083.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Yomogi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yomogi-400-4af39b.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Yomogi JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yomogi-400-4af39b.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Kiwi Maru';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-kiwimaru-400-6713aa.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Kiwi Maru JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-kiwimaru-400-6713aa.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}
+@font-face {
+  font-family: 'Yuji Syuku';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yujisyuku-400-813fdd.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+@font-face {
+  font-family: 'Yuji Syuku JP';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(jp-yujisyuku-400-813fdd.woff2) format('woff2');
+  unicode-range: U+2460-24FF, U+25A0-25FF, U+2E80-2FDF, U+3000-30FF, U+3190-319F, U+31F0-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F, U+2010-2016, U+2018-2019, U+201C-201D, U+2025-2026, U+203B;
+}

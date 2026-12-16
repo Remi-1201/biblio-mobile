@@ -441,6 +441,7 @@
         if (ch) { await MB.kvPut(key, m); changed = true; }
       });
     }
+    if (P.styles && typeof P.styles === 'object' && await MB.styleMerge(P.styles)) changed = true;   // 🎨 本ごとの見た目
     await mergeShare(P);
     return changed;
   }
@@ -575,7 +576,8 @@
     }
     const outbox = (await MB.kvGet(await MB.uk('outbox'))) || [];
     const likes = (await MB.kvGet(await MB.uk('likes'))) || {};   // ♥ お気に入りの本（全部送る。PC が新しい方を残す）
-    const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes };
+    const styles = (await MB.kvGet(await MB.uk('styles'))) || {};   // 🎨 本ごとの見た目（同じく PC が新しい方を残す）
+    const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes, styles };
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
     const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];

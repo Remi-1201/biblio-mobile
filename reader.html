@@ -10,11 +10,11 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261215-155647';</script>
+<script>window.MB_VER = '20261216-122138';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261215-155647"></script>
-<script src="backend.js?v=20261215-155647"></script>
-<script src="i18n.js?v=20261215-155647"></script>
+<script src="shared.js?v=20261216-122138"></script>
+<script src="backend.js?v=20261216-122138"></script>
+<script src="i18n.js?v=20261216-122138"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -646,7 +646,8 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .fontpop .ft b { font-size: 14px; } .fontpop .ft small { font-size: 10.5px; color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; }
 .fontpop .ft i { font-style: normal; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fontpop .ck { color: var(--accent); font-weight: 800; }
-/* Aa: 揃え・言語ごとの文字の色（この PC に保存） */
+/* Aa: 揃え・言語ごとの文字の色（本ごとに保存） */
+.fp-own { font-size: 11px; color: var(--muted); text-align: right; padding: 4px 10px 0; }
 .fp-sz { display: none; }   /* 文字の大きさ: iPhone だけ（PC は 上のバーの A− A＋） */
 .fp-szr { display: flex; align-items: center; gap: 10px; padding: 2px 10px 8px; }
 .fp-szr button { flex: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; padding: 8px 0; cursor: pointer; }
@@ -657,6 +658,12 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .fontpop .fp-al button.fp-bk { flex: 1.6 1 0; }
 .fontpop .fp-al button.on { border-color: var(--accent); color: var(--accent-hover); }
 .fontpop .fp-al svg { width: 20px; height: 20px; }
+/* フォント: どの言語に使うか（全体 / VI / EN / JP）。下の小さい字 = いまの字体 */
+.fontpop .fp-lg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 8px 6px; }
+.fontpop .fp-lg button { width: auto; min-width: 0; display: grid; gap: 1px; justify-items: center; padding: 5px 3px; min-height: 42px; border: 1.5px solid var(--line); font-size: 12.5px; font-weight: 700; }
+.fontpop .fp-lg button small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 400; color: var(--muted); }
+.fontpop .fp-lg button.set small { color: var(--accent-hover); font-weight: 700; }
+.fontpop .fp-lg button.on { border-color: var(--accent); color: var(--accent-hover); }
 .fontpop .fp-tc { display: flex; align-items: center; gap: 4px; padding: 3px 8px; }
 .fontpop .fp-tc > b { width: 28px; flex: none; font-size: 12px; color: var(--muted); }
 .fontpop .fp-tc button { width: 28px; height: 28px; flex: none; justify-content: center; padding: 0; border-radius: 8px; font: 700 15px Georgia, "Times New Roman", serif;
@@ -666,6 +673,7 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .fontpop .fp-sep { border-top: 1px solid var(--line); margin: 8px 4px 2px; }
 /* 読書中（翻訳中の本・live）にも 揃え・色 */
 #rdBody[data-al] .live .b:not(.image) > .en, #rdBody[data-al] .live .b:not(.image) > .vi { text-align: var(--rdal); }
+#rdBody .live .b .en { font-family: var(--rfen, inherit); } #rdBody .live .b .vi { font-family: var(--rfvi, inherit); }   /* 言語ごとの字体 */
 #rdBody.cen .live .b .en { color: var(--rcen) !important; }
 #rdBody.cvi .live .b .vi:not(.none) { color: var(--rcvi) !important; }
 .ttsbar { position: fixed; z-index: 95; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: #1b2232; color: #fff;
@@ -676,6 +684,20 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .ttsbar button:hover { background: rgba(255,255,255,.14); }
 .ttsbar button.main { background: var(--accent); }
 .ttsbar button.bm { color: #FFD08A; }
+/* ✏️ 文を直す: 下の帯・直した所の一覧 */
+.edbar { left: 50%; bottom: 22px; transform: translateX(-50%); gap: 8px; padding: 6px 6px 6px 14px; font-size: 14px; }
+.edbar .st { font-weight: 700; white-space: nowrap; }
+.edbar .vn { padding: 0 2px; font-size: 13px; }
+body.edm .toasts { bottom: 78px; }
+#rdEdit.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.xs.edx { width: min(720px, 100%); }
+.edl { padding: 12px 16px 18px; display: grid; gap: 10px; }
+.edi { border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; display: grid; gap: 5px; font-size: 15px; line-height: 1.6; }
+.edi small { color: var(--muted); font-size: 12.5px; }
+.edi .eo { color: var(--muted); } .edi .eo mark { background: none; color: var(--err); text-decoration: line-through; }
+.edi .en2 mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 4px; padding: 1px 2px; }
+.edi.lost { border-color: var(--err); } .edi p { margin: 0; color: var(--err); font-size: 13px; }
+.edi .eb { display: flex; gap: 8px; margin-top: 3px; }
 .catpop { position: fixed; z-index: 97; width: 320px; max-width: calc(100vw - 16px); padding: 12px; border-radius: 14px; display: grid; gap: 10px;
   background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow-lg); font-size: 14px; }
 .catpop .cph { display: flex; align-items: center; gap: 8px; } .catpop .cph b { flex: 1; font-size: 15px; }
@@ -1017,8 +1039,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261215-155647">
-<link rel="stylesheet" href="mobile.css?v=20261215-155647">
+<link rel="stylesheet" href="theme.css?v=20261216-122138">
+<link rel="stylesheet" href="mobile.css?v=20261216-122138">
 </head>
 <body>
 <header class="top">
@@ -1088,6 +1110,7 @@ html body .bmfind input { padding-left: 32px; }
     <button class="rb" id="rdFind" title="本の中を探す（F・Ctrl+F）">🔍</button>
     <button class="rb" id="rdLike" title="お気に入りに入れる"><svg class="ti lkh" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></button>
     <button class="rb" id="rdPics" title="本の中の絵（I）">🖼️</button>
+    <button class="rb hidden" id="rdEdit" title="文を直す（E）">✏️</button>
     <button class="rb mark" id="rdMark" title="ここにしおりを挟む / 外す（B）">🔖</button>
     <button class="rb" id="rdMarks" title="しおりの一覧（M）">📑 <span class="cnt" id="rdMarkN">0</span></button>
     </div>
@@ -1168,6 +1191,12 @@ html body .bmfind input { padding-left: 32px; }
     <div class="xs-h"><span style="font-size:22px">🖼️</span><b>本の中の絵</b><small class="muted" id="picInfo"></small><button class="ib" id="picClose" title="閉じる">✕</button></div>
     <div class="pictb"><span class="bmlay" id="picLang" title="説明の言葉"><button type="button" data-pl="all">全部</button><button type="button" data-pl="s">原文</button><button type="button" data-pl="v">VI</button></span><span class="bmlay bmcols" id="picCols" title="絵を並べる列の数"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-pc="1">1</button><button type="button" data-pc="2">2</button><button type="button" data-pc="3">3</button></span></div>
     <div class="picg" id="picGrid"></div>
+  </div>
+</div>
+<div class="xm hidden" id="edModal">
+  <div class="xs edx">
+    <div class="xs-h"><span style="font-size:22px">✏️</span><b>直した所</b><small class="muted" id="edInfo"></small><button class="xb" id="edAll">↺ すべて元に戻す</button><button class="ib" id="edClose" title="閉じる">✕</button></div>
+    <div class="edl" id="edItems"></div>
   </div>
 </div>
 <div class="gs hidden" id="gsModal">
@@ -1605,16 +1634,47 @@ html body .bmfind input { padding-left: 32px; }
     { id: 'lexend', name: 'Lexend', note: 'sans ・ 読みやすさ重視', g: 'Lexend:wght@400;700', stack: `"Lexend", ${JP_SANS}` },
     { id: 'nunito', name: 'Nunito', note: 'sans ・ やわらか', g: 'Nunito:ital,wght@0,400;0,700;1,400', stack: `"Nunito", ${JP_SANS}` },
     { id: 'segoe', name: 'Segoe UI', note: 'sans ・ Windows 内蔵（オフライン可）', stack: `"Segoe UI", system-ui, ${JP_SANS}` },
+    // 日本語（JP）だけで選べる ふつうの字（Windows / iPhone に入っているもの）
+    { id: 'mincho', name: '明朝', note: '本の標準の字', jaOnly: true, stack: '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif' },
+    { id: 'gothic', name: 'ゴシック', note: 'すっきり', jaOnly: true, stack: '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", Meiryo, sans-serif' },
+    // 手書き風の日本語（fonts/jp.css）: 日本語の字だけに使い、英語・ベトナム語は 2 番目の字（声調記号がそろう）
+    ...[['klee', 'Klee One', '鉛筆 ・ 長く読みやすい', 'Nunito', JP_SANS], ['kurenaido', 'Zen Kurenaido', '細いペン ・ さらり', 'Nunito', JP_SANS],
+      ['yomogi', 'Yomogi', 'えんぴつ ・ ゆるい', 'Nunito', JP_SANS], ['kiwimaru', 'Kiwi Maru', '丸み ・ くっきり', 'Nunito', JP_SANS],
+      ['yuji', 'Yuji Syuku', '筆 ・ 小説向け', 'Literata', JP_SERIF]].map(([id, name, note, lat, fb]) => ({ id, name, note, jp: true,
+      stack: `"${name}", "${lat}", ${fb}`, ja: `"${name} JP", "${lat}", ${fb}` })),
   ];
   S.font = LS('font') || '';
   const fontOf = (id) => FONTS.find((f) => f.id === id) || FONTS[0];
+  /* 言語ごとの字体（本ごと）: '' = 全体（S.font）と同じ。どの文がどの言語か = 本の lang（対訳・三言語ブックは 1 文ごとに付いている）。
+     lang がない本は langGuess が 本文の字から決める（body の data-rdlg） */
+  S.fl = { vi: '', en: '', ja: '' }; S.flTab = '';
+  const flOk = (lg, id) => FONTS.some((f) => f.id && f.id === id && (lg === 'ja' ? f.jp || f.jaOnly : !f.jp && !f.jaOnly));
+  const flClean = (v) => Object.fromEntries(['vi', 'en', 'ja'].map((k) => [k, v && flOk(k, v[k]) ? v[k] : '']));
+  const flStack = (lg) => { const f = S.fl[lg] && fontOf(S.fl[lg]); return f ? (lg === 'ja' && f.ja) || f.stack : ''; };
+  const flAny = () => !!(S.fl.vi || S.fl.en || S.fl.ja);
+  const FL_SEL = {
+    vi: ':lang(vi), .vi-title, .vi-title *, .lang-line.vi, .lang-line.vi *, [data-rdlg="vi"], [data-rdlg="vi"] *',
+    en: ':lang(en), .en-title:not(.ja-title), .en-title:not(.ja-title) *, .lang-line.en, .lang-line.en *, [data-rdlg="en"], [data-rdlg="en"] *',
+    ja: ':lang(ja), .ja-title, .ja-title *, .lang-line:is(.jp, .ja), .lang-line:is(.jp, .ja) *, [data-rdlg="ja"], [data-rdlg="ja"] *',
+  };
+  function flCss() {
+    return ['vi', 'en', 'ja'].map((k) => { const s = flStack(k); return s ? `body:is(${FL_SEL[k]}), body :is(${FL_SEL[k]}):not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${s} !important; }` : ''; }).join('\n      ');
+  }
+  function langGuess(d) {   // lang のない本: かな → 日本語、ベトナム語の字 → VI、ほか → EN
+    const b = d.body, h = d.documentElement; if (!b || b.dataset.rdlg != null) return;
+    const has = (e) => (e.getAttribute('lang') || e.getAttribute('xml:lang') || '').trim();
+    if (has(h) || has(b)) { b.dataset.rdlg = ''; return; }
+    const t = (b.textContent || '').slice(0, 20000);
+    b.dataset.rdlg = /[\u3040-\u30ff]{2}/.test(t) ? 'ja' : (t.match(/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/gi) || []).length > t.length / 100 ? 'vi' : t.trim() ? 'en' : '';
+  }
   // 字は fonts/ フォルダのもの（Google Fonts を置いたもの → ネットなしでも使える）。本の iframe からも読めるよう 絶対 URL にする
   const GF_URL = new URL('fonts/reader.css', document.baseURI).href;
   function fontLink(doc) {   // 読書用の字を 1 回だけ読み込む（ページ・iframe それぞれ）
     if (!doc || !doc.head || doc.getElementById('rd-gfonts')) return;
     const l = doc.createElementNS('http://www.w3.org/1999/xhtml', 'link');
     l.id = 'rd-gfonts'; l.rel = 'stylesheet'; l.href = GF_URL;
-    doc.head.appendChild(l);
+    const j = l.cloneNode(); j.id = 'rd-jpfonts'; j.href = new URL('jp.css', GF_URL).href;   // 手書き風の日本語（字のファイルは 使うときだけ読む）
+    doc.head.append(l, j);
   }
   /* 揃え（'' = 本のまま）・言語ごとの文字の色（'' = 標準: VI は本文の色、ほかは淡く）。色はアプリのテーマの色（緑・テラコッタ・黄土・青灰）で、
      読書テーマが「夜」のときは 明るい色に替える */
@@ -1623,7 +1683,7 @@ html body .bmfind input { padding-left: 32px; }
   const TCOLS = [['', '標準'], ['ink', '濃い'], ['soft', '淡い'], ['green', '緑', '#4F7356', '#9DB89A'], ['terra', 'テラコッタ', '#A6564A', '#D99A8C'],
     ['ochre', '黄土', '#86651A', '#E3C98B'], ['slate', '青灰', '#4A6273', '#A9BFCD']];
   const TC_LANGS = [['vi', 'VI'], ['en', 'EN'], ['ja', 'JP']];
-  S.al = ALIGNS.some((a) => a[0] === LS('al')) ? LS('al') : '';
+  S.al = '';   // 揃えは本ごと（ほかの本に広げない）
   S.tc = { vi: '', en: '', ja: '', ...(LS('tc') || {}) };
   const RT_C = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], mist: ['#e8eeea', '#2c3a33', '#3f6e5a'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] };
   function tcColor(id, lang, rt) {   // → CSS の色（'' = 標準）
@@ -1643,8 +1703,10 @@ html body .bmfind input { padding-left: 32px; }
     }
   }
   function renderFontPop() {
-    const rt = curRT(), bg = (RT_C[rt] || RT_C.light)[0];
-    $('fontPop').innerHTML = `<div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
+    const rt = curRT(), bg = (RT_C[rt] || RT_C.light)[0], lg = S.flTab, cur = lg ? S.fl[lg] : S.font;
+    const list = lg ? [{ id: '', name: '全体と同じ', note: fontOf(S.font).name, stack: fontOf(S.font).stack }, ...FONTS.filter((f) => flOk(lg, f.id))] : FONTS.filter((f) => !f.jaOnly);
+    const SMP = { '': 'Reading · Đọc sách · 読書', vi: 'Gió xuân khẽ thổi qua.', en: 'A spring breeze blew softly.', ja: '春の風が、そっと吹いた。' };
+    $('fontPop').innerHTML = `<div class="fp-own">この本だけの設定</div><div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
       <div class="fp-h">揃え</div>
       <div class="fp-al"><button data-al="" class="fp-bk ${S.al ? '' : 'on'}" title="本のデザインどおり">本のまま</button>${ALIGNS.map(([k, t, d]) => `<button data-al="${k}" class="${S.al === k ? 'on' : ''}" title="${t}">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}</div>
@@ -1652,9 +1714,10 @@ html body .bmfind input { padding-left: 32px; }
       ${TC_LANGS.map(([lg, lb]) => `<div class="fp-tc"><b translate="no">${lb}</b>${TCOLS.map(([id, n]) => `<button data-tc="${lg}:${id}" class="${id ? '' : 'fp-auto'} ${(S.tc[lg] || '') === id ? 'on' : ''}"
         title="${n}" style="background:${bg};color:${tcColor(id, lg, rt)}" translate="no">A</button>`).join('')}</div>`).join('')}
       <div class="fp-sep"></div><div class="fp-h">フォント</div>`
-      + FONTS.map((f) => `<button data-font="${f.id}" class="${S.font === f.id ? 'on' : ''}" style="${f.stack ? `font-family:${esc(f.stack)}` : ''}">
-        <span class="fs" translate="no">Aa</span><span class="ft"><b translate="no">${esc(f.name)}</b><small>${esc(f.note)}</small>
-        <i translate="no">Reading · Đọc sách · 読書</i></span>${S.font === f.id ? '<span class="ck">✓</span>' : ''}</button>`).join('');
+      + `<div class="fp-lg">${[['', '全体'], ...TC_LANGS].map(([k, n]) => `<button data-fl="${k}" class="${S.flTab === k ? 'on' : ''} ${k && S.fl[k] ? 'set' : ''}" title="${k ? 'この言語だけの字体' : '本ぜんたいの字体'}">${k ? `<span translate="no">${n}</span>` : `<span>${n}</span>`}<small>${k && !S.fl[k] ? '＝' : esc(fontOf(k ? S.fl[k] : S.font).name)}</small></button>`).join('')}</div>`
+      + list.map((f, i) => `${f.jp && !list[i - 1].jp ? '<div class="fp-h">日本語 ・ 手書き風</div>' : ''}<button data-font="${f.id}" class="${cur === f.id ? 'on' : ''}" style="${f.stack ? `font-family:${esc(f.stack)}` : ''}">
+        <span class="fs" translate="no">Aa</span><span class="ft"><b${f.id ? ' translate="no"' : ''}>${esc(f.name)}</b><small>${esc(f.note)}</small>
+        <i translate="no"${f.jp || f.jaOnly ? ` lang="ja" style="font-family:${esc(f.ja || f.stack)};font-size:15px;color:var(--text)"` : ''}>${SMP[f.jp ? 'ja' : lg]}</i></span>${cur === f.id ? '<span class="ck">✓</span>' : ''}</button>`).join('');
   }
   $('rdFont').onclick = (e) => {
     e.stopPropagation();
@@ -1664,12 +1727,13 @@ html body .bmfind input { padding-left: 32px; }
   };
   $('fontPop').onclick = (e) => {
     const z = e.target.closest('[data-fs]');   // iPhone: A− / A＋ は ここ（上のバーに 🔍 の場所をゆずる）
-    if (z) return keepRead(() => { S.fs = Math.max(70, Math.min(200, S.fs + 10 * Math.sign(+z.dataset.fs))); LS('fs', S.fs); renderFontPop(); setRT(); });
-    const a = e.target.closest('[data-al]'), t = e.target.closest('[data-tc]'), b = e.target.closest('[data-font]');
-    if (a) return keepRead(() => { S.al = a.dataset.al; LS('al', S.al); renderFontPop(); setRT(); });
-    if (t) { const [lg, id] = t.dataset.tc.split(':'); S.tc[lg] = id; LS('tc', S.tc); renderFontPop(); setRT(); return; }
+    if (z) return keepRead(() => { S.fs = Math.max(70, Math.min(200, S.fs + 10 * Math.sign(+z.dataset.fs))); styPut(); renderFontPop(); setRT(); });
+    const a = e.target.closest('[data-al]'), t = e.target.closest('[data-tc]'), b = e.target.closest('[data-font]'), l = e.target.closest('[data-fl]');
+    if (l) { S.flTab = l.dataset.fl; renderFontPop(); return; }
+    if (a) return keepRead(() => { S.al = a.dataset.al; styPut(true); renderFontPop(); setRT(); });
+    if (t) { const [lg, id] = t.dataset.tc.split(':'); S.tc = { ...S.tc, [lg]: id }; styPut(true); renderFontPop(); setRT(); return; }
     if (!b) return;
-    keepRead(() => { S.font = b.dataset.font; LS('font', S.font); renderFontPop(); setRT(); });
+    keepRead(() => { if (S.flTab) S.fl = { ...S.fl, [S.flTab]: b.dataset.font }; else S.font = b.dataset.font; styPut(true); renderFontPop(); setRT(); });
   };
   // 押したボタンは描き直しで消える → composedPath で「ポップの中だったか」を見る（閉じないで続けて選べる）
   document.addEventListener('click', (e) => { if (!e.composedPath().some((n) => n.classList && n.classList.contains('fontwrap'))) $('fontPop').classList.add('hidden'); });
@@ -1719,6 +1783,7 @@ html body .bmfind input { padding-left: 32px; }
     $('rd').dataset.rt = curRT(); applyLook();
     const f = fontOf(S.font);
     if (f.stack) { fontLink(document); $('rdBody').style.setProperty('--rdfont', f.stack); } else $('rdBody').style.removeProperty('--rdfont');
+    for (const k of ['en', 'vi']) { const s = flStack(k); if (s) { fontLink(document); $('rdBody').style.setProperty('--rf' + k, s); } else $('rdBody').style.removeProperty('--rf' + k); }   // live（翻訳中の本）
     bmFont(); applyTxt();
     if (S.mode === 'epub') styleFrame(); else $('bmList').classList.remove('bmsz');   // EPUB 以外: 一覧の大きさは A− / A+ の割合で（--bmz）
     if (S.mode === 'live') $('rdBody').style.setProperty('--fs', (18 * S.fs / 100) + 'px');
@@ -1726,10 +1791,65 @@ html body .bmfind input { padding-left: 32px; }
     applyLay();
     $('layWrap').classList.toggle('hidden', S.mode === 'pdf');
   }
-  /* ---------- 📐 本文のレイアウト（幅・位置・左右の余白・行間・段落の間。この PC に保存） ---------- */
+  /* ---------- 📐 本文のレイアウト（幅・位置・左右の余白・行間・段落の間。本ごとに保存） ---------- */
   const LAY_DEF = { w: 46, pos: 'c', pad: 22, lh: null, pg: null };   // lh / pg = null → 本のまま
   const W_FULL = 91;
   S.lay = { ...LAY_DEF, ...(LS('lay') || {}) };
+  /* ---------- 🎨 見た目は本ごとに覚える ----------
+     字体（全体・言語ごと）・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。iPhone ⇄ PC で同期（同じ本は t の新しい方）
+     文字の大きさ・本文の幅・位置・左右の余白 → 画面の大きさで変わるので 本ごと・端末ごと（localStorage rd_bkDev）
+     まだ何も選んでいない本 = STY0（前からこのブラウザで使っていた設定）。揃えだけは「本のまま」から */
+  const STY0 = { fs: S.fs, font: S.font, al: '', tc: { ...S.tc }, lay: { ...S.lay } };
+  const styQ = {}; let styT = null;
+  S.styT = 0;
+  const styKeyOf = (b, live) => (!b ? '' : live ? 'live:' + b.key : String(b.path || '').split(/[\\/]/).pop().toLowerCase());
+  const styKey = () => styKeyOf(S.book, S.mode === 'live');
+  async function styGet(k) {
+    if (!k) return null;
+    if (styQ[k]) return styQ[k];   // まだ送っていない分が いちばん新しい
+    try { return (await api('/api/rd/style?k=' + encodeURIComponent(k))).style; } catch { return null; }
+  }
+  function stySet(st, k) {   // k = '' → ホーム（どの本でもない）
+    const dev = (k && (LS('bkDev') || {})[k]) || {}, own = !!(st && st.t);
+    S.styT = own ? +st.t : 0;
+    S.fs = dev.fs || STY0.fs;
+    S.font = own && FONTS.some((f) => f.id === st.font) ? st.font : STY0.font;
+    S.fl = flClean(own && st.fl);
+    S.al = own && ALIGNS.some((a) => a[0] === st.al) ? st.al : '';
+    S.tc = own ? { vi: '', en: '', ja: '', ...(st.tc || {}) } : { ...STY0.tc };
+    S.lay = { ...STY0.lay };
+    for (const x of ['w', 'pos', 'pad']) if (dev[x] != null) S.lay[x] = dev[x];
+    if (own) { S.lay.lh = st.lh ?? null; S.lay.pg = st.pg ?? null; }
+  }
+  function styPut(sync) {   // sync = 同期する項目（字体・揃え・色・行間・段落の間）を変えた
+    const k = styKey(); if (!k) return;
+    const m = LS('bkDev') || {}; delete m[k];
+    m[k] = { fs: S.fs, w: S.lay.w, pos: S.lay.pos, pad: S.lay.pad };
+    LS('bkDev', Object.fromEntries(Object.entries(m).slice(-500)));
+    if (!sync) return;
+    S.styT = Date.now();
+    styQ[k] = { font: S.font, fl: { ...S.fl }, al: S.al, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
+    clearTimeout(styT); styT = setTimeout(styFlush, 600);   // つまみを動かしている間は まとめて
+  }
+  function styFlush(beacon) {
+    clearTimeout(styT); styT = null;
+    const items = { ...styQ }, ks = Object.keys(items); if (!ks.length) return;
+    if (beacon === true && navigator.sendBeacon) {
+      if (navigator.sendBeacon('/api/rd/style', new Blob([JSON.stringify({ items })], { type: 'application/json' }))) ks.forEach((k) => delete styQ[k]);
+      return;
+    }
+    api('/api/rd/style', { items }).then(() => ks.forEach((k) => { if (styQ[k] === items[k]) delete styQ[k]; }), (e) => toast(e.message, 'err'));
+  }
+  async function styReload() {   // 読んでいる間に もう一方の端末で変えた分が届いた
+    const k = styKey(); if (!k || styQ[k]) return;
+    const st = await styGet(k);
+    if (!st || styKey() !== k || styQ[k] || !(+st.t > S.styT)) return;
+    keepRead(() => { stySet(st, k); setRT(); });
+    if (!$('fontPop').classList.contains('hidden')) renderFontPop();
+    if (!$('layPop').classList.contains('hidden')) renderLayPop();
+  }
+  addEventListener('pagehide', () => styFlush(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') styFlush(true); else styReload(); });
   function layCss() {
     const L = S.lay;
     return { w: L.w >= W_FULL ? 'none' : L.w + 'em', ml: L.pos === 'l' ? '0px' : 'auto', mr: L.pos === 'r' ? '0px' : 'auto', pad: L.pad + 'px' };
@@ -1749,7 +1869,7 @@ html body .bmfind input { padding-left: 32px; }
   ];
   function renderLayPop() {
     const L = S.lay;
-    $('layPop').innerHTML = `<div class="lp-h">📐 本文のレイアウト <small>このパソコンに保存</small></div>`
+    $('layPop').innerHTML = `<div class="lp-h">📐 本文のレイアウト <small>この本だけの設定</small></div>`
       + `<div class="lp-r"><div class="lp-t">🧭 位置</div><div class="lp-seg" id="lyPos">${[['l', '⬅️ 左'], ['c', '⏺️ 中央'], ['r', '右 ➡️']].map(([p, t]) => `<button data-pos="${p}" class="${L.pos === p ? 'on' : ''}">${t}</button>`).join('')}</div></div>`
       + LAY_ROWS.map((r) => `<div class="lp-r"><div class="lp-t">${r.t}<b id="lyv_${r.k}">${r.v(L[r.k])}</b></div>
           <input type="range" data-lay="${r.k}" min="${r.min}" max="${r.max}" step="${r.step}" value="${L[r.k] ?? r.def}">
@@ -1758,7 +1878,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   function setLay(patch) {
     const k = keepSpot();   // 読んでいた段落を同じ高さに
-    Object.assign(S.lay, patch); LS('lay', S.lay); applyLay();
+    S.lay = { ...S.lay, ...patch }; styPut('lh' in patch || 'pg' in patch); applyLay();
     if (k) requestAnimationFrame(() => requestAnimationFrame(k));
   }
   $('rdLay').onclick = () => {
@@ -1782,22 +1902,23 @@ html body .bmfind input { padding-left: 32px; }
   document.addEventListener('click', (e) => {   // composedPath: 押したボタンが描き直されて外れていても「中」と判定
     if (!e.composedPath().some((n) => n.classList && n.classList.contains('laywrap'))) $('layPop').classList.add('hidden');
   });
-  $('rdSmaller').onclick = () => keepRead(() => { S.fs = Math.max(70, S.fs - 10); LS('fs', S.fs); setRT(); });
-  $('rdBigger').onclick = () => keepRead(() => { S.fs = Math.min(200, S.fs + 10); LS('fs', S.fs); setRT(); });
+  $('rdSmaller').onclick = () => keepRead(() => { S.fs = Math.max(70, S.fs - 10); styPut(); setRT(); });
+  $('rdBigger').onclick = () => keepRead(() => { S.fs = Math.min(200, S.fs + 10); styPut(); setRT(); });
   document.documentElement.style.setProperty('--bmz', S.fs / 100);
   // しおり（ホームのカード・本の中の一覧）の字体 = Aa で選んだ本文の字体（「本のまま」なら今までどおり）
   function bmFont() {
     const f = fontOf(S.font), h = document.documentElement, L = $('bmList');
-    if (f.stack) { fontLink(document); h.style.setProperty('--bmf', f.stack); } else h.style.removeProperty('--bmf');
+    fontLink(document);   // 本ごとの字体（bkFont）の カードもあるので いつも（字のファイルは 使うときだけ読む）
+    if (f.stack) { h.style.setProperty('--bmf', f.stack); } else h.style.removeProperty('--bmf');
     h.classList.toggle('bmf', !!f.stack);
     L.style.removeProperty('--bmf'); L.style.removeProperty('--bmfv'); L.classList.remove('bmf');   // 「本のまま」→ 本を開いたとき bmBookFont が入れる
   }
-  // 「本のまま」: 開いている本の 英語・ベトナム語 の字体を調べて しおりにも使う（本ごとに覚える → ホームのカードも同じ字体）
+  // 「本のまま」・言語ごとの字体を選んだ本: 開いている本の 英語・ベトナム語 の字体を調べて しおりにも使う（本ごとに覚える → ホームのカードも同じ字体）
   function bmBookFont(d) {
-    if (fontOf(S.font).stack || !d || !d.body || !d.defaultView) return;
+    if ((fontOf(S.font).stack && !flAny()) || !d || !d.body || !d.defaultView) return;
     const k = bookKey(); if (!k) return;
     const fam = (sel) => { const e = d.querySelector(sel); return e ? d.defaultView.getComputedStyle(e).fontFamily : ''; };
-    const en = fam('.lang-line.en') || fam('p'), vi = fam('.lang-line.vi') || en; if (!en) return;
+    const en = fam('.lang-line.en') || fam('.lang-line:not(.vi)') || fam('p'), vi = fam('.lang-line.vi') || en; if (!en) return;
     const map = LS('bkFont') || {};
     if (!map[k] || map[k][0] !== en || map[k][1] !== vi) { map[k] = [en, vi]; LS('bkFont', map); }
     const L = $('bmList'); L.style.setProperty('--bmf', en); L.style.setProperty('--bmfv', vi); L.classList.add('bmf');
@@ -1807,13 +1928,19 @@ html body .bmfind input { padding-left: 32px; }
   function closeReader() {
     if (S.editing) finishEdit();
     closeCatPick();
+    if (S.mode === 'epub' && S.book) {   // ✏️ 書きかけを保存 → EPUB にも 早めに書いてもらう
+      const id = S.book.id;
+      edFinish().then(() => { if (ED.did) { ED.did = false; api('/api/rd/edit/flush', { id }).catch(() => {}); } });
+      edSet(false); $('edModal').classList.add('hidden');
+    }
     if (typeof ttsStop === 'function') { ttsStop(); ttsHide(); }
-    saveNow(); readingFlush();
+    saveNow(); readingFlush(); styFlush();
     $('rd').classList.add('hidden'); document.body.style.overflow = ''; $('rdBody').innerHTML = '';
     $('bmPanel').classList.add('hidden'); $('rdMarks').classList.remove('on'); $('picModal').classList.add('hidden');
     $('srPanel').classList.add('hidden'); $('rdFind').classList.remove('on'); srReset();
     nxReset(); swCancel(); SW.stack = [];
     clearTimeout(S.liveTimer); S.mode = null; S.book = null; S.liveData = null; S.pendingAt = null;
+    stySet(null, ''); bmFont(); document.documentElement.style.setProperty('--bmz', S.fs / 100);   // ホームは どの本の設定でもない
     renderRecent(); renderBmShelf(); renderGrid(); renderLive();
   }
   $('rdBack').onclick = closeReader;
@@ -1827,6 +1954,8 @@ html body .bmfind input { padding-left: 32px; }
     if (!rdT) rdT = setTimeout(readingFlush, 2500);   // スクロール中は 2.5 秒ごとにまとめて保存
   }
   function keyNav(e) {
+    if (e.key === 'Escape' && !$('edModal').classList.contains('hidden')) { e.preventDefault(); edClose(); return; }
+    if (e.key === 'Escape' && (ED.cur || ED.on) && !$('rd').classList.contains('hidden')) { e.preventDefault(); if (ED.cur) edFinish(); else edSet(false); return; }
     if ($('rd').classList.contains('hidden') || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
     if (e.key === 'ArrowLeft' && !$('rdPrev').disabled) { e.preventDefault(); $('rdPrev').click(); }
     else if (e.key === 'ArrowRight' && !$('rdNext').disabled) { e.preventDefault(); $('rdNext').click(); }
@@ -2792,6 +2921,7 @@ html body .bmfind input { padding-left: 32px; }
     if ($('rd').classList.contains('hidden') || e.ctrlKey || e.altKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
     if (e.key === 'b' || e.key === 'B') { e.preventDefault(); addMark(); }
     else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); openPanel(); }
+    else if ((e.key === 'e' || e.key === 'E') && edCan()) { e.preventDefault(); edKey(); }
     else if ((e.key === 'i' || e.key === 'I') && S.mode === 'epub') { e.preventDefault(); picOpen(); }
     else if ((e.key === 'f' || e.key === 'F' || e.key === '/') && S.mode === 'epub') { e.preventDefault(); srPanel(true); }
   }
@@ -3608,8 +3738,14 @@ html body .bmfind input { padding-left: 32px; }
   async function openBook(id, at) {
     let b;
     try { b = await api('/api/rd/book?id=' + id); } catch (e) { return toast(e.message, 'err'); }
-    S.book = b; S.mode = b.kind; S.pendingAt = null;
+    const sk = styKeyOf(b), sty = await styGet(sk);
+    S.book = b; S.mode = b.kind; S.pendingAt = null; stySet(sty, sk);   // 🎨 この本の見た目
     S.book.id = S.book.id || id; likePaint();
+    ED.on = false; $('rdEdit').classList.toggle('hidden', !edCan()); edBar();
+    if (b.edits_lost && (LS('edLost') || {})[id] !== b.edits_lost) {   // ✏️ 作り直された本で 見つからなかった直し（1 回だけ知らせる）
+      LS('edLost', { ...(LS('edLost') || {}), [id]: b.edits_lost });
+      toast(`⚠️ 前に直した所のうち ${b.edits_lost} か所は 作り直された本で見つかりませんでした（✏️ → 📋）`, 'err');
+    }
     if (SR.book !== id) srReset();   // ② から開いた本は 結果をそのまま持ってくる
     $('rdTitle').textContent = b.title;
     $('rdSub').textContent = (b.authors || []).join(', ');
@@ -3637,6 +3773,206 @@ html body .bmfind input { padding-left: 32px; }
     renderMarks();
     if (SR.book === id && SR.hits.length) { if (SR.wantPanel) srPanel(true, false); SR.wantPanel = false; srNav(); srMini(); }
   }
+  /* ---------- ✏️ 文を直す（PC・EPUB だけ。サーバー: epub_edit.py） ----------
+     ✏️ → 直す段落を押す（または 文を選んで ✏️ 直す / E）→ その場で書き換え → 自動保存（ほかの所を押せば閉じる。捨てない）。
+     ふりがなは ｜漢字《かんじ》 の形で出る。EPUB への書き込みは サーバーが まとめて行う */
+  const ED_SEL = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,dt,dd,div,td,th,caption,address,center';   // epub_edit.py の EDITS と同じ
+  const ED = { on: false, cur: null };
+  const edCan = () => S.mode === 'epub' && !!(S.book && S.book.can_edit);
+  const edEls = (d) => [...d.body.querySelectorAll(ED_SEL)];
+  function edLeaf(n) {   // 押した所 → 直せる段落（中に さらに段落がある箱は だめ）
+    if (n && n.nodeType !== 1) n = n.parentElement;
+    const el = n && n.closest && n.closest(ED_SEL);
+    return el && !el.querySelector(ED_SEL) && clean(el.textContent) ? el : null;
+  }
+  function edCount(d, el, node, off) {   // 段落の頭から その位置まで 何文字か（空白・ふりがなは数えない）
+    try {
+      const r = d.createRange(); r.selectNodeContents(el); r.setEnd(node, off);
+      const b = d.createElementNS('http://www.w3.org/1999/xhtml', 'div'); b.append(r.cloneContents()); b.querySelectorAll('rt, rp').forEach((x) => x.remove());
+      return b.textContent.replace(/\s+/g, '').length;
+    } catch { return 0; }
+  }
+  function edPos(t, k) {   // k 文字目の後ろ = 直す欄の 何番目か（｜漢字《かんじ》・〔🖼〕 を飛ばす）
+    let n = 0, ruby = false;
+    for (let i = 0; i < t.length; i++) {
+      if (n >= k) return i;
+      if (t.startsWith('〔🖼〕', i)) { i += '〔🖼〕'.length - 1; continue; }
+      if (t[i] === '｜') { ruby = true; continue; }
+      if (t[i] === '《' && ruby) { const z = t.indexOf('》', i); if (z > 0) { i = z; ruby = false; continue; } }
+      if (/\S/.test(t[i])) n++;
+    }
+    return t.length;
+  }
+  function edBar() {
+    let b = $('edBar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'edBar'; b.className = 'ttsbar edbar'; b.hidden = true;
+      b.addEventListener('mousedown', (e) => e.preventDefault());   // 直す欄から カーソルを外さない
+      b.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-ed]'); if (!t) return;
+        if (t.dataset.ed === 'done') edFinish(); else if (t.dataset.ed === 'off') edSet(false); else if (t.dataset.ed === 'list') edList();
+      });
+      document.body.appendChild(b);
+    }
+    const o = ED.cur, n = (S.book && S.book.edits) || 0;
+    b.hidden = !(ED.on || o) || !edCan() || !$('edModal').classList.contains('hidden');
+    document.body.classList.toggle('edm', !b.hidden);
+    $('rdEdit').classList.toggle('on', ED.on || !!o);
+    if (b.hidden) return;
+    b.innerHTML = o
+      ? `<span class="st" id="edSt">💾 自動保存</span>${o.ta && /[｜\u3040-\u30ff]/.test(o.ta.value) ? '<span class="vn">｜漢字《かんじ》 = ふりがな</span>' : ''}<button data-ed="done" class="main" title="閉じる（Esc・Ctrl+Enter）">✓ 完了</button>`
+      : `<span class="st">✏️ 直す文を押してください</span>${n ? `<button data-ed="list" title="直した所の一覧・元に戻す">📋 直した所 ${n}</button>` : ''}<button data-ed="off" class="main" title="直すのを終わる（E・Esc）">✓ 終わる</button>`;
+  }
+  function edSet(on) {
+    if (on && !edCan()) return;
+    ED.on = on; if (!on) edFinish();
+    const d = frameDoc(); if (d && d.documentElement) d.documentElement.toggleAttribute('data-rded', on);
+    if (on) ttsHide();
+    edBar();
+  }
+  function edGot(id, r) {   ED.did = true;   // サーバーの返事 → しおり・件数・検索の索引を 新しく
+    if (r.marks) setData(r.marks);
+    SR.mem.delete(id); srIdb('readwrite', (st) => st.delete(id)).catch(() => {});
+    if (S.book && S.book.id === id) { if (r.count != null) S.book.edits = r.count; renderMarks(); }
+  }
+  function edPut(el, html) {   // 直した段落を 描き直す
+    try { el.innerHTML = html; } catch { S.restoreY = frameY(); goEpub(S.idx); return; }
+    markRibbons(); updateMarkBtn(); srPaint();
+  }
+  async function edOpen(el, k) {
+    if (ED.cur) { if (ED.cur.el === el) return; edFinish(); }
+    const d = frameDoc(), e = edEls(d).indexOf(el); if (e < 0) return;
+    const o = ED.cur = { book: S.book.id, href: S.book.spine[S.idx], e, el, sid: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+    ttsHide();
+    let r;
+    try { r = await api('/api/rd/edit/open', { id: o.book, href: o.href, e, t: el.textContent }); }
+    catch (x) { if (ED.cur === o) { ED.cur = null; edBar(); } return toast('⚠️ ' + x.message, 'err'); }
+    if (ED.cur !== o || !el.isConnected) return;
+    o.was = o.first = o.sent = r.text;
+    const ta = o.ta = d.createElementNS('http://www.w3.org/1999/xhtml', 'textarea');
+    ta.className = 'rded'; ta.setAttribute('spellcheck', 'false'); ta.setAttribute('rows', '1'); ta.value = r.text;
+    o.kids = [...el.childNodes]; el.replaceChildren(ta);
+    o.size = () => { ta.style.height = '0'; ta.style.height = ta.scrollHeight + 'px'; };
+    o.size();
+    ta.addEventListener('input', () => { o.size(); edSt('✏️ …'); clearTimeout(o.t); o.t = setTimeout(() => edSave(o), 1200); });
+    ta.addEventListener('keydown', (ev) => {
+      if (ev.isComposing) return;
+      if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey))) { ev.preventDefault(); ev.stopPropagation(); edFinish(); }
+    });
+    edBar();
+    const p = edPos(r.text, k || 0);
+    $('frame').contentWindow.focus(); ta.focus({ preventScroll: true }); ta.setSelectionRange(p, p);
+  }
+  function edSt(t) { const s = $('edSt'); if (s) s.textContent = t; }
+  function edSave(o) {   // 順番に 1 つずつ保存 → true / false
+    o.q = (o.q || Promise.resolve()).then(async () => {
+      const text = o.ta.value; if (text === o.sent) return true;
+      try {
+        const r = await api('/api/rd/edit/save', { id: o.book, href: o.href, e: o.e, was: o.was, text, sid: o.sid });
+        o.was = r.text; o.sent = text; o.html = r.html; edGot(o.book, r);
+        if (ED.cur === o) edSt('✓ 保存しました');
+        return true;
+      } catch (x) { o.err = x.message; if (ED.cur === o) edSt('⚠️ 保存できていません'); return false; }
+    });
+    return o.q;
+  }
+  async function edFinish() {
+    const o = ED.cur; if (!o) return;
+    ED.cur = null; edBar();
+    if (!o.ta) return;
+    clearTimeout(o.t); o.ta.readOnly = true;
+    let ok = await edSave(o);
+    if (!ok) { await new Promise((r) => setTimeout(r, 1200)); ok = await edSave(o); }
+    if (!ok) {   // 保存できない → 書いた文は 欄に残す
+      o.ta.readOnly = false;
+      if (!ED.cur && o.el.isConnected) { ED.cur = o; edBar(); edSt('⚠️ 保存できていません'); }
+      return toast('⚠️ 保存できませんでした: ' + o.err, 'err');
+    }
+    const ch = o.was !== o.first;
+    if (!ch) { o.el.replaceChildren(...o.kids); markRibbons(); return; }
+    edPut(o.el, o.html); flash(o.el); edBar();
+    document.querySelectorAll('.toast.undo.ed').forEach((x) => x.remove());   // 続けて直すとき 前のお知らせは片付ける
+    undoToast('✏️ 直しました', async () => edBack(o.book, await api('/api/rd/edit/undo', { id: o.book, sid: o.sid })));
+    $('toasts').lastElementChild.classList.add('ed');
+  }
+  function edBack(id, r) {   // 元に戻した → 開いている章なら すぐ描き直す
+    edGot(id, r); edBar();
+    const d = frameDoc();
+    if (!r.href || !d || !S.book || S.book.id !== id || S.book.spine[S.idx] !== r.href) return;
+    const el = edEls(d)[r.e]; if (el) { edPut(el, r.html); flash(el); }
+  }
+  function edClick(e) {   // 本文（iframe の中）を押した
+    const o = ED.cur, d = frameDoc();
+    if (o && o.ta && o.ta === e.target) return;
+    if (o) edFinish();
+    if (!ED.on || !edCan() || (d.getSelection() && d.getSelection().toString().trim())) return;
+    const el = edLeaf(e.target); if (!el || e.clientX < el.getBoundingClientRect().left) return;   // 左の余白 = しおりのリボン
+    e.preventDefault(); e.stopPropagation();
+    const r = d.caretRangeFromPoint ? d.caretRangeFromPoint(e.clientX, e.clientY) : null;
+    edOpen(el, r && el.contains(r.startContainer) ? edCount(d, el, r.startContainer, r.startOffset) : 0);
+  }
+  function edSel() {   // 選んでいる文 → { el, k }
+    const d = edCan() && frameDoc(), s = d && d.getSelection(); if (!s || !s.rangeCount || !s.toString().trim()) return null;
+    const r = s.getRangeAt(0), el = edLeaf(r.startContainer);
+    return el ? { el, k: edCount(d, el, r.startContainer, r.startOffset) } : null;
+  }
+  function edKey() { const s = edSel(); if (s) { frameDoc().getSelection().removeAllRanges(); edOpen(s.el, s.k); } else edSet(!ED.on); }
+  $('rdEdit').onclick = () => edSet(!ED.on);
+  document.addEventListener('click', (e) => { if (ED.cur && e.target.closest && !e.target.closest('#edBar, .toasts, #rdEdit')) edFinish(); }, true);
+  addEventListener('resize', () => { if (ED.cur && ED.cur.size) ED.cur.size(); });
+  addEventListener('pagehide', () => {   // 書いている途中で タブを閉じた → 最後の分も送る
+    const o = ED.cur; if (!o || !o.ta || o.ta.value === o.sent) return;
+    navigator.sendBeacon('/api/rd/edit/save', JSON.stringify({ id: o.book, href: o.href, e: o.e, was: o.was, text: o.ta.value, sid: o.sid }));
+  });
+  // 📋 直した所の一覧
+  function edDiff(a, b) {   // 変わった所だけ 色（前後 40 字）
+    a = a || ''; b = b || '';
+    let p = 0, z = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    while (z < a.length - p && z < b.length - p && a[a.length - 1 - z] === b[b.length - 1 - z]) z++;
+    const f = (t) => `${p > 40 ? '…' : ''}${esc(t.slice(Math.max(0, p - 40), p))}<mark>${esc(t.slice(p, t.length - z))}</mark>${esc(t.slice(t.length - z, t.length - z + 40))}${z > 40 ? '…' : ''}`;
+    return [f(a), f(b)];
+  }
+  async function edList() {
+    const id = S.book.id; let r;
+    try { r = await api('/api/rd/edit/list', { id }); } catch (x) { return toast(x.message, 'err'); }
+    ED.items = r.items; S.book.edits = r.items.length;
+    $('edInfo').textContent = `${r.items.length} か所`;
+    $('edAll').classList.toggle('hidden', r.items.length < 2);
+    $('edItems').innerHTML = r.items.map((x) => {
+      const [a, b] = edDiff(x.old, x.new);
+      return `<div class="edi${x.lost ? ' lost' : ''}" data-id="${x.id}"><small translate="no">${esc((x.i >= 0 && scLabel(x.i)) || '')}</small>
+        <div class="eo" translate="no">${a}</div><div class="en2" translate="no">${b || '—'}</div>
+        ${x.lost ? '<p>⚠️ 作り直された本の中に この文が見つかりません（直しは入っていません）</p>' : ''}
+        <div class="eb">${x.lost ? '<button class="xb" data-eu>🗑️ 記録を消す</button>' : '<button class="xb" data-eg>📍 ページへ</button><button class="xb" data-eu>↺ 元の文に戻す</button>'}</div></div>`;
+    }).join('') || '<div class="empty">✏️ まだ 直した所はありません</div>';
+    $('edModal').classList.remove('hidden'); edBar();
+  }
+  const edClose = () => { $('edModal').classList.add('hidden'); edBar(); };
+  $('edClose').onclick = edClose;
+  $('edModal').onclick = async (e) => {
+    if (e.target === $('edModal')) return edClose();
+    const it = e.target.closest('.edi'), x = it && ED.items.find((y) => y.id === it.dataset.id); if (!x) return;
+    if (e.target.closest('[data-eg]')) {
+      edClose();
+      if (x.i === S.idx) edSee(x.e); else { S.pendingAt = { ed: x.e }; goEpub(x.i); }
+    } else if (e.target.closest('[data-eu]')) {
+      const id = S.book.id;
+      try { edBack(id, await api('/api/rd/edit/undo', { id, eid: x.id })); toast(x.lost ? '🗑️ 記録を消しました' : '↺ 元に戻しました'); } catch (er) { toast(er.message, 'err'); }
+      edList();
+    }
+  };
+  $('edAll').onclick = async () => {
+    const n = ED.items.length;
+    if (!confirm(`↺ 直した ${n} か所を すべて 元の文に戻しますか？`)) return;
+    const id = S.book.id;
+    try { edGot(id, await api('/api/rd/edit/undo-all', { id })); S.restoreY = frameY(); goEpub(S.idx); toast('↺ 元に戻しました'); } catch (er) { toast(er.message, 'err'); }
+    edClose(); edBar();
+  };
+  function edSee(e) {   // 直した段落を 画面の上から 3 割の所へ
+    const d = frameDoc(), el = d && edEls(d)[e], se = d && d.scrollingElement; if (!el) return;
+    se.scrollTop += el.getBoundingClientRect().top - d.defaultView.innerHeight * 0.3; flash(el); saveSoon();
+  }
+
   /* ---------- 🖼️ 本の中の絵: すべての章から 絵を集めて 一覧に。押すと その絵の所へ（PC・iPhone 共通） ----------
      章の HTML を順に読んで <img> と SVG の <image> を拾う（本ごとに 1 回。開いている間は覚えておく）。
      飾りは出さない: 本の中に 3 回以上出てくる同じ絵（区切りの模様など）、小さすぎる絵。同じ絵の 2 回目も出さない */
@@ -4213,6 +4549,7 @@ html body .bmfind input { padding-left: 32px; }
     $('rdBody').innerHTML = `<iframe class="rframe" src="${MB_BASE}rd/${b.id}/${encodeURIComponent(b.path.split(/[\\/]/).pop())}${page ? '#page=' + page : ''}" title="PDF"></iframe>`;
   }
   function goEpub(i, frag) {
+    if (ED.cur) edFinish();
     S.idx = i; S.pendingFrag = frag || ''; S.pendingPic = null; nxReset();
     $('frame').src = rdUrl(S.book.id, S.book.spine[i]) + (frag || '');
     setProg(i, S.book.spine.length, 0);
@@ -4376,8 +4713,9 @@ html body .bmfind input { padding-left: 32px; }
     const sb = !TTS.speaking && S.mode !== 'pdf' ? selBlock() : null, marked = sb && markHere(sb);
     const bm = sb ? (marked ? `<button data-t="bm" class="bm" title="この段落のしおりを外す">🔖 外す</button>`
         : `<button data-t="bm" class="bm" title="選んだ段落にしおりを挟む">🔖 しおり</button>`) : '';
+    const eb = !TTS.speaking && edSel() ? `<button data-t="ed" class="bm" title="選んだ文を直す（E）">✏️ 直す</button>` : '';
     if (NOTTS) { b.innerHTML = bm; if (!bm) b.hidden = true; return; }   // iPhone: 🔊 はなし（🔖 だけ）
-    b.innerHTML = bm
+    b.innerHTML = bm + eb
       + (TTS.speaking
       ? `<button data-t="stop" title="読み上げを止める">⏹ 停止</button><button data-t="pause" title="${TTS.paused ? '再開' : '一時停止'}">${TTS.paused ? '▶' : '⏸'}</button>`
       : `<button data-t="read" class="main" title="選んだ文章を読み上げる">🔊 読む</button>`)
@@ -4393,6 +4731,7 @@ html body .bmfind input { padding-left: 32px; }
     b.addEventListener('click', (e) => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.t === 'bm') Promise.resolve(markBtn(t)).then(() => { if (!$('catPop')) ttsRender(); });
+      else if (t.dataset.t === 'ed') edKey();
       else if (t.dataset.t === 'read') { TTS.src = null; ttsSpeak(); }
       else if (t.dataset.t === 'stop') { ttsStop(); ttsHide(); }
       else if (t.dataset.t === 'pause') { if (TTS.paused) ttsGo(); else ttsPause(); }
@@ -4413,6 +4752,7 @@ html body .bmfind input { padding-left: 32px; }
   function ttsCheck(doc, frame) {
     setTimeout(() => {
       if (!synth || $('rd').classList.contains('hidden')) return;
+      if (ED.cur) { if (!TTS.speaking) ttsHide(); return; }   // ✏️ 直している間は 出さない
       if (!TTS.voices.length) loadVoices();
       const sel = doc.getSelection(); const t = sel && sel.rangeCount ? sel.toString().trim() : '';
       if (t.length < 2) { if (!TTS.speaking) ttsHide(); return; }
@@ -4460,7 +4800,8 @@ html body .bmfind input { padding-left: 32px; }
     const tcSel = { vi: '.lang-line.vi', en: '.lang-line:is(.en, [lang="en"]):not(.vi)', ja: '.lang-line:is(.jp, .ja, [lang="ja"]):not(.vi)' };
     const tcCss = TC_LANGS.filter(([k]) => S.tc[k]).map(([k]) => `.pair > ${tcSel[k]}, .trio > ${tcSel[k]} { color: ${tcColor(S.tc[k], k, rt)} !important; }`).join(' ');
     const fnt = fontOf(S.font), lay = layCss();
-    if (fnt.stack) fontLink(d);
+    if (fnt.stack || flAny()) fontLink(d);
+    langGuess(d);
     st.textContent = `${vsTouch.matches ? 'html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }' : ''}
       html { background: ${c[0]} !important; }
       body { background: ${c[0]} !important; color: ${c[1]} !important; max-width: ${lay.w} !important; margin: 0 ${lay.mr} 0 ${lay.ml} !important; padding: 26px ${lay.pad} 90px !important;
@@ -4469,6 +4810,8 @@ html body .bmfind input { padding-left: 32px; }
       ${S.lay.pg != null ? `body p { margin-top: 0 !important; margin-bottom: ${S.lay.pg}em !important; }` : ''}
       body * { color: inherit; } a { color: ${c[2]} !important; }
       ${fnt.stack ? `body, body :not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.stack} !important; }` : ''}
+      ${fnt.ja ? `body:lang(ja), body :lang(ja):not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.ja} !important; }` : ''}
+      ${flCss()}
       img, svg, video { max-width: 100% !important; height: auto; max-height: 92vh; object-fit: contain; }
       ${rt === 'dark' ? `img { opacity: .92; }
       /* 対訳ブックの EN / VI の色・引用の薄い背景は、本のCSSが上書きするので、夜テーマでは明るい色に直す */
@@ -4500,11 +4843,17 @@ html body .bmfind input { padding-left: 32px; }
       [data-rdbms]::after, [data-rdbmx]::before { content: ""; position: absolute; left: -15px; width: 5px; border-radius: 3px; background: var(--bmc, #f0a73a); opacity: .55; }
       [data-rdbms]::after { top: 1.7em; bottom: -.8em; }
       [data-rdbmx]::before { top: -.2em; bottom: -.8em; }
+      html[data-rded] :is(${ED_SEL}):not(:has(${ED_SEL})):hover { outline: 2px dashed ${c[2]}; outline-offset: 4px; border-radius: 4px; cursor: text !important; }
+      html[data-rded] a { cursor: text !important; }
+      :is(${ED_SEL}):has(> textarea.rded) { outline: none !important; }
+      textarea.rded { display: block; box-sizing: border-box; width: calc(100% + 20px); margin: -4px -10px; padding: 4px 10px; border: 0; border-radius: 8px; outline: 2px solid ${c[2]};
+        background: color-mix(in srgb, ${c[2]} 9%, ${c[0]}); color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-indent: 0; resize: none; overflow: hidden; }
       [data-rdflash] { animation: rdflash 1.8s ease-out; border-radius: 4px; }
       @keyframes rdflash { 0%, 35% { background: rgba(240,167,58,.32); } 100% { background: transparent; } }
       img[data-rdflash], svg[data-rdflash] { animation: rdflashpic 1.8s ease-out; outline-offset: 4px; }
       @keyframes rdflashpic { 0%, 35% { outline: 4px solid rgba(240,167,58,.75); } 100% { outline: 4px solid rgba(240,167,58,0); } }`;
     bmBookSize(d); bmBookFont(d);
+    if (ED.cur && ED.cur.size) setTimeout(ED.cur.size, 60);
   }
   // しおり一覧の文字の大きさ = 本文の大きさ（A− / A+ で変えたあとの 実際の大きさを測る。英語・ベトナム語それぞれ）
   function bmBookSize(d) {
@@ -4546,7 +4895,7 @@ html body .bmfind input { padding-left: 32px; }
     const se = d.scrollingElement;
     markRibbons();
     if (S.pendingPic != null && se) { const n = S.pendingPic; S.pendingPic = null; S.pendingAt = null; S.restoreY = 0; setTimeout(() => picShow(n), 80); }
-    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => (at.sr ? srShow(at) : scrollToMark(at)), 80); }
+    else if (S.pendingAt && se) { const at = S.pendingAt; S.pendingAt = null; S.restoreY = 0; setTimeout(() => (at.sr ? srShow(at) : at.ed != null ? edSee(at.ed) : scrollToMark(at)), 80); }
     else if (S.restoreY && se) { const y = S.restoreY; S.restoreY = 0; setTimeout(() => holdFrac(d, se, y), 60); }
     else if (!S.pendingFrag && se) se.scrollTop = 0;
     S.pendingFrag = '';
@@ -4557,6 +4906,9 @@ html body .bmfind input { padding-left: 32px; }
     d.addEventListener('keydown', markKeys);
     d.addEventListener('click', () => { if (S.editing) finishEdit(); });
     d.addEventListener('click', ribbonClick, true);
+    if (ED.cur) edFinish();
+    d.addEventListener('click', edClick, true);
+    d.documentElement.toggleAttribute('data-rded', ED.on); edBar();
     d.addEventListener('mousedown', closeCatPick);
     d.addEventListener('mousedown', () => closeCatEd());
     d.addEventListener('keydown', catPopKey, true);
@@ -4723,7 +5075,8 @@ html body .bmfind input { padding-left: 32px; }
   async function openLive(key, at) {
     let d;
     try { d = await api('/api/rd/live?key=' + encodeURIComponent(key)); } catch (e) { return toast(e.message, 'err'); }
-    S.book = { key }; S.mode = 'live'; S.liveData = d; S.pendingAt = at || null;
+    const sk = styKeyOf({ key }, true), sty = await styGet(sk);
+    S.book = { key }; S.mode = 'live'; S.liveData = d; S.pendingAt = at || null; stySet(sty, sk);   // 🎨 この本の見た目
     $('rdTitle').textContent = d.title; $('rdSub').textContent = d.author || '';
     ['rdSmaller', 'rdBigger', 'thWrap', 'rdToc', 'rdFoot', 'rdMark'].forEach((x) => $(x).classList.remove('hidden'));
     $('rdPics').classList.add('hidden');   // 翻訳中の本: 絵の一覧はなし
@@ -4861,15 +5214,15 @@ html body .bmfind input { padding-left: 32px; }
     }
   }
   loadReading().then(() => loadLib(false)).then(loadMarks).then(openFromHash).then(loadInbox);
-  window.MB_refresh = () => ($('rd').classList.contains('hidden') ? loadReading().then(() => loadLib(false)).then(loadMarks) : loadMarks());
+  window.MB_refresh = () => ($('rd').classList.contains('hidden') ? loadReading().then(() => loadLib(false)).then(loadMarks) : (styReload(), loadMarks()));
   window.MB_inbox = loadInbox;
   window.addEventListener('hashchange', openFromHash);
   pollJobs();
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261215-155647"></script>
+<script src="emoji.js?v=20261216-122138"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261215-155647"></script>
+<script src="mobile.js?v=20261216-122138"></script>
 </body>
 </html>

@@ -255,6 +255,25 @@
     changed('like');
     return library();
   }
+  /* 🎨 本ごとの見た目（server.py の api_rd_style と同じ）: kv styles:<名前> = {ファイル名（小文字）: {font, fl, al, tc, lh, pg, t}} */
+  async function styleGet(k) { return { style: ((await kvGet(await uk('styles'))) || {})[k] || null }; }
+  function styleMerge(items) {   // 同じ本は t の新しい方。変わったら true
+    return lock(async () => {
+      const key = await uk('styles'), m = (await kvGet(key)) || {};
+      let ch = false;
+      for (const [k, v] of Object.entries(items || {})) {
+        if (!k || !v || typeof v !== 'object') continue;
+        if ((+v.t || 0) > (+(m[k] || {}).t || 0)) { m[k] = v; ch = true; }
+      }
+      if (ch) await kvPut(key, m);
+      return ch;
+    });
+  }
+  async function styleSave(b) {
+    if (!b.items || typeof b.items !== 'object') throw new Error('items がありません');
+    if (await styleMerge(b.items)) changed('style');
+    return { ok: true };
+  }
   async function shelfTrash(b) {
     const ids = Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')];   // ☑️ まとめて削除 = ids
     let last = '', n = 0;
@@ -795,6 +814,7 @@
       case '/api/rd/bookmark/cats': return bookmarkCats(b);
       case '/api/rd/bookmark/export': return bookmarkExport(b);
       case '/api/rd/reading': return post ? readingSave(b) : lock(readLoad);
+      case '/api/rd/style': return post ? styleSave(b) : styleGet(q.get('k') || '');
       case '/api/rd/shelf/add': return shelfAdd(b);
       case '/api/rd/shelf/mkdir': return shelfMkdir(b);
       case '/api/rd/shelf/hide': return shelfHide(b);
@@ -839,5 +859,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, library, changed, hex, epubInfo, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, library, changed, hex, epubInfo, swDrop, EMAIL });
 })();
