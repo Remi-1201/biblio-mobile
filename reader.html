@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-100116';</script>
+<script>window.MB_VER = '20261217-101559';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-100116"></script>
-<script src="epub_edit.js?v=20261217-100116"></script>
-<script src="backend.js?v=20261217-100116"></script>
-<script src="i18n.js?v=20261217-100116"></script>
+<script src="shared.js?v=20261217-101559"></script>
+<script src="epub_edit.js?v=20261217-101559"></script>
+<script src="backend.js?v=20261217-101559"></script>
+<script src="i18n.js?v=20261217-101559"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -669,8 +669,9 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .fontpop .fp-lg button.set small { color: var(--accent-hover); font-weight: 700; }
 .fontpop .fp-lg button.on { border-color: var(--accent); color: var(--accent-hover); }
 .fontpop .fp-tc { display: flex; align-items: center; gap: 4px; padding: 3px 8px; }
-.fontpop .fp-tc .cs { display: grid; grid-template-columns: repeat(7, 28px); gap: 5px; padding: 2px 0; }   /* 1 段目 = もとの 7 色、2 段目 = 足した色 */
-.fontpop .fp-tc > b { width: 28px; flex: none; font-size: 12px; color: var(--muted); }
+.fontpop .fp-l3 { grid-template-columns: repeat(3, 1fr); }
+.fontpop .fp-l3 small .dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; vertical-align: -1px; box-shadow: 0 0 0 1px var(--line); }
+.fontpop .fp-tc .cs { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; padding: 2px 0; } .fontpop .fp-tc .cs button { width: 100%; }
 .fontpop .fp-tc button { width: 28px; height: 28px; flex: none; justify-content: center; padding: 0; border-radius: 8px; font: 700 15px Georgia, "Times New Roman", serif;
   border: 1px solid var(--line); }
 .fontpop .fp-tc button.fp-auto { border-style: dashed; }
@@ -1061,8 +1062,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-100116">
-<link rel="stylesheet" href="mobile.css?v=20261217-100116">
+<link rel="stylesheet" href="theme.css?v=20261217-101559">
+<link rel="stylesheet" href="mobile.css?v=20261217-101559">
 </head>
 <body>
 <header class="top">
@@ -1775,6 +1776,7 @@ html body .bmfind input { padding-left: 32px; }
     ['teal', '青緑', '#447F83', '#8FC1C5'], ['jade', '翡翠', '#649485', '#9CC7B9'], ['mint', '白緑', '#D9E8DD', '#D9E8DD'], ['sage', '灰緑', '#739484', '#AFC7BA'], ['cocoa', 'こげ茶', '#523C2F', '#CDB09E']];
   const TC_LANGS = [['vi', 'VI'], ['en', 'EN'], ['ja', 'JP']];
   /* 章のタイトルの色: S.tc の hvi / hen / hja（'' = 本のデザインの色）。対訳・三言語ブックは class、ほかの本は h1–h3。言語は lang（langMark が補う） */
+  S.tcLg = S.txLg = '';   // Aa の「文字の色」「太字・斜体・大きさ」で 選んでいる言語（'' = まだ選んでいない → 本の言語）
   S.tcTab = '';   // Aa の「文字の色」で いま選んでいるほう: '' = 本文、'h' = 章のタイトル
   const htSel = (k) => `:is(h1, h2, h3, .vi-title, .en-title, .ja-title):lang(${k})`;
   function htCss(rt) {
@@ -1819,6 +1821,10 @@ html body .bmfind input { padding-left: 32px; }
     const SMP = { '': 'Reading · Đọc sách · 読書', vi: 'Gió xuân khẽ thổi qua.', en: 'A spring breeze blew softly.', ja: '春の風が、そっと吹いた。' };
     const pv = (s) => FONTS.reduce((t, f) => (f.jp ? t.replaceAll(`"${f.name}"`, `"${f.name} smp"`).replaceAll(`"${f.name} JP"`, `"${f.name} smp"`) : t), s || '');   // 見本は 見本の字だけの小さいファイル（smp-*.woff2）で
     const lgs = (S.mode === 'epub' && S.book && S.book.lgs) || [], lgN = (k) => (k ? (k === 'ja' ? 'JP' : k.toUpperCase()) : 'すべて');
+    // 文字の色・太字など も フォントと同じく 言語のタブで 1 つずつ（タブの小さい字 = いまの設定）
+    const lg0 = S.sl || (lgs.length && !lgs.includes('vi') ? lgs[0] : 'vi'), cl = S.tcLg || lg0, xl = S.txLg || lg0, tx = S.tx[xl];
+    const colOf = (k, id) => (!id && S.tcTab ? htDef(k, rt) : tcColor(id, k, rt));
+    const lgTabs = (at, cur, sm) => `<div class="fp-lg fp-l3">${TC_LANGS.map(([k, n]) => { const [h, set] = sm(k); return `<button data-${at}="${k}" class="${cur === k ? 'on' : ''} ${set ? 'set' : ''}" aria-pressed="${cur === k}"><span translate="no">${n}</span><small>${h}</small></button>`; }).join('')}</div>`;
     $('fontPop').innerHTML = `<div class="fp-own">この本だけの設定 ・ 文字の大きさは この端末だけ</div>${lgs.length > 1 ? `<div class="fp-h">表示する言語</div>
       <div class="fp-al fp-tk">${['', ...lgs].map((k) => `<button data-sl="${k}" class="${S.sl === k ? 'on' : ''}" aria-pressed="${S.sl === k}"${k ? ' translate="no"' : ''}>${lgN(k)}</button>`).join('')}</div>` : ''}<div class="fp-sz"><div class="fp-h">文字の大きさ</div><div class="fp-szr"><button data-fs="-1" title="文字を小さく">A−</button><span>${S.fs}%</span><button data-fs="1" title="文字を大きく">A＋</button></div></div>
       <div class="fp-h">揃え</div>
@@ -1826,11 +1832,13 @@ html body .bmfind input { padding-left: 32px; }
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="${d}"/></svg></button>`).join('')}</div>
       <div class="fp-h">文字の色</div>
       <div class="fp-al fp-tk">${[['', '本文'], ['h', '章のタイトル']].map(([k, n]) => `<button data-tk="${k}" class="${S.tcTab === k ? 'on' : ''}" aria-pressed="${S.tcTab === k}">${n}</button>`).join('')}</div>
-      ${TC_LANGS.map(([lg, lb]) => { const key = S.tcTab + lg; return `<div class="fp-tc"><b translate="no">${lb}</b><span class="cs">${TCOLS.map(([id, n]) => `<button data-tc="${key}:${id}" class="${id ? '' : 'fp-auto'} ${(S.tc[key] || '') === id ? 'on' : ''}"
-        title="${n}" style="background:${bg};color:${!id && S.tcTab ? htDef(lg, rt) : tcColor(id, lg, rt)}" translate="no">A</button>`).join('')}</span></div>`; }).join('')}
+      ${lgTabs('tcl', cl, (k) => { const c = S.tc[S.tcTab + k] || ''; return [`<i class="dot" style="background:${colOf(k, c)}"></i>${TCOLS.find((x) => x[0] === c)?.[1] || ''}`, c]; })}
+      <div class="fp-tc"><span class="cs">${TCOLS.map(([id, n]) => `<button data-tc="${S.tcTab + cl}:${id}" class="${id ? '' : 'fp-auto'} ${(S.tc[S.tcTab + cl] || '') === id ? 'on' : ''}"
+        title="${n}" style="background:${bg};color:${colOf(cl, id)}" translate="no">A</button>`).join('')}</span></div>
       <div class="fp-h">太字 ・ 斜体 ・ 大きさ</div>
-      ${TC_LANGS.map(([lg, lb]) => { const x = S.tx[lg]; return `<div class="fp-tc fp-tx"><b translate="no">${lb}</b><button data-tx="${lg}:b" class="tb ${x.b ? 'on' : ''}" aria-pressed="${x.b}" title="太字" translate="no">B</button><button data-tx="${lg}:i" class="tl ${x.i ? 'on' : ''}" aria-pressed="${x.i}" title="斜体" translate="no">I</button>
-        <span class="tz"><button data-tx="${lg}:-" title="文字を小さく" ${x.z <= 60 ? 'disabled' : ''}>A−</button><button data-tx="${lg}:0" class="zv ${x.z !== 100 ? 'set' : ''}" title="100% に戻す" translate="no">${x.z}%</button><button data-tx="${lg}:+" title="文字を大きく" ${x.z >= 180 ? 'disabled' : ''}>A＋</button></span></div>`; }).join('')}
+      ${lgTabs('txl', xl, (k) => { const x = S.tx[k]; return [`<span translate="no">${x.b ? '<b>B</b> ' : ''}${x.i ? '<em>I</em> ' : ''}${x.z}%</span>`, x.b || x.i || x.z !== 100]; })}
+      <div class="fp-tc fp-tx"><button data-tx="${xl}:b" class="tb ${tx.b ? 'on' : ''}" aria-pressed="${tx.b}" title="太字" translate="no">B</button><button data-tx="${xl}:i" class="tl ${tx.i ? 'on' : ''}" aria-pressed="${tx.i}" title="斜体" translate="no">I</button>
+        <span class="tz"><button data-tx="${xl}:-" title="文字を小さく" ${tx.z <= 60 ? 'disabled' : ''}>A−</button><button data-tx="${xl}:0" class="zv ${tx.z !== 100 ? 'set' : ''}" title="100% に戻す" translate="no">${tx.z}%</button><button data-tx="${xl}:+" title="文字を大きく" ${tx.z >= 180 ? 'disabled' : ''}>A＋</button></span></div>
       <div class="fp-sep"></div><div class="fp-h">フォント</div>`
       + `<div class="fp-lg">${[['', '全体'], ...TC_LANGS].map(([k, n]) => `<button data-fl="${k}" class="${S.flTab === k ? 'on' : ''} ${k && S.fl[k] ? 'set' : ''}" title="${k ? 'この言語だけの字体' : '本ぜんたいの字体'}">${k ? `<span translate="no">${n}</span>` : `<span>${n}</span>`}<small>${k && !S.fl[k] ? '＝' : esc(fontOf(k ? S.fl[k] : S.font).name)}</small></button>`).join('')}</div>`
       + list.map((f, i) => `${f.jp && !list[i - 1].jp ? '<div class="fp-h">日本語 ・ 手書き風</div>' : f.hw && !list[i - 1].hw ? '<div class="fp-h">ベトナム語・英語 ・ 手書き風</div>' : ''}<button data-font="${f.id}" class="${cur === f.id ? 'on' : ''}" style="${f.stack ? `font-family:${esc(pv(f.stack))}` : ''}">
@@ -1851,6 +1859,8 @@ html body .bmfind input { padding-left: 32px; }
     const sl = e.target.closest('[data-sl]');
     if (sl) return keepRead(() => { S.sl = sl.dataset.sl; styPut(true); renderFontPop(); setRT(); });
     const tk = e.target.closest('[data-tk]'); if (tk) { S.tcTab = tk.dataset.tk; renderFontPop(); return; }
+    const cl = e.target.closest('[data-tcl]'), xl = e.target.closest('[data-txl]');
+    if (cl || xl) { if (cl) S.tcLg = cl.dataset.tcl; else S.txLg = xl.dataset.txl; renderFontPop(); return; }
     if (a) return keepRead(() => { S.al = a.dataset.al; styPut(true); renderFontPop(); setRT(); });
     if (t) { const [lg, id] = t.dataset.tc.split(':'); S.tc = { ...S.tc, [lg]: id }; styPut(true); renderFontPop(); setRT(); return; }
     const x = e.target.closest('[data-tx]');
@@ -5715,8 +5725,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261217-100116"></script>
+<script src="emoji.js?v=20261217-101559"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-100116"></script>
+<script src="mobile.js?v=20261217-101559"></script>
 </body>
 </html>

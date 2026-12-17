@@ -67,7 +67,7 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   /* A− A＋ は Aa（フォント）の小窓の中へ（🔍 の場所をゆずって 1 行に収める） */
   #rdSmaller, #rdBigger { display: none !important; }
   .fp-sz { display: block; }
-  .fontpop .fp-tc .cs { grid-template-columns: repeat(7, 34px); gap: 7px; } .fontpop .fp-tc .cs button { width: 34px; height: 32px; }
+  .fontpop .fp-tc .cs { gap: 8px; } .fontpop .fp-tc .cs button { height: 36px; }
   .fontpop .fp-tx button { width: 42px; height: 38px; } .fontpop .fp-tx .tz .zv { width: 58px; }   /* 太字・斜体・大きさ: 指で押せる大きさ */
   /* フォント・レイアウトの小窓: 画面の下から出す */
   .fontpop { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(64px + env(safe-area-inset-bottom)) !important;
