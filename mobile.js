@@ -272,20 +272,20 @@
   async function libScan(pcShelf, id) {
     const F = 'id,name,mimeType,size,modifiedTime', mine = pcShelf.filter((e) => /^Ebook(\/|$)/.test(e.folder || '')).map((e) => nkey(e.fn));
     const walk = async (rootId) => {
-      const files = new Map(), folders = [], seen = new Set(), todo = [[rootId, 'Ebook']];
+      const files = new Map(), folders = [], dirs = new Map([['Ebook', rootId]]), seen = new Set(), todo = [[rootId, 'Ebook']];
       const step = async ([dir, path]) => {
         if (seen.has(dir)) return []; seen.add(dir);
         if (seen.size > 400) throw new Error('too many folders');   // 途中までの一覧で「消えた」と まちがえない
         const next = [];
         for (const k of await dListAll(`'${dir}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='${EPUB}' or mimeType='application/octet-stream')`, F)) {
           const name = winName(k.name);
-          if (k.mimeType === FOLDER) { next.push([k.id, path + '/' + name]); if (path === 'Ebook' && !/^[._]/.test(name)) folders.push(name); }
+          if (k.mimeType === FOLDER) { next.push([k.id, path + '/' + name]); if (!dirs.has(path + '/' + name)) dirs.set(path + '/' + name, k.id); if (path === 'Ebook' && !/^[._]/.test(name)) folders.push(name); }
           else if (/\.epub$/i.test(name)) { const q = nkey(name); if (!files.has(q)) files.set(q, []); files.get(q).push({ f: k, fn: name, folder: path }); }
         }
         return next;
       };
       while (todo.length) todo.push(...(await Promise.all(todo.splice(0, 6).map(step))).flat());
-      return { id: rootId, files, folders: folders.sort(), hit: mine.filter((k) => files.has(k)).length };
+      return { id: rootId, files, dirs, folders: folders.sort(), hit: mine.filter((k) => files.has(k)).length };
     };
     if (id) { try { const r = await walk(id); if (r.files.size && (r.hit || !mine.length)) return r; } catch (e) { if (netErr(e) || !e.status) throw e; } }   // 覚えた id が だめになった → 探し直す
     let best = null;
@@ -315,11 +315,98 @@
     }
     return { shelf: out, folders: lib.folders, lib: true };
   }
+  /* ---------- 📤 iPhone で「📥 本を追加」した本 → ドライブの Ebook/<フォルダ> へ（PC・ほかの端末にも出る） ----------
+     本の情報の up = 追加した人（まだ送っていない）。upR = 中継に置いた（PC が Ebook へ移す）。
+     drive.file の権限では、アプリが作っていないフォルダ（Ebook/JP など）に書けないことがある（403 / 404）
+     → Biblio-sync/<名前>/add/<本の id>.epub と .json に置き、PC（server.py の _ms_adds）が Ebook へ移す。 */
+  const inEbook = (b) => /^Ebook(\/|$)/.test(b.folder || '');
+  async function upPrep(user) {       // 送る前の準備: 前の版で入れた本にも 印を付ける・PC と同じ ファイル名に そろえる
+    if (!(await MB.kvGet('upMig'))) {
+      // 自分で入れた本だけ: ドライブから来た本は meta / goneMod がある・mtime が整数（自分で入れた本は Date.now()/1000）→ ドライブで消した本を 送り返さない
+      for (const b of await MDB.all('books')) if (b.local && !b.cloud && !b.up && !b.goneMod && !b.meta && b.mtime % 1 && inEbook(b)) { b.up = user; await MDB.put('books', b); }
+      await MB.kvPut('upMig', 1);
+    }
+    for (const b of await MDB.all('books')) {
+      const fn = winName(b.fn); if (b.up !== user || b.cloud || fn === b.fn) continue;   // 濁点が分かれた名前（NFD）・Windows で使えない字 → 本の id が PC と ちがってしまう
+      const id = await MB.idOfFn(fn), o = 'book:' + b.id, n = 'book:' + id, old = String(b.fn).toLowerCase();
+      if (id !== b.id) {
+        if (await MDB.get('books', id)) continue;
+        await MDB.put('files', await MDB.get('files', b.id), id);
+      }
+      await MDB.put('books', { ...b, id, fn, name: fn.replace(/\.epub$/i, ''), path: b.folder + '/' + fn });
+      await MB.lock(async () => {
+        const m = (await MB.kvGet('fnof')) || {}; delete m[b.id]; m[id] = fn; await MB.kvPut('fnof', m);
+        const d = await MB.bmLoad(), s = await stLoad(); let c = false;
+        for (const x of d.items) if (x.k === o) { x.k = n; if (x.fn) x.fn = fn; s.dirty[x.id] = Date.now(); c = true; }
+        if (c) { await MB.bmWrite(d); await stSave(s); }
+        const r = await MB.readLoad(); for (const x of r.recent) if (x.k === o) x.k = n;
+        if (r.pos[o]) { r.pos[n] = r.pos[o]; delete r.pos[o]; } await MB.kvPut(await MB.uk('reading'), r);
+        for (const q of ['likes', 'styles']) { const k = await MB.uk(q), v = (await MB.kvGet(k)) || {}; if (v[old] && old !== fn.toLowerCase()) { v[fn.toLowerCase()] = v[old]; delete v[old]; await MB.kvPut(k, v); } }
+        const e = (await MB.kvGet('eds')) || {}; if (id !== b.id && e[b.id]) { e[id] = e[b.id]; delete e[b.id]; await MB.kvPut('eds', e); }
+      });
+      if (id !== b.id) { await MDB.del('books', b.id); await MDB.del('files', b.id); MB.swDrop(b.id); }
+    }
+  }
+  async function dUpload(name, parent, blob, show) {   // 大きな EPUB も送れる形（resumable）。送り終わるまで ドライブには出ない
+    const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,modifiedTime', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + G.token, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': EPUB }, body: JSON.stringify({ name, parents: [parent], mimeType: EPUB }) });
+    if (r.status === 401) { G.token = null; localStorage.removeItem('gtok'); throw new Error('401'); }
+    const to = r.ok && r.headers.get('Location');
+    if (!to) { const e = new Error(r.status + ' ' + (await r.text()).slice(0, 160)); e.status = r.status; throw e; }
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open('PUT', to); x.setRequestHeader('Content-Type', EPUB);
+      x.upload.onprogress = (e) => show(e.loaded / Math.max(1, blob.size));
+      x.onerror = x.onabort = () => rej(new Error(L('送っている途中で 通信が切れました', 'The connection was lost while uploading')));
+      x.onload = () => {
+        let j = null; try { j = JSON.parse(x.responseText); } catch { /* 下で */ }
+        if (x.status < 300 && j && j.id) return res(j);
+        rej(Object.assign(new Error(x.status + ' ' + String(x.responseText).slice(0, 160)), { status: x.status }));
+      };
+      x.send(blob);
+    });
+  }
+  async function upBooks(user, lib) {
+    let changed = false;
+    for (const b0 of await MDB.all('books')) {
+      if (b0.up !== user || b0.upR || b0.cloud || !b0.local || !inEbook(b0) || winName(b0.fn) !== b0.fn) continue;
+      const file = await MDB.get('files', b0.id); if (!file) continue;
+      const nm = b0.name.replace(/_/g, ' ').slice(0, 40), show = (p) => dlBar([`☁️⬆️ ${Math.round(Math.min(1, p) * 100)}%  ${nm}`, Math.min(100, p * 100)]);
+      const done = async (o) => {       // 送っている間に 読まれた・消されたかもしれない → いまの情報に足す
+        const b = await MDB.get('books', b0.id); if (!b) return;
+        Object.assign(b, o); if (o.cloud) { delete b.up; delete b.goneMod; } await MDB.put('books', b); changed = true;
+      };
+      try {
+        show(0);
+        let f = null;
+        try {
+          let dir = lib.id, path = 'Ebook';
+          for (const s of b0.folder.split('/').slice(1)) { path += '/' + s; const k = [...lib.dirs.keys()].find((x) => nkey(x) === nkey(path)); if (!k) lib.dirs.set(path, await dFolder(s, dir)); dir = lib.dirs.get(k || path); }   // 大文字・小文字だけ ちがうフォルダは 同じもの（Windows と同じ）
+          f = await dUpload(b0.fn, dir, file, show);
+        } catch (e) { if (e.status !== 403 && e.status !== 404) throw e; }   // このフォルダには 書けない → 中継
+        if (f) {
+          await done({ cloud: { id: f.id, size: +f.size || file.size, mod: f.modifiedTime || '' } });
+          toast(L(`☁️ 「${nm}」を Google ドライブに入れました → ${b0.folder}`, `☁️ “${nm}” was added to Google Drive → ${b0.folder}`), false, 6000);
+        } else {
+          const add = await dFolder('add', (await stLoad()).drive.dir);
+          if (!(await dFind(b0.id + '.epub', add))) await dUpload(b0.id + '.epub', add, file, show);
+          if (!(await dFind(b0.id + '.json', add))) await dWrite(b0.id + '.json', add, { fn: b0.fn, folder: b0.folder, size: file.size });
+          await done({ upR: 1 });
+          toast(L(`☁️ 「${nm}」を送りました。PC の Biblio が動いているとき ${b0.folder} に入ります`, `☁️ “${nm}” was sent. It goes into ${b0.folder} when Biblio is running on the PC`), false, 8000);
+        }
+      } catch (e) {
+        if (e.message === '401') throw e;
+        toast('☁️ ⚠️ ' + L(`「${nm}」を Google ドライブに送れませんでした（次の同期で もう一度）`, `“${nm}” could not be sent to Google Drive (will retry at the next sync)`) + ': ' + e.message, true, 8000);
+        break;
+      } finally { dlBar(null); }
+    }
+    return changed;
+  }
   /* PC の本棚（pc.json の shelf）＋ ドライブの Ebook → iPhone の本棚。PC の無い人は ↑ ドライブから */
   async function syncShelf(P, manual, opened) {
     if (!G.ro) { G.shelf = 'noro'; return false; }
     const s0 = await stLoad();
-    let drive = null, sig = '', libId = '';
+    let drive = null, sig = '', libId = '', libNow = null;
+    const me = await MB.user(), upNow = G.upNow; G.upNow = false;
     if (!P || !Array.isArray(P.shelf)) {
       if (!manual && s0.shelfSrc === 'drive' && Date.now() - (s0.shelfAt || 0) < 600000) { metaRun(); return false; }   // 10 分に 1 回
       const D = await driveShelf();
@@ -329,11 +416,12 @@
     }
     else {
       sig = JSON.stringify(P.shelf);
-      if (manual || opened || sig !== s0.shelfSig || Date.now() - (s0.shelfAt || 0) > 600000) {   // アプリを開いたとき・PC の本棚が変わったとき・10 分に 1 回
+      await upPrep(me);
+      if (manual || opened || upNow || sig !== s0.shelfSig || Date.now() - (s0.shelfAt || 0) > 600000) {   // アプリを開いたとき・PC の本棚が変わったとき・10 分に 1 回
         let lib = null;
         try { lib = await libScan(P.shelf, s0.libId); }
         catch (e) { if (e.message === '401') throw e; if (s0.libId) { metaRun(); if (manual) throw e; return false; } }   // 今回は見られなかった → 前の一覧のまま（pc.json だけで合わせると ドライブで足した本が消える）
-        if (lib) { P = libMerge(P, lib); libId = lib.id; }
+        if (lib) { P = libMerge(P, lib); libId = lib.id; libNow = lib; }
       }
     }
     G.shelf = P.shelf.length ? '' : (drive ? 'empty' : '');
@@ -361,7 +449,7 @@
         }
         const was = b.cloud, same = was && was.id === cloud.id && was.mod === cloud.mod;
         if (same && b.folder === e.folder && b.mtime === mtime) continue;
-        if (!was) { b.local = true; if (b.goneMod && b.goneMod !== cloud.mod) b.stale = true; delete b.goneMod; }   // 自分で入れた本が PC の本棚にもあった・一度ドライブから消えた本が戻った
+        if (!was) { b.local = true; delete b.up; delete b.upR; if (b.goneMod && b.goneMod !== cloud.mod) b.stale = true; delete b.goneMod; }   // 自分で入れた本が PC の本棚にもあった・一度ドライブから消えた本が戻った
         else if (!same) {                                                  // PC で作り直された本 → 新しい方を取り直す
           if (b.local) b.stale = true;                                     // 前の分は 取り直すまで残す（オフラインでも読める）→ 開くとき backend.js の bookGet が取り直す
           else { b.meta = false; b.size = cloud.size; }
@@ -381,13 +469,14 @@
         if (Object.keys(fnof).length) await MB.kvPut('fnof', Object.assign((await MB.kvGet('fnof')) || {}, fnof));
         if (Array.isArray(P.folders)) {   // フォルダの一覧 = ドライブにあるもの ＋ iPhone で作ったもの（myFolders）。ドライブで消した・名前を変えたフォルダは残さない（本が残っていれば 本の folder から出る）
           const now = P.folders.filter((x) => typeof x === 'string'), fs = (await MB.kvGet('folders')) || [];
-          const mine0 = (await MB.kvGet('myFolders')) || [], mine = mine0.filter((x) => !now.includes(x));   // ドライブにもできた → これからはドライブに合わせる
+          const mine0 = (await MB.kvGet('myFolders')) || [], mine = mine0.filter((x) => !now.some((y) => nkey(y) === nkey(x)));   // ドライブにもできた → これからはドライブに合わせる
           if (mine.length !== mine0.length) await MB.kvPut('myFolders', mine);
           const next = [...new Set([...fs.filter((x) => now.includes(x) || mine.includes(x)), ...now])];
           if (JSON.stringify(next) !== JSON.stringify(fs)) { await MB.kvPut('folders', next); changed = true; }
         }
       });
     }
+    if (libNow && await upBooks(me, libNow)) changed = true;   // 📤 iPhone で足した本 → ドライブへ
     metaRun();
     return changed;
   }
@@ -744,7 +833,12 @@
     if (y + lh > b || y < a) se.scrollTop += y - (a + (b - a) * 0.35);
   }
   if (VV) { VV.addEventListener('resize', () => { kbFit(); setTimeout(kbFit, 250); }); VV.addEventListener('scroll', kbFit); }
-  addEventListener('mb-changed', () => { G.chg = true; auto(4000); paint(); markCloud(); });
+  addEventListener('mb-changed', (e) => {
+    if (e.detail === 'add') {
+      G.upNow = true;
+      if (!tokenOk() || !navigator.onLine) stLoad().then((s) => { if (s.libId) toast(L('☁️ Google ドライブへは、次に ☁️ で同期したときに送ります', '☁️ It will be sent to Google Drive at the next ☁️ sync'), false, 6000); }).catch(() => {});
+    }
+    G.chg = true; auto(e.detail === 'add' ? 300 : 4000); paint(); markCloud(); });
   /* 🆕 新しいバージョン: アプリに戻ってきたとき version.json を見て、変わっていたら自動で読み直す
      （iPhone はアプリを裏に置いたままにするので、読み直さないと古いまま）。読んでいた本はそのまま開き直す */
   async function updateIfNew() {

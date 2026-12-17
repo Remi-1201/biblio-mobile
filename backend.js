@@ -261,16 +261,20 @@
   async function shelfAdd(b) {
     const folder = String(b.folder || '').replace(/\\/g, '/').split('/').map((x) => x.trim()).filter(Boolean).join('/');
     if (folder.split('/').some((x) => x === '..' || x === '.') || folder.includes(':')) throw new Error('フォルダ名が不正です');
-    const names = (b.paths || []).map(String).filter((x) => x.trim());
+    const names = (b.paths || []).map(String).filter((x) => x.trim()), me = await user(); let up = false;
     if (!names.length) throw new Error('ファイルを選んでください');
     const added = [], skipped = [];
     for (const name of names) {
       const f = PICKED.get(name);
       if (!f || !/\.epub$/i.test(name)) { skipped.push({ name, why: L('iPhone 版は EPUB だけ読めます', 'Only EPUB can be read on iPhone') }); continue; }
-      try { const id = await importEpub(f, name, 'Ebook' + (folder ? '/' + folder : '')); added.push({ name, id, path: name }); PICKED.delete(name); }
+      try {
+        const id = await importEpub(f, name, 'Ebook' + (folder ? '/' + folder : '')), bk = await MDB.get('books', id);
+        if (bk && !bk.cloud && me) { bk.up = me; await MDB.put('books', bk); up = true; }   // ☁️ ドライブの Ebook へ送る（mobile.js の upBooks）
+        added.push({ name, id, path: name }); PICKED.delete(name); }
       catch (e) { skipped.push({ name, why: e.message || String(e) }); }
     }
     if (folder) await lock(async () => { const fs = (await kvGet('folders')) || []; const top = folder.split('/')[0]; if (!fs.includes(top)) { fs.push(top); await kvPut('folders', fs); await myFolder(top); } });
+    if (up) changed('add');
     return Object.assign(await library(), { added, skipped, folder: 'Ebook' + (folder ? '/' + folder : '') });
   }
   async function shelfMkdir(b) {
