@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-152516';</script>
+<script>window.MB_VER = '20261217-182616';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-152516"></script>
-<script src="epub_edit.js?v=20261217-152516"></script>
-<script src="backend.js?v=20261217-152516"></script>
-<script src="i18n.js?v=20261217-152516"></script>
+<script src="shared.js?v=20261217-182616"></script>
+<script src="epub_edit.js?v=20261217-182616"></script>
+<script src="backend.js?v=20261217-182616"></script>
+<script src="i18n.js?v=20261217-182616"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -113,6 +113,13 @@ main { max-width: 1280px; margin: 0 auto; padding: 18px 22px 0; display: grid; g
 .rd[data-rt="sepia"] { --rbg: #f6efe2; --rfg: #3b2f22; --rbar: #ece2cf; --rline: #dccfb6; --rmuted: #7d6a52; }
 .rd[data-rt="mist"] { --rbg: #e8eeea; --rfg: #2c3a33; --rbar: #dde6e0; --rline: #c9d5cd; --rmuted: #5f7268; }
 .rd[data-rt="dark"] { --rbg: #15181f; --rfg: #d9dde6; --rbar: #1d212b; --rline: #2c3240; --rmuted: #8f98ab; }
+/* 苔・暖炉・森の夜（2026-12）: 地の模様 --rtex は setRT が入れる（RT_X） */
+.rd[data-rt="moss"] { --rbg: #dbdcc8; --rfg: #2f392c; --rbar: #d0d2ba; --rline: #bcc0a4; --rmuted: #535d4a; --racc: #4f6235; }
+.rd[data-rt="hearth"] { --rbg: #362d26; --rfg: #dfccae; --rbar: #2c241e; --rline: #52453a; --rmuted: #b09d84; --racc: #e0a473; }
+.rd[data-rt="pine"] { --rbg: #262e27; --rfg: #cfcbb0; --rbar: #1e251f; --rline: #3d483e; --rmuted: #a0a58e; --racc: #b5c58c; }
+.rd:is([data-rt="moss"], [data-rt="hearth"], [data-rt="pine"]) .rprog .bar i { background: var(--racc); }
+.rd:is([data-rt="moss"], [data-rt="hearth"], [data-rt="pine"]) .live { background: var(--rtex, none); }
+.rd:is([data-rt="moss"], [data-rt="hearth"], [data-rt="pine"]) .live :is(h1, .tvi) { color: var(--racc); }
 .rbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--rbar); border-bottom: 1px solid var(--rline); min-width: 0; }
 .rbar.bottom { border-bottom: 0; border-top: 1px solid var(--rline); justify-content: center; }
 .rb { border: 1px solid var(--rline); background: transparent; color: var(--rfg); border-radius: 10px; padding: 6px 11px; cursor: pointer; font-weight: 700; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
@@ -654,6 +661,8 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .themepop .tp-sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
 .themepop .tp-sw button { display: grid; justify-items: center; gap: 1px; width: auto; padding: 9px 0 6px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 10.5px; }
 .themepop .tp-sw button b { font: 400 19px Georgia, "Times New Roman", serif; }
+.themepop .tp-c small { font-size: 10.5px; letter-spacing: 0; }
+.themepop .tp-sw button span { white-space: nowrap; }
 .themepop .tp-sw button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-weak); }
 .themepop input[type=range] { width: 100%; height: 26px; accent-color: var(--accent); cursor: pointer; margin: 0; }
 .themepop .tp-r { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--text); margin-top: 6px; cursor: pointer; }
@@ -1099,8 +1108,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-152516">
-<link rel="stylesheet" href="mobile.css?v=20261217-152516">
+<link rel="stylesheet" href="theme.css?v=20261217-182616">
+<link rel="stylesheet" href="mobile.css?v=20261217-182616">
 </head>
 <body>
 <header class="top">
@@ -1934,14 +1943,25 @@ html body .bmfind input { padding-left: 32px; }
   }
   S.al = '';   // 揃えは本ごと（ほかの本に広げない）
   S.tc = { vi: '', en: '', ja: '', ...(LS('tc') || {}) };   // hvi / hen / hja = 章のタイトル
-  const RT_C = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], mist: ['#e8eeea', '#2c3a33', '#3f6e5a'], dark: ['#15181f', '#d9dde6', '#8fb3ff'] };
+  const RT_C = { light: ['#ffffff', '#1b2232', '#2d6bdb'], sepia: ['#f6efe2', '#3b2f22', '#8a4b1c'], mist: ['#e8eeea', '#2c3a33', '#3f6e5a'], dark: ['#15181f', '#d9dde6', '#8fb3ff'],
+    moss: ['#dbdcc8', '#2f392c', '#4f6235'], hearth: ['#362d26', '#dfccae', '#e0a473'], pine: ['#262e27', '#cfcbb0', '#b5c58c'] };   // 背景・文字・アクセント（reader の CSS .rd[data-rt] と同じ色に）
+  const rtDark = (rt) => rt === 'dark' || rt === 'hearth' || rt === 'pine';
+  const rtSoft = (rt, c = RT_C[rt] || RT_C.light) => `color-mix(in srgb, ${c[1]} ${rt === 'moss' ? 78 : 66}%, ${c[0]})`;   // 淡い文字（原文など）
+  /* 苔・暖炉・森の夜の 地の模様と 章のはじめの草木（画像は この中に持つ = オフラインでも出る）。作り方: 紙の粒 = 平均 0 のノイズ 128px */
+  const PAPER = 'url("data:image/png;base64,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") 0 0/128px', weave = (a) => `linear-gradient(rgba(255,240,215,${a}) 1px, transparent 1px) 0 0/3px 3px, linear-gradient(90deg, rgba(255,240,215,${a}) 1px, transparent 1px) 0 0/4px 4px`;
+  const TC_MOSS = { green: '#46664C', terra: '#8F4A40', ochre: '#775917', slate: '#496172', teal: '#376669', jade: '#44655A', mint: '#3E6749', sage: '#4C6358' };   // TCOLS の色は 苔の上では薄い → 同じ色合いで濃く（4.6:1）
+  const RT_X = {
+    moss: { tex: PAPER, orn: `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' opacity='0.8' stroke='%234f6235' stroke-width='1.1' stroke-linecap='round' fill='none'%3E%3Cpath d='M90.9 172.8C83.3 172.6 70.4 168.9 63 161.4C72.1 162.2 85.2 165.1 90.9 172.8ZM90.9 172.8C93.1 162.8 104.4 155.7 113.1 152.5C108.3 161.4 97.5 169.3 90.9 172.8ZM89.7 165.9C81.1 164.8 66.4 159.9 58.3 151.1C68.6 152.8 83.5 156.8 89.7 165.9ZM89.7 165.9C92.6 154.7 105.7 146.4 115.5 142.6C109.8 152.6 97.2 161.6 89.7 165.9ZM88.8 158.7C79.4 156.8 63.4 150.5 54.9 140.6C66.1 143.2 82.3 148.6 88.8 158.7ZM88.8 158.7C92.2 146.6 106.8 137.6 117.6 133.3C111 144.1 97 153.9 88.8 158.7ZM88.1 151.4C78.1 148.7 61.4 141 52.8 130.1C64.6 133.6 81.7 140.3 88.1 151.4ZM88.1 151.4C92 138.5 107.7 129.1 119.3 124.5C112 135.9 96.8 146.2 88.1 151.4ZM87.6 143.9C77.4 140.4 60.3 131.4 51.9 119.5C64 124 81.5 132 87.6 143.9ZM87.6 143.9C91.9 130.6 108.5 120.9 120.7 116.1C112.9 127.9 96.8 138.5 87.6 143.9ZM87.3 136.2C77.1 131.9 60.1 121.8 52.2 109.1C64.3 114.5 81.7 123.7 87.3 136.2ZM87.3 136.2C92 122.6 109.3 113 121.8 108.2C113.6 120.2 96.9 130.8 87.3 136.2ZM87.4 128.3C77.3 123.4 60.8 112.2 53.5 99C65.4 105.1 82.5 115.4 87.4 128.3ZM87.4 128.3C92.4 114.8 109.9 105.3 122.6 100.7C114.1 112.6 97.1 123 87.4 128.3ZM87.7 120.3C78.1 114.8 62.3 102.7 55.9 89.2C67.3 95.9 83.6 107.2 87.7 120.3ZM87.7 120.3C92.9 106.9 110.6 97.8 123.3 93.5C114.6 105.2 97.5 115.2 87.7 120.3ZM88.4 112.1C79.3 106.2 64.6 93.4 59.1 79.7C69.9 87 85.2 99 88.4 112.1ZM88.4 112.1C93.8 99 111.2 90.5 123.8 86.6C115.1 97.9 98.1 107.3 88.4 112.1ZM89.5 103.7C81 97.6 67.6 84.4 63.2 70.8C73.2 78.4 87.2 90.9 89.5 103.7ZM89.5 103.7C94.9 91.1 111.9 83.2 124.1 79.8C115.5 90.6 99 99.4 89.5 103.7ZM90.9 95.1C83.1 88.9 71.3 75.6 67.9 62.4C77.1 70.1 89.6 82.8 90.9 95.1ZM90.9 95.1C96.3 83.2 112.6 76.1 124.3 73.1C116 83.3 100.1 91.3 90.9 95.1ZM92.8 86.4C85.7 80.2 75.5 67.1 73.3 54.5C81.4 62.2 92.4 74.7 92.8 86.4ZM92.8 86.4C97.9 75.2 113.4 68.9 124.5 66.5C116.5 75.9 101.5 83.1 92.8 86.4ZM95.1 77.5C88.8 71.5 80.2 58.9 79 47.1C86.1 54.5 95.5 66.6 95.1 77.5ZM95.1 77.5C100 67.1 114.3 61.7 124.6 59.9C117.1 68.5 103.2 74.8 95.1 77.5ZM97.8 68.4C92.3 62.8 85.3 50.9 85.1 40.1C91.3 47.2 99 58.6 97.8 68.4ZM97.8 68.4C102.4 59 115.4 54.3 124.8 53.1C118 60.9 105.3 66.3 97.8 68.4ZM101.1 59.2C96.3 54.1 90.8 43.3 91.5 33.7C96.7 40.1 102.9 50.5 101.1 59.2ZM101.1 59.2C105.1 50.7 116.7 46.9 125.1 46.2C119 53.1 107.7 57.7 101.1 59.2ZM104.8 49.7C100.7 45.3 96.7 35.8 98 27.6C102.3 33.2 107.1 42.3 104.8 49.7ZM104.8 49.7C108.3 42.3 118.2 39.3 125.5 39.2C120.2 45.2 110.6 48.9 104.8 49.7ZM109.1 40.1C105.6 36.5 102.8 28.6 104.7 21.8C108.2 26.5 111.6 34.1 109.1 40.1ZM109.1 40.1C111.9 33.7 120 31.5 126.1 31.9C121.8 37 113.9 39.9 109.1 40.1ZM114 30.4C110.9 27.7 109.3 21.6 111.5 16.5C114.3 20 116.6 25.8 114 30.4ZM114 30.4C116 25 122.1 23.5 126.8 24.4C123.7 28.6 117.7 30.7 114 30.4ZM119.4 20.4C116.8 18.9 116 15.1 118.4 11.8C120.6 13.9 121.9 17.5 119.4 20.4ZM119.4 20.4C120.5 16.2 124.3 15.5 127.4 16.9C125.6 20.1 121.9 21.4 119.4 20.4Z' fill='%234f6235' fill-opacity='.2' stroke-width='.9'/%3E%3Cpath d='M96 196C84 150 78 90 122 16' stroke-width='1.5'/%3E%3C/svg%3E` },
+    hearth: { tex: PAPER, orn: `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' opacity='0.72' stroke='%23e0a473' stroke-width='1.1' stroke-linecap='round' fill='none'%3E%3Cpath d='M62.2 96.7L52.7 81.3M72.2 93.2L69.9 75.2M59.7 90.6L50.3 75.8M69.7 86.9L67.1 69.5M57.2 84.6L47.8 70.4M67 80.7L64.2 63.9M54.5 78.6L45.2 65.1M64.3 74.5L61.2 58.4M51.7 72.6L42.6 59.8M61.4 68.3L58 52.9M48.7 66.7L39.8 54.5M58.4 62.3L54.8 47.5M45.7 60.9L36.9 49.3M55.2 56.2L51.4 42.2M42.5 55.2L33.8 44.2M51.9 50.3L47.9 36.9M52 62L36.2 31.9M97.5 79.6L95.3 61.6M108.1 80.6L113.5 63.2M98.3 72.5L96.3 55M108.8 73.6L114.2 56.8M99.1 65.5L97.5 48.6M109.7 66.6L115 50.5M100 58.5L98.6 42.2M110.6 59.7L115.8 44.2M101 51.5L99.9 35.8M111.5 52.9L116.7 38M102.1 44.6L101.2 29.4M112.6 46.1L117.6 31.8M103.2 37.7L102.6 23.2M113.7 39.3L118.6 25.6M104.5 30.9L104.1 16.9M114.9 32.6L119.7 19.5M108 42L113.6 8.5M137.1 103.2L143.5 86.2M146 108.9L158.9 96.1M140.7 98.4L147.3 82.1M149.4 104.3L162.1 92.2M144.3 93.7L151.1 78.2M152.9 99.9L165.4 88.5M148 89.2L155 74.4M156.4 95.6L168.7 84.8M151.7 84.8L158.9 70.8M160 91.4L172.1 81.3M155.5 80.6L162.8 67.2M163.7 87.4L175.5 77.8M159.4 76.5L166.7 63.9M167.4 83.5L178.9 74.5M163.4 72.5L170.7 60.6M171.2 79.7L182.4 71.4M160 84L183.1 59.1' stroke-width='.8' opacity='.8'/%3E%3Cpath d='M71.1 106.1C66.9 105.3 62.1 100.5 61.5 94.5C65.9 96.2 71.2 100.5 71.1 106.1ZM71.1 106.1C66.8 101.6 68.2 95 71.3 91C73.9 96 73.2 102.7 71.1 106.1ZM68.9 99.9C64.7 99.2 60 94.6 59.4 88.7C63.7 90.3 68.9 94.3 68.9 99.9ZM68.9 99.9C64.4 95.6 65.7 89.2 68.7 85.2C71.4 90 70.8 96.5 68.9 99.9ZM66.5 93.7C62.4 93.1 57.8 88.8 57.1 83C61.4 84.4 66.5 88.1 66.5 93.7ZM66.5 93.7C61.9 89.6 63.1 83.4 66 79.5C68.8 84.1 68.4 90.4 66.5 93.7ZM64 87.5C59.9 87.1 55.4 83 54.8 77.3C59 78.5 64 82 64 87.5ZM64 87.5C59.3 83.6 60.3 77.6 63.1 73.8C66 78.2 65.8 84.3 64 87.5ZM61.3 81.3C57.4 81.1 53 77.3 52.4 71.7C56.5 72.7 61.3 76 61.3 81.3ZM61.3 81.3C56.6 77.7 57.5 71.9 60.2 68.2C63.2 72.4 63.1 78.2 61.3 81.3ZM58.6 75.3C54.7 75.2 50.4 71.6 49.8 66.1C53.8 66.9 58.6 70 58.6 75.3ZM58.6 75.3C53.8 71.8 54.5 66.2 57.1 62.7C60.2 66.6 60.2 72.2 58.6 75.3ZM55.7 69.2C52 69.3 47.7 65.9 47.2 60.5C51.1 61.2 55.7 64 55.7 69.2ZM55.7 69.2C50.8 66 51.4 60.6 54 57.2C57.2 60.9 57.3 66.3 55.7 69.2ZM52.7 63.3C49 63.5 45 60.3 44.4 55C48.2 55.5 52.7 58.1 52.7 63.3ZM52.7 63.3C47.7 60.3 48.2 55.1 50.7 51.7C54 55.2 54.2 60.4 52.7 63.3ZM52 62C47.2 60.3 44.4 54.1 45 48.7C49.2 51.6 52.7 57.4 52 62ZM101.7 91.9C98.2 89.3 95.8 83 97.8 77.2C101.1 80.7 104.1 86.7 101.7 91.9ZM101.7 91.9C99.6 86 103.7 80.6 108.2 78.2C108.5 83.8 105 89.6 101.7 91.9ZM102.4 84.8C98.9 82.4 96.7 76.2 98.8 70.6C102 74 104.9 79.8 102.4 84.8ZM102.4 84.8C100.3 79 104.3 73.8 108.7 71.6C109 77.1 105.6 82.7 102.4 84.8ZM103.1 77.8C99.7 75.4 97.7 69.5 99.8 64C103 67.3 105.7 73 103.1 77.8ZM103.1 77.8C101 72.1 104.9 67.1 109.3 65.1C109.6 70.4 106.3 75.8 103.1 77.8ZM103.9 70.9C100.6 68.6 98.7 62.8 101 57.5C104 60.6 106.6 66.2 103.9 70.9ZM103.9 70.9C101.8 65.2 105.6 60.5 109.9 58.6C110.3 63.8 107.1 69 103.9 70.9ZM104.8 64C101.5 61.7 99.7 56.2 102.1 51C105.1 54.1 107.6 59.4 104.8 64ZM104.8 64C102.6 58.4 106.4 53.9 110.6 52.1C111 57.3 107.9 62.2 104.8 64ZM105.7 57.1C102.5 54.9 100.9 49.6 103.4 44.6C106.3 47.5 108.6 52.7 105.7 57.1ZM105.7 57.1C103.5 51.6 107.2 47.3 111.4 45.7C111.8 50.7 108.7 55.5 105.7 57.1ZM106.7 50.2C103.6 48.2 102.1 43 104.7 38.2C107.5 41 109.7 46 106.7 50.2ZM106.7 50.2C104.5 44.8 108.1 40.8 112.2 39.3C112.7 44.2 109.7 48.8 106.7 50.2ZM107.8 43.4C104.7 41.5 103.4 36.5 106.1 31.8C108.8 34.5 110.8 39.3 107.8 43.4ZM107.8 43.4C105.6 38.1 109.1 34.2 113.1 33C113.6 37.8 110.7 42.1 107.8 43.4ZM108 42C105.3 37.7 106.7 31.1 110.5 27.2C112.1 32 111.3 38.7 108 42ZM135.1 116C133.2 112.1 134.1 105.4 138.5 101.2C139.8 105.8 139.7 112.6 135.1 116ZM135.1 116C136.1 109.8 142.2 106.9 147.3 106.9C144.9 112 139.1 115.5 135.1 116ZM138.4 111.2C136.5 107.4 137.5 100.9 142 97C143.3 101.5 143 108 138.4 111.2ZM138.4 111.2C139.3 105.1 145.3 102.4 150.3 102.6C147.9 107.5 142.3 110.8 138.4 111.2ZM141.7 106.5C139.9 102.7 141 96.5 145.6 92.8C146.7 97.2 146.3 103.5 141.7 106.5ZM141.7 106.5C142.6 100.4 148.5 98 153.3 98.4C151 103.2 145.5 106.3 141.7 106.5ZM145 101.9C143.4 98.2 144.6 92.2 149.2 88.8C150.3 93.1 149.8 99.1 145 101.9ZM145 101.9C146.1 95.9 151.7 93.7 156.4 94.3C154.1 99 148.7 101.8 145 101.9ZM148.5 97.4C146.9 93.8 148.2 88.1 152.9 85C153.9 89.1 153.3 94.9 148.5 97.4ZM148.5 97.4C149.5 91.5 155.1 89.6 159.6 90.3C157.3 94.9 152.1 97.5 148.5 97.4ZM152 93.1C150.5 89.6 151.9 84.1 156.6 81.3C157.5 85.3 156.8 90.9 152 93.1ZM152 93.1C153.1 87.3 158.4 85.6 162.8 86.4C160.6 90.9 155.5 93.3 152 93.1ZM155.6 88.9C154.1 85.5 155.6 80.3 160.4 77.7C161.2 81.6 160.4 86.9 155.6 88.9ZM155.6 88.9C156.7 83.2 161.9 81.6 166.1 82.7C163.9 87.1 158.9 89.3 155.6 88.9ZM159.2 84.8C157.8 81.5 159.4 76.6 164.2 74.2C165 78 164.1 83.1 159.2 84.8ZM159.2 84.8C160.3 79.2 165.4 77.9 169.4 79C167.2 83.3 162.4 85.3 159.2 84.8ZM160 84C160.1 78.9 164.9 74.2 170.2 73C168.9 77.9 164.5 83.1 160 84ZM98 147.8C108.4 141.8 122.7 126.9 137.4 121.7C126.7 130.6 112.9 146 98 147.8Z' fill='%23e0a473' fill-opacity='.2' stroke-width='.9'/%3E%3Cpath d='M92 198C86 150 74 104 52 62M96 198C98 140 100 90 108 42M101 198C112 150 134 112 160 84' stroke-width='1.5'/%3E%3C/svg%3E` },
+    pine: { tex: weave(.022), orn: `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' opacity='0.72' stroke='%23b5c58c' stroke-width='1.1' stroke-linecap='round' fill='none'%3E%3Cpath d='M31.1 167.8Q36.9 155.6 42.5 145.9M31.1 167.8Q45.1 167.6 56.7 166.4M34.2 165.8Q39.2 154 44.2 144.6M34.2 165.8Q49.6 166.9 62.4 166.8M37.2 163.8Q43 150.1 48.7 139.2M37.2 163.8Q51.4 163.2 63 161.9M40.2 161.7Q45.7 149.9 51 140.6M40.2 161.7Q53.3 162 64.1 161.3M43.2 159.5Q47.8 145.4 52.5 134.1M43.2 159.5Q57.9 158.3 69.9 156.3M46.2 157.3Q50.8 145 55.4 135.1M46.2 157.3Q60.6 157.1 72.5 156M49.2 155.1Q55.1 141.6 60.8 130.8M49.2 155.1Q63.1 154.1 74.5 152.4M52.2 152.7Q57.5 140.3 62.8 130.5M52.2 152.7Q65.4 150.5 76.2 147.7M55.2 150.4Q59.5 136.4 64 125.1M55.2 150.4Q68.5 148.2 79.4 145.5M58.2 148Q63 134.3 67.8 123.4M58.2 148Q72.5 146.5 84.2 144.4M61.2 145.5Q65.9 133.2 70.7 123.4M61.2 145.5Q74.4 143 85.1 140M64.2 142.9Q68.8 131.8 73.5 122.9M64.2 142.9Q77.7 139.4 88.6 135.7M67.2 140.3Q71.2 129.4 75.4 120.7M67.2 140.3Q79.2 137.5 88.9 134.3M70.2 137.6Q74.8 125.8 79.5 116.3M70.2 137.6Q83.9 133.8 94.9 129.8M73.2 134.9Q77.9 123.4 82.7 114.2M73.2 134.9Q85.7 131.1 95.7 127.1M76.2 132.1Q80.1 120.6 84.1 111.3M76.2 132.1Q87.8 128.6 97.1 124.9M79.2 129.2Q84.3 116.7 89.3 106.6M79.2 129.2Q89.7 125.2 98.2 121.1M82.2 126.2Q86.4 113.9 90.6 104M82.2 126.2Q93.1 122.1 101.8 117.8M85.3 123.2Q89.2 112.6 93.4 104.1M85.3 123.2Q95.6 119.5 103.8 115.5M88.3 120.1Q91.8 107.5 95.7 97.3M88.3 120.1Q100.3 116.2 110 112M91.3 117Q95.3 107 99.4 99.1M91.3 117Q103.6 112.4 113.5 107.7M94.3 113.7Q97.7 102.6 101.3 93.6M94.3 113.7Q105.6 109.2 114.6 104.6M97.3 110.4Q101.5 100 105.8 91.7M97.3 110.4Q107.6 105 115.7 99.7M100.4 107Q103.6 96.1 107.2 87.4M100.4 107Q110.1 101.4 117.6 95.9M103.4 103.5Q107.3 93.9 111.5 86.2M103.4 103.5Q114.2 97.7 122.6 92.1M106.5 99.9Q110.5 89.8 114.8 81.8M106.5 99.9Q117.5 93.9 126.2 88.1M109.5 96.2Q113.5 86.5 117.7 78.7M109.5 96.2Q118 90.6 124.6 85.2M112.6 92.5Q116.7 81.7 121 73M112.6 92.5Q121 87.1 127.6 81.8M115.6 88.6Q118.7 78.7 122.1 70.6M115.6 88.6Q124.1 83.1 130.6 77.7M118.7 84.7Q122.5 73.8 126.6 65M118.7 84.7Q128.8 78.1 136.7 71.9M121.8 80.7Q125.4 71.1 129.2 63.5M121.8 80.7Q129.6 74.9 135.6 69.3M124.9 76.5Q128 66.9 131.4 59.2M124.9 76.5Q134.2 69.9 141.4 63.6M128 72.3Q131.5 63.5 135.3 56.5M128 72.3Q135.7 66 141.5 60M131.1 68Q134.2 58.7 137.6 51.2M131.1 68Q138.3 61.6 143.7 55.6M134.2 63.6Q137.8 52.9 141.6 44.3M134.2 63.6Q143.1 56.4 149.8 49.7M137.4 59.1Q140.8 48.6 144.6 40.1M137.4 59.1Q145.8 52.3 152.2 45.9M140.5 54.5Q144.3 45.1 148.2 37.7M140.5 54.5Q147.7 48.3 153.1 42.5M143.7 49.8Q146.8 39.4 150.4 31.1M143.7 49.8Q150.7 43.3 156 37.1M146.8 44.9Q150.2 35 153.9 27.1M146.8 44.9Q154.5 37.7 160.2 31.1M150 40Q153.3 30.5 156.9 22.9M150 40Q156.7 33.6 161.6 27.6M88 131.5Q97.9 123.2 106.7 117.1M88 131.5Q99.3 137.8 109 142.2M91.9 130.8Q101.2 123.4 109.6 117.9M91.9 130.8Q103.6 135.3 113.6 138.2M95.7 130.2Q104.8 121.6 112.9 115.1M95.7 130.2Q105.5 133.5 113.9 135.3M99.5 129.6Q108.1 121.9 115.9 116.3M99.5 129.6Q110.2 134.5 119.5 137.8M103.2 128.9Q111.7 122.9 119.3 118.6M103.2 128.9Q114.8 132.3 124.6 134.3M106.9 128.2Q116.4 121.1 124.7 116M106.9 128.2Q117.8 132.4 127.1 135M110.7 127.5Q119.6 120.1 127.6 114.7M110.7 127.5Q121.8 130.6 131.4 132.3M114.4 126.8Q123.1 120.2 130.9 115.5M114.4 126.8Q125.2 130.4 134.6 132.6M118 126.1Q126.3 119.8 133.7 115.3M118 126.1Q127.3 127.7 135.1 128.1M121.7 125.3Q130.1 119.1 137.7 114.6M121.7 125.3Q132.4 128.1 141.6 129.5M125.4 124.6Q133.1 119.4 140.1 115.8M125.4 124.6Q135.8 126.8 144.7 127.9M129.1 123.8Q136.3 118.5 142.9 114.9M129.1 123.8Q139.6 125.3 148.5 125.7M132.8 122.9Q141 117.5 148.4 113.7M132.8 122.9Q143.1 124.4 151.8 124.8M136.6 122.1Q144.2 117.2 151 113.8M136.6 122.1Q147.1 123.2 155.9 123.2M140.3 121.2Q147.6 116.5 154.2 113.4M140.3 121.2Q150.5 122.5 159 122.7M144.1 120.3Q151.7 115.2 158.6 111.7M144.1 120.3Q153.9 120.8 162.2 120.4M147.9 119.4Q156.4 114.4 164 111M147.9 119.4Q156.6 120.2 164 119.9M151.8 118.4Q159.3 113.8 166 110.6M151.8 118.4Q160.1 118.9 167.1 118.5M155.7 117.4Q163 113.7 169.5 111.4M155.7 117.4Q164.5 117.5 171.8 116.6M159.6 116.4Q167.1 111.9 173.8 108.9M159.6 116.4Q168.6 116 176.2 114.8M163.6 115.4Q170.8 111.6 177.3 109.2M163.6 115.4Q172.1 115.3 179.2 114.3M167.7 114.3Q175.2 110.8 181.9 108.6M167.7 114.3Q175.5 114 182.2 112.9M171.8 113.2Q178.8 109.5 185.2 107.3M171.8 113.2Q180.8 112.8 188.3 111.5M176 112Q183.4 108.3 190.1 106M176 112Q183.7 111.4 190.1 110M57.6 140.6Q50.7 131.8 45.8 124M57.6 140.6Q63.7 131.8 68 123.9M57.5 136.6Q51 126.9 46.3 118.4M57.5 136.6Q62.7 127.1 66.3 118.7M57.5 132.7Q51.8 122.8 47.9 114.1M57.5 132.7Q63 122.9 66.7 114.3M57.6 128.9Q53.6 120.1 51.1 112.3M57.6 128.9Q63.3 119 67.2 110.4M57.8 125.1Q52.8 114.8 49.5 105.9M57.8 125.1Q63.3 116 67.1 107.9M58 121.4Q54.3 111.4 52 102.9M58 121.4Q63.8 113.1 68 105.7M58.3 117.6Q54.9 108.8 52.8 101.1M58.3 117.6Q63.3 109.2 66.6 101.7M58.7 114Q56.6 105.3 55.6 97.7M58.7 114Q65.1 105.1 69.7 97.1M59.2 110.3Q55.8 100.4 53.8 91.9M59.2 110.3Q64.8 101.1 68.7 93M59.8 106.7Q57.4 97.2 56.3 89M59.8 106.7Q65.6 98.8 69.7 91.6M60.4 103.1Q57.9 93.4 56.6 85.1M60.4 103.1Q65.2 95.8 68.5 89.2M61.2 99.5Q59.4 90 58.8 81.9M61.2 99.5Q66.8 91.8 70.8 84.8M62 96Q60.8 87.3 60.6 79.9M62 96Q67.1 88.6 70.6 81.8M63 92.4Q62 82.7 62.1 74.5M63 92.4Q67.6 85.1 70.6 78.5M64 88.9Q63.8 80.4 64.6 73.2M64 88.9Q70 81.2 74.3 74.2M65.1 85.3Q65.5 76.9 66.7 69.8M65.1 85.3Q70.3 77.7 74 70.8M66.3 81.8Q67.4 73.5 69.2 66.7M66.3 81.8Q70.8 75.3 73.9 69.3M67.7 78.3Q68.6 69.7 70.2 62.5M67.7 78.3Q72.6 71.8 76 65.9M69.1 74.7Q70.7 66.5 72.9 59.8M69.1 74.7Q73.5 68.8 76.5 63.2M70.6 71.2Q72 62.5 74 55.3M70.6 71.2Q75.3 64.5 78.5 58.3M72.3 67.6Q74.4 60.8 77 55.2M72.3 67.6Q76.7 61.7 79.7 56.2M74 64Q76.1 56 78.8 49.5M74 64Q77.9 58.1 80.5 52.6' stroke-width='.8' opacity='.8'/%3E%3Cpath d='M101.5 150Q101.9 160 105.5 161Q109.1 160 109.6 150ZM108 150Q108.4 160 112 161Q115.6 160 116 150ZM114.4 150Q114.9 160 118.5 161Q122.1 160 122.5 150ZM96.8 157.2Q97.4 167.2 102.6 168.2Q107.8 167.2 108.5 157.2ZM106.2 157.2Q106.8 167.2 112 168.2Q117.2 167.2 117.8 157.2ZM115.5 157.2Q116.2 167.2 121.4 168.2Q126.6 167.2 127.2 157.2ZM95.6 164.4Q96.3 174.4 101.9 175.4Q107.5 174.4 108.2 164.4ZM105.7 164.4Q106.4 174.4 112 175.4Q117.6 174.4 118.3 164.4ZM115.8 164.4Q116.5 174.4 122.1 175.4Q127.7 174.4 128.4 164.4ZM97.4 171.6Q98 181.6 103 182.6Q108 181.6 108.6 171.6ZM106.4 171.6Q107 181.6 112 182.6Q117 181.6 117.6 171.6ZM115.4 171.6Q116 181.6 121 182.6Q126 181.6 126.6 171.6ZM100.9 178.8Q101.4 188.8 105.2 189.8Q109 188.8 109.4 178.8ZM107.7 178.8Q108.2 188.8 112 189.8Q115.8 188.8 116.3 178.8ZM114.6 178.8Q115 188.8 118.8 189.8Q122.6 188.8 123.1 178.8ZM109.8 186Q110 196 112 197Q114 196 114.2 186Z' fill='%23b5c58c' fill-opacity='.2' stroke-width='.9'/%3E%3Cpath d='M18 176C62 150 104 112 150 40M78 133C112 128 140 122 176 112M58 150C56 118 60 92 74 64M104 124Q112 134 112 150' stroke-width='1.5'/%3E%3C/svg%3E` },
+  };
   function tcColor(id, lang, rt) {   // → CSS の色（'' = 標準）
     const c = RT_C[rt] || RT_C.light, t = TCOLS.find((x) => x[0] === id);
-    const soft = `color-mix(in srgb, ${c[1]} 66%, ${c[0]})`;
+    const soft = rtSoft(rt, c);
     if (!t || !id) return lang === 'vi' || S.sl === lang ? c[1] : soft;   // その言語だけのとき = 本文の色
     if (id === 'ink') return c[1];
     if (id === 'soft') return soft;
-    return rt === 'dark' ? t[3] : t[2];
+    return rtDark(rt) ? t[3] : (rt === 'moss' && TC_MOSS[id]) || t[2];
   }
   function applyTxt() {   // live（翻訳中の本）用: #rdBody に 揃え・色
     const B = $('rdBody'), rt = curRT();
@@ -2019,18 +2039,20 @@ html body .bmfind input { padding-left: 32px; }
   };
   // 押したボタンは描き直しで消える → composedPath で「ポップの中だったか」を見る（閉じないで続けて選べる）
   document.addEventListener('click', (e) => { if (!e.composedPath().some((n) => n.classList && n.classList.contains('fontwrap'))) $('fontPop').classList.add('hidden'); });
-  /* ---------- ☀ 表示: テーマ（雪・白樺・霧・夜）・明るさ・暖色・夜は自動で「夜」（この PC に保存） ---------- */
-  const THEMES = [['light', '雪', '#ffffff', '#1b2232'], ['sepia', '白樺', '#f6efe2', '#3b2f22'], ['mist', '霧', '#e8eeea', '#2c3a33'], ['dark', '夜', '#15181f', '#d9dde6']];
-  if (!THEMES.some((t) => t[0] === S.rt)) S.rt = 'light';
+  /* ---------- ☀ 表示: テーマ（本ごと・端末ごと = rd_bkDev[本].rt。まだ選んでいない本 = 前から この端末で使っていたテーマ rd_rt）・明るさ・暖色・夜は自動で「夜」（この端末ぜんたい） ---------- */
+  const THEMES = [['light', '雪', '#ffffff', '#1b2232'], ['sepia', '白樺', '#f6efe2', '#3b2f22'], ['mist', '霧', '#e8eeea', '#2c3a33'], ['moss', '苔', '#dbdcc8', '#2f392c'],
+    ['dark', '夜', '#15181f', '#d9dde6'], ['hearth', '暖炉', '#362d26', '#dfccae'], ['pine', '森の夜', '#262e27', '#cfcbb0']];   // 1 行目 = 明るい、2 行目 = 暗い
+  const rtOk = (x) => THEMES.some((t) => t[0] === x);
+  if (!rtOk(S.rt)) S.rt = 'light';
   S.br = Math.min(100, Math.max(40, +LS('br') || 100)); S.warm = !!LS('warm'); S.autoN = !!LS('autoN');
   const isNight = () => { const h = new Date().getHours(); return h >= 20 || h < 5; };
-  const curRT = () => (S.autoN && isNight() ? 'dark' : S.rt);   // 実際に使うテーマ
+  const curRT = () => (S.autoN && isNight() && !rtDark(S.rt) ? 'dark' : S.rt);   // 実際に使うテーマ
   function applyLook() {   // 明るさ・暖色 = 読書画面ぜんたいに フィルター
     $('rd').style.filter = [S.br < 100 ? `brightness(${S.br / 100})` : '', S.warm ? 'sepia(.22) saturate(1.05)' : ''].filter(Boolean).join(' ');
   }
   function renderThemePop() {
     const cur = curRT();
-    $('themePop').innerHTML = `<div class="tp-c">テーマ</div>
+    $('themePop').innerHTML = `<div class="tp-c">テーマ<small>この本・この端末だけ</small></div>
       <div class="tp-sw">${THEMES.map(([k, n, bg, fg]) => `<button data-th="${k}" class="${cur === k ? 'on' : ''}" style="background:${bg};color:${fg}"><b translate="no">Aa</b><span>${n}</span></button>`).join('')}</div>
       <div class="tp-c">明るさ <b id="thBrv">${S.br}%</b></div>
       <input type="range" id="thBr" min="40" max="100" step="5" value="${S.br}">
@@ -2045,9 +2067,9 @@ html body .bmfind input { padding-left: 32px; }
   $('themePop').addEventListener('click', (e) => {
     const t = e.target.closest('[data-th]');
     if (!t) return;
-    S.rt = t.dataset.th; LS('rt', S.rt);
-    if (S.autoN && isNight() && S.rt !== 'dark') { S.autoN = false; LS('autoN', false); }   // 夜に わざと別のテーマを選んだ = 自動は 切る
-    setRT(); renderThemePop();
+    S.rt = t.dataset.th; styPut();
+    if (S.autoN && isNight() && !rtDark(S.rt)) { S.autoN = false; LS('autoN', false); }   // 夜に わざと別のテーマを選んだ = 自動は 切る
+    keepRead(setRT); renderThemePop();
   });
   $('themePop').addEventListener('input', (e) => {
     if (e.target.id !== 'thBr') return;
@@ -2055,14 +2077,15 @@ html body .bmfind input { padding-left: 32px; }
   });
   $('themePop').addEventListener('change', (e) => {
     const g = e.target.dataset.tg; if (!g) return;
-    S[g] = e.target.checked; LS(g, S[g]); setRT(); renderThemePop();
+    S[g] = e.target.checked; LS(g, S[g]); keepRead(setRT); renderThemePop();
   });
   document.addEventListener('click', (e) => {
     if (!e.composedPath().some((n) => n.classList && n.classList.contains('thwrap'))) $('themePop').classList.add('hidden');
   });
-  setInterval(() => { if (S.autoN && $('rd').dataset.rt !== curRT()) setRT(); }, 60000);
+  setInterval(() => { if (S.autoN && $('rd').dataset.rt !== curRT()) keepRead(setRT); }, 60000);
   function setRT() {
     $('rd').dataset.rt = curRT(); applyLook();
+    const rx = RT_X[curRT()]; if (rx) $('rd').style.setProperty('--rtex', rx.tex); else $('rd').style.removeProperty('--rtex');
     const f = fontOf(S.font);
     if (f.stack) { fontLink(document); $('rdBody').style.setProperty('--rdfont', f.stack); } else $('rdBody').style.removeProperty('--rdfont');
     for (const k of ['en', 'vi']) { const s = flStack(k); if (s) { fontLink(document); $('rdBody').style.setProperty('--rf' + k, s); } else $('rdBody').style.removeProperty('--rf' + k); }   // live（翻訳中の本）
@@ -2079,10 +2102,10 @@ html body .bmfind input { padding-left: 32px; }
   S.lay = { ...LAY_DEF, ...(LS('lay') || {}) };
   /* ---------- 🎨 見た目は本ごとに覚える ----------
      字体（全体・言語ごと）・言語ごとの太字/斜体・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。iPhone ⇄ PC で同期（同じ本は t の新しい方）
-     文字の大きさ（全体・言語ごとの %）・本文の幅・位置・左右の余白 → 画面の大きさで変わるので 本ごと・端末ごと（localStorage rd_bkDev）
+     文字の大きさ（全体・言語ごとの %）・本文の幅・位置・左右の余白・背景のテーマ → 画面・使う場所で変わるので 本ごと・端末ごと（localStorage rd_bkDev）
      サーバーの tx.z（言語ごとの %）= 同期していたころの値。この端末でまだ大きさを変えていない本の 最初の値にだけ使い、もう書きかえない（S.txz0）
      まだ何も選んでいない本 = STY0（前からこのブラウザで使っていた設定）。揃えだけは「本のまま」から */
-  const STY0 = { fs: S.fs, font: S.font, al: '', tc: { ...S.tc }, lay: { ...S.lay } };
+  const STY0 = { fs: S.fs, rt: S.rt, font: S.font, al: '', tc: { ...S.tc }, lay: { ...S.lay } };
   const styQ = {}; let styT = null;
   S.styT = 0;
   const styKeyOf = (b, live) => (!b ? '' : live ? 'live:' + b.key : String(b.path || '').split(/[\\/]/).pop().toLowerCase());
@@ -2095,7 +2118,7 @@ html body .bmfind input { padding-left: 32px; }
   function stySet(st, k) {   // k = '' → ホーム（どの本でもない）
     const dev = (k && (LS('bkDev') || {})[k]) || {}, own = !!(st && st.t);
     S.styT = own ? +st.t : 0;
-    S.fs = dev.fs || STY0.fs;
+    S.fs = dev.fs || STY0.fs; S.rt = rtOk(dev.rt) ? dev.rt : STY0.rt;
     S.font = own && FONTS.some((f) => f.id === st.font) ? st.font : STY0.font;
     S.fl = flClean(own && st.fl); S.tx = txClean(own && st.tx); S.txz0 = zMap(S.tx);
     if (dev.z) S.tx = txWithZ(S.tx, dev.z);
@@ -2109,7 +2132,7 @@ html body .bmfind input { padding-left: 32px; }
   function styPut(sync) {   // sync = 同期する項目（字体・揃え・色・行間・段落の間）を変えた
     const k = styKey(); if (!k) return;
     const m = LS('bkDev') || {}; delete m[k];
-    m[k] = { fs: S.fs, z: zMap(S.tx), w: S.lay.w, pos: S.lay.pos, pad: S.lay.pad };
+    m[k] = { fs: S.fs, rt: S.rt, z: zMap(S.tx), w: S.lay.w, pos: S.lay.pos, pad: S.lay.pad };
     LS('bkDev', Object.fromEntries(Object.entries(m).slice(-500)));
     if (!sync) return;
     S.styT = Date.now();
@@ -5480,24 +5503,38 @@ html body .bmfind input { padding-left: 32px; }
       markAlign(d);
       st = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); st.id = 'rd-style'; d.head.appendChild(st);
     }
-    const rt = curRT(), c = RT_C[rt];
+    const rt = curRT(), c = RT_C[rt], rx = RT_X[rt], soft = rtSoft(rt, c);
     const tcSel = { vi: '.lang-line.vi', en: '.lang-line:is(.en, [lang="en"]):not(.vi)', ja: '.lang-line:is(.jp, .ja, [lang="ja"]):not(.vi)' };
     const tcCss = TC_LANGS.filter(([k]) => S.tc[k]).map(([k]) => `.pair > ${tcSel[k]}, .trio > ${tcSel[k]} { color: ${tcColor(S.tc[k], k, rt)} !important; }`).join(' ');
     const fnt = fontOf(S.font), lay = layCss();
     if (fnt.stack || flAny()) fontLink(d);
     langMark(d);
     st.textContent = `${vsTouch.matches ? 'html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; }' : ''}
-      html { background: ${c[0]} !important; }
-      body { background: ${c[0]} !important; color: ${c[1]} !important; max-width: ${lay.w} !important; margin: 0 ${lay.mr} 0 ${lay.ml} !important; padding: 26px ${lay.pad} 90px !important;
+      html { background: ${rx ? rx.tex + ', ' : ''}${c[0]} !important; }
+      body { background: ${rx ? 'none' : c[0]} !important; color: ${c[1]} !important; max-width: ${lay.w} !important; margin: 0 ${lay.mr} 0 ${lay.ml} !important; padding: 26px ${lay.pad} 90px !important;
         font-size: ${+(S.fs * zOf(lgOf(d.body))).toFixed(2)}% !important; line-height: ${S.lay.lh || 1.7}; }
       ${S.lay.lh ? `body p, body li, body blockquote, body dd, body dt, body div, body span { line-height: ${S.lay.lh} !important; }` : ''}
       ${S.lay.pg != null ? `body p { margin-top: 0 !important; margin-bottom: ${S.lay.pg}em !important; }` : ''}
-      body * { color: inherit; } a { color: ${c[2]} !important; }
+      body * { color: inherit; } a[href] { color: ${c[2]} !important; }   /* リンクだけ。ページ番号の目印 <a id> が閉じていない本では 本文ぜんぶが a の中になる */
       ${fnt.stack ? `body, body :not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.stack} !important; }` : ''}
       ${fnt.ja ? `body:lang(ja), body :lang(ja):not(code):not(pre):not(kbd):not(samp):not(tt) { font-family: ${fnt.ja} !important; }` : ''}
       ${flCss()}
       img, svg, video { max-width: 100% !important; height: auto; max-height: 92vh; object-fit: contain; }
-      ${rt === 'dark' ? `img { opacity: .92; }
+      ${rtDark(rt) ? `img { opacity: .92; }
+      /* 表紙・目次などの 本に書きこまれた濃い色（#333 など）は 暗い背景で見えなくなる → 文字色に。白い箱の背景も消す */
+      body :not(a[href], a[href] *) { color: inherit !important; }
+      body :is(div, p, section, aside, table, td, th, blockquote, pre):not([data-rdflash], .rdpk, .rdins) { background-color: transparent !important; }
+      body p[style*="color:"] { color: ${soft} !important; }` : ''}
+      ${rx ? `.en { color: ${soft} !important; } .vi { color: ${c[1]} !important; }
+      .section-break, .pair.caption, .pair.note, body p[style*="color:"] { color: ${soft} !important; }
+      .pair.quote { background: none !important; }
+      .chapter-header, hr, [style*="border"] { border-color: color-mix(in srgb, ${c[1]} 26%, ${c[0]}) !important; }
+      ${vsTouch.matches ? '' : `html { scrollbar-color: color-mix(in srgb, ${c[1]} 34%, ${c[0]}) ${c[0]}; }`}
+      :is(h1, h2, h3, .vi-title, .en-title, .ja-title), :is(h1, h2, h3, .vi-title, .en-title, .ja-title) :not(rt) { color: ${c[2]} !important; }
+      html[data-rdorn]::before { content: ""; position: absolute; z-index: -1; top: 14px; right: 18px; width: 128px; height: 128px; background: url("${rx.orn}") center/contain no-repeat; pointer-events: none; }
+      html[data-rdorn="s"]::before { top: 10px; right: 10px; width: 72px; height: 72px; }
+      html[data-rdorn="s"] body { padding-top: 88px !important; }   /* せまい画面: 草木の分だけ 章のはじめを あける（字と重ねない） */` : ''}
+      ${rt === 'dark' ? `
       /* 対訳ブックの EN / VI の色・引用の薄い背景は、本のCSSが上書きするので、夜テーマでは明るい色に直す */
       .en, .en-title { color: #9cc4e8 !important; }
       .vi, .vi-title { color: #e6e9ef !important; }
@@ -5510,7 +5547,7 @@ html body .bmfind input { padding-left: 32px; }
       .pair:has(+ .pair.cont), .trio:has(+ .trio.cont) { margin-bottom: .55em !important; }
       .pair > .lang-line, .trio > .lang-line { margin: 0 !important; ${S.lay.lh ? '' : 'line-height: 1.7 !important;'} }
       .pair > .lang-line + .lang-line, .trio > .lang-line + .lang-line { margin-top: .1em !important; }
-      .pair > .lang-line:not(.vi), .trio > .lang-line:not(.vi) { font-size: 1em !important; color: ${S.sl && S.sl !== 'vi' ? c[1] : `color-mix(in srgb, ${c[1]} 66%, ${c[0]})`} !important; }
+      .pair > .lang-line:not(.vi), .trio > .lang-line:not(.vi) { font-size: 1em !important; color: ${S.sl && S.sl !== 'vi' ? c[1] : soft} !important; }
       .pair > .lang-line.vi, .trio > .lang-line.vi { font-size: 1em !important; color: ${c[1]} !important; }
       .pair.quote > .lang-line, .trio.quote > .lang-line { font-style: italic; }
       .pair.caption > .lang-line, .pair.note > .lang-line, .pair.row > .lang-line { font-size: .86em !important; }
@@ -5549,12 +5586,21 @@ html body .bmfind input { padding-left: 32px; }
       img[data-rdflash], svg[data-rdflash] { animation: rdflashpic 1.8s ease-out; outline-offset: 4px; }
       @keyframes rdflashpic { 0%, 35% { outline: 4px solid rgba(240,167,58,.75); } 100% { outline: 4px solid rgba(240,167,58,0); } }`;
     if (txOn()) { txMark(d); st.textContent += '\n' + txCss(); }
+    ornPut(d);
     let ht = d.getElementById('rd-htc');   // 章のタイトルの色は 別の <style>（「標準」の色を測るとき これだけ外す）
     if (!ht) { ht = d.createElementNS('http://www.w3.org/1999/xhtml', 'style'); ht.id = 'rd-htc'; d.head.appendChild(ht); }
     ht.textContent = htCss(rt);
     if ((d.body.dataset.rdsl || '') !== S.sl) { d.body.dataset.rdsl = S.sl; reveal([]); markRibbons(); updateMarkBtn(); }   // 表示する言語が変わった
     bmBookSize(d); bmBookFont(d);
     if (ED.cur && ED.cur.size) setTimeout(ED.cur.size, 60);
+  }
+  // 🌿 章のはじめの草木: 本文の右の余白に入るなら大きく（'b'）、入らなければ小さくして 上をあける（'s'）。絵で始まるページ（表紙など）・文字のないページには出さない
+  function ornPut(d) {
+    const h = d.documentElement, w = d.defaultView; if (!h || !w || !d.body) return;
+    const im = d.body.querySelector('img, svg'), tw = d.createTreeWalker(d.body, 4); let tx = tw.nextNode(); while (tx && !tx.data.trim()) tx = tw.nextNode();
+    if (!RT_X[curRT()] || !tx || (im && (im.compareDocumentPosition(tx) & 4))) { delete h.dataset.rdorn; return; }
+    h.dataset.rdorn = w.innerWidth - d.body.getBoundingClientRect().right + (parseFloat(w.getComputedStyle(d.body).paddingRight) || 0) >= 156 ? 'b' : 's';
+    if (!w.rdOrnR) { w.rdOrnR = 1; w.addEventListener('resize', () => ornPut(d)); }
   }
   // しおり一覧の文字の大きさ = 本文の大きさ（A− / A+ で変えたあとの 実際の大きさを測る。英語・ベトナム語それぞれ）
   function bmBookSize(d) {
@@ -5962,9 +6008,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261217-152516"></script>
-<script src="emoji.js?v=20261217-152516"></script>
+<script src="cover.js?v=20261217-182616"></script>
+<script src="emoji.js?v=20261217-182616"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-152516"></script>
+<script src="mobile.js?v=20261217-182616"></script>
 </body>
 </html>
