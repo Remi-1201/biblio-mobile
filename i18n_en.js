@@ -1431,7 +1431,7 @@ TB_I18N.load({
 "📖 開く": "📖 Open",
 "📗 EPUB ができました": "📗 EPUB is ready",
 "📗 EPUB ができました！": "📗 EPUB is ready!",
-"📗 EPUB に書き出す": "📗 Export to EPUB",
+"📗 EPUB に書き出す": "📗 Export",
 "📗 EPUB を書き出し中…": "📗 Exporting EPUB…",
 "📗 いまの出力 EPUB にもすぐ反映": "📗 Also applied right away to the current output EPUB",
 "📗 しおりの EPUB を作りました": "📗 Bookmark EPUB created",
