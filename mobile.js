@@ -613,6 +613,7 @@
         if (ch) { await MB.kvPut(key, m); changed = true; }
       });
     }
+    if (P.fhid && typeof P.fhid === 'object' && await MB.fhMerge(P.fhid)) changed = true;   // 🙈 隠したフォルダ
     if (P.styles && typeof P.styles === 'object' && await MB.styleMerge(P.styles)) changed = true;   // 🎨 本ごとの見た目
     const ed = await MB.edMerge(P);   // ✏️ 直した文
     if (ed.ch) changed = true;
@@ -792,7 +793,7 @@
     const outbox = (await MB.kvGet(await MB.uk('outbox'))) || [];
     const likes = (await MB.kvGet(await MB.uk('likes'))) || {};   // ♥ お気に入りの本（全部送る。PC が新しい方を残す）
     const styles = (await MB.kvGet(await MB.uk('styles'))) || {};   // 🎨 本ごとの見た目（同じく PC が新しい方を残す）
-    const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes, styles };
+    const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes, styles, fhid: (await MB.kvGet(await MB.uk('fhid'))) || {} };   // fhid = 🙈 隠したフォルダ
     const edits = await MB.edPayload(); if (edits.length) out.edits = edits;   // ✏️ 直した文（PC が本に入れたら pc.json の ed_done で消える）
     const pics = await MB.picPayload(); if (pics.length) out.pics = pics;       // 🖼️ 直した絵（同じく）
     const covers = await MB.covPayload(); if (Object.keys(covers).length) out.covers = covers;   // 🖼️ 変えた表紙
@@ -1098,7 +1099,7 @@
       let c = src[+t.dataset.i];
       if (c && !c.isConnected) {                      // その間に描き直された（同期など）→ 今のタグを探す
         const row = shelf ? $('filters') : document.querySelector(`.bmg-cats[data-rowk="${CSS.escape(r.dataset.rowk || '')}"]`);
-        const a = ['data-f', 'data-cf', 'data-mk'].find((x) => c.hasAttribute(x));
+        const a = ['data-f', 'data-cf', 'data-mk', 'data-fh'].find((x) => c.hasAttribute(x));
         c = row && a ? row.querySelector(`[${a}="${CSS.escape(c.getAttribute(a))}"]`) : null;
       }
       if (c) c.click();

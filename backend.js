@@ -218,7 +218,7 @@
     }
     return GETTING.get(b.id);
   }
-  async function library() { return { items: await libItems(), folders: (await kvGet('folders')) || [] }; }
+  async function library() { return { items: await libItems(), folders: (await kvGet('folders')) || [], fhid: Object.entries(await fhAll()).filter(([, v]) => v.on).map(([k]) => k) }; }
   /* 壊れた EPUB（2026-12-16 まで: 「変わった所だけ取る」で作った本が Safari で壊れていた。shared.js の solid）を 見つけて 取り直す */
   async function fileBad(id) {
     for (let n = 0; ; n++) {
@@ -325,11 +325,36 @@
       if (fs.includes(name)) throw new Error(`もうあります: ${name}`);
       fs.push(name); await kvPut('folders', fs); await myFolder(name);
     });
+    await fhSet('Ebook/' + name, false);   // 前に同じ名前を隠していた → 新しいフォルダは見せる
     return Object.assign(await library(), { folder: 'Ebook/' + name });
   }
   async function shelfHide(b) {
     const key = await uk('hidden');
     await lock(async () => { const s = new Set((await kvGet(key)) || []); if (b.hidden === false) s.delete(String(b.id)); else s.add(String(b.id)); await kvPut(key, [...s]); });
+    return library();
+  }
+  /* 🙈 フォルダを隠す（server.py の api_rd_shelf_fhide と同じ・自分だけ）: kv fhid:<名前> = {"ebook/kindle"（小文字）: {on, t(ms)}}。PC とは t の新しい方 */
+  const fhAll = async () => { const u = await user(); return (u && (await kvGet('fhid:' + u))) || {}; };
+  const fhMerge = (items) => lock(async () => {   // 変わったら true
+    const key = await uk('fhid'), m = (await kvGet(key)) || {};
+    let ch = false;
+    for (const [k0, v] of Object.entries(items || {})) {
+      const k = String(k0).toLowerCase(), t = +(v && v.t) || 0;
+      if (k && t > (+(m[k] || {}).t || 0)) { m[k] = { on: !!v.on, t }; ch = true; }
+    }
+    if (ch) await kvPut(key, m);
+    return ch;
+  });
+  async function fhSet(f, on) {
+    const k = String(f).toLowerCase(), o = (await fhAll())[k] || {};
+    if (!!o.on === on) return;
+    await fhMerge({ [k]: { on, t: Math.max(Date.now(), (+o.t || 0) + 1) } });
+    changed('fhid');
+  }
+  async function shelfFhide(b) {
+    const k = String(b.folder || '').trim();
+    if (!k) throw new Error('フォルダ名が不正です');
+    await fhSet(k, b.hidden !== false);
     return library();
   }
   async function shelfLike(b) {   // ♥ お気に入りに入れる / 外す（server.py の api_rd_shelf_like と同じ）
@@ -1328,6 +1353,7 @@
       case '/api/rd/shelf/mkdir': return shelfMkdir(b);
       case '/api/rd/shelf/hide': return shelfHide(b);
       case '/api/rd/shelf/like': return shelfLike(b);
+      case '/api/rd/shelf/fhide': return shelfFhide(b);
       case '/api/rd/shelf/cover': return shelfCover(b);
       case '/api/rd/shelf/names': return shelfNames(b);
       case '/api/rd/shelf/trash': return shelfTrash(b);
@@ -1370,5 +1396,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, covAll, covPut, covMark, covName, covFiles, covPayload, nmAll, nmPut, nmDone, nmPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, fhMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, covAll, covPut, covMark, covName, covFiles, covPayload, nmAll, nmPut, nmDone, nmPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
 })();

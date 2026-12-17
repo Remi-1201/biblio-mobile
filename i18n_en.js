@@ -1094,7 +1094,7 @@ TB_I18N.load({
 "種類のゴミを除きます — 再チェックします": "kinds of junk will be removed — re-checking",
 "空欄 =": "Blank =",
 "空欄 = <入力名>_formatted.txt": "Blank = <input name>_formatted.txt",
-"空欄 = <入力名>_translation_cache.json": "Blank = <input name>_translation_cache.json",
+"空欄 = translation_cache/<入力名>_translation_cache.json": "Blank = translation_cache/<input name>_translation_cache.json",
 "空欄 = HP\\Trilingual": "Blank = HP\\Trilingual",
 "空欄 = サーバーと同じ Python": "Blank = same Python as the server",
 "空欄 = サーバーの環境変数 GEMINI_API_KEY": "Blank = the server's GEMINI_API_KEY environment variable",
@@ -2109,5 +2109,13 @@ TB_I18N.load({
 "いま本棚に出ている書名": "The title now shown on the shelf",
 "もとの名前に戻す": "Back to the original name",
 "自動で保存します。空にすると 本に入っている もとの名前に戻ります": "Saved automatically. Clear a field to go back to the original name in the book",
-"書名・著者を直せるのは 持ち主（Rema）と 許可された人だけです": "Only the owner (Rema) and allowed people can edit titles and authors"
+"書名・著者を直せるのは 持ち主（Rema）と 許可された人だけです": "Only the owner (Rema) and allowed people can edit titles and authors",
+"フォルダを 中の本ごと 自分の本棚から隠す（ファイルはそのまま）": "Hide this folder and its books from your bookshelf (files stay)",
+"フォルダを 本棚に戻す": "Show this folder on the bookshelf again",
+"自分の本棚から隠したフォルダ": "Folders you hid from your bookshelf",
+"🙈 隠したフォルダ": "🙈 Hidden folders",
+"隠したフォルダ": "Hidden folders",
+"中の本を見る": "See the books inside",
+"🙈 フォルダ「{0}」を隠しました": "🙈 Hid folder “{0}”",
+"👁️ フォルダ「{0}」を本棚に戻しました": "👁️ Folder “{0}” is back on the bookshelf"
 });
