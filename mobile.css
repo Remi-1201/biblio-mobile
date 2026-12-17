@@ -131,6 +131,10 @@ main { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .bmlay button, .bmfullb { padding: 7px 10px; min-height: 34px; }
   .bmbar { margin-left: calc(-1 * var(--mbx)); margin-right: calc(-1 * var(--mbx)); padding: 6px var(--mbx); }   /* 端まで地を塗る（横に滑るカードが透けない） */
   .bmtop { min-height: 34px; min-width: 44px; }
+  /* ↕️ しおりの並び: バーの上に 1 行（3 つで 幅いっぱい） */
+  .bmsorth { gap: 5px; }
+  .bmsorth button { flex: 1 1 auto; min-width: max-content; min-height: 38px; padding: 6px 7px; }
+  @media (max-width: 350px) { .bmsorth button { font-size: 12px; padding: 6px 4px; } .bmsorth .bmcx { display: none; } }
   /* いま読んでいる本の行: iPhone はバーのすぐ下に重ねる（バーを高くしない = 下のしおりが動かない） */
   .bmcur { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 4px var(--mbx) 6px; background: var(--bg); box-shadow: 0 8px 8px -8px rgba(20, 24, 40, .25); }
   .bmcur .bh { max-width: 24%; min-width: 0; gap: 4px; }   /* 本の名前は短く（…）→ 分類に幅をゆずる */

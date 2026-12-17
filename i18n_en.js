@@ -2112,6 +2112,7 @@ TB_I18N.load({
 "書名・著者を直せるのは 持ち主（Rema）と 許可された人だけです": "Only the owner (Rema) and allowed people can edit titles and authors",
 "フォルダを 中の本ごと 自分の本棚から隠す（ファイルはそのまま）": "Hide this folder and its books from your bookshelf (files stay)",
 "フォルダを 本棚に戻す": "Show this folder on the bookshelf again",
+"本の中の しおりの並び": "Order of the bookmarks in each book",
 "自分の本棚から隠したフォルダ": "Folders you hid from your bookshelf",
 "🙈 隠したフォルダ": "🙈 Hidden folders",
 "隠したフォルダ": "Hidden folders",

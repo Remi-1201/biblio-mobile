@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-121016';</script>
+<script>window.MB_VER = '20261217-132342';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-121016"></script>
-<script src="epub_edit.js?v=20261217-121016"></script>
-<script src="backend.js?v=20261217-121016"></script>
-<script src="i18n.js?v=20261217-121016"></script>
+<script src="shared.js?v=20261217-132342"></script>
+<script src="epub_edit.js?v=20261217-132342"></script>
+<script src="backend.js?v=20261217-132342"></script>
+<script src="i18n.js?v=20261217-132342"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -415,6 +415,15 @@ body.bmdrag iframe { pointer-events: none; }
 .bmlay button.on { background: var(--accent); color: #fff; }
 .bmcols { align-items: center; } .bmcols .bmcx { display: inline-flex; padding: 0 4px 0 10px; color: var(--muted); } .bmcols button { padding: 6px 10px; min-width: 32px; }
 #bmRow[data-cols] .bmrow { grid-template-columns: repeat(var(--bmcols), minmax(0, 1fr)); }   /* 列の数を決めたとき: カードの幅は 列の数で 等分 */
+/* ↕️ 本の中の しおりの並び（新しい順・古い順・本の順）: バーの左端。上に貼り付いている間は いまの並びだけ（押すと 次の並び） */
+.bmsorth { order: -1; margin-right: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.bmsorth .bmcx { display: inline-flex; color: var(--muted); font-style: normal; }
+.bmsorth button { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 14px; white-space: nowrap; cursor: pointer; }
+.bmsorth button:hover { border-color: var(--accent); }
+.bmsorth button.on { background: var(--accent); border-color: var(--accent); color: #fff; } .bmsorth button.on .ti { color: inherit; }
+:not(.bmbar) > .bmsorth { display: flex; margin: 0 0 10px; }
+.bmbar.stuck .bmsorth { order: 2; margin-right: 0; } .bmbar.stuck .bmsorth .bmcx, .bmbar.stuck .bmsorth button:not(.on) { display: none; }
+.bmbar.stuck .bmsorth button.on { background: transparent; border-color: var(--line); color: var(--muted); padding: 6px 12px; }
 .bmfullb { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; cursor: pointer; flex: none; }
 .bmfullb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* ♥ お気に入りのしおりだけ（しおりのバー・全文 の左） */
@@ -1090,8 +1099,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-121016">
-<link rel="stylesheet" href="mobile.css?v=20261217-121016">
+<link rel="stylesheet" href="theme.css?v=20261217-132342">
+<link rel="stylesheet" href="mobile.css?v=20261217-132342">
 </head>
 <body>
 <header class="top">
@@ -1124,7 +1133,7 @@ html body .bmfind input { padding-left: 32px; }
   </section>
   <section id="bmSec" class="hidden">
     <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
-    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ <span class="bl">縦</span></button><button type="button" data-lay="h">↔️ <span class="bl">横</span></button></span><button type="button" class="bmfullb bmlkb" id="bmLkB" hidden title="お気に入りのしおりだけ見る（もう一度押すと 全部）"></button><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 <span class="bl">全文</span></button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button><span class="sj"></span></div>
+    <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmsorth" id="bmSortH" role="group" aria-label="並べ替え" title="本の中の しおりの並び"><i class="bmcx" aria-hidden="true">↕️</i><button type="button" data-sort="new">🕘 新しい順</button><button type="button" data-sort="old">🕰️ 古い順</button><button type="button" data-sort="pos">📖 本の順</button></span><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ <span class="bl">縦</span></button><button type="button" data-lay="h">↔️ <span class="bl">横</span></button></span><button type="button" class="bmfullb bmlkb" id="bmLkB" hidden title="お気に入りのしおりだけ見る（もう一度押すと 全部）"></button><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 <span class="bl">全文</span></button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button><span class="sj"></span></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
     <div class="more-row hidden" id="bmMore"><button class="morebtn" data-more="bm"></button></div>
@@ -3244,7 +3253,24 @@ html body .bmfind input { padding-left: 32px; }
   }
   $('bmTL').onclick = (e) => { const b = e.target.closest('[data-tl]'); if (b) { LS('bmTL', b.dataset.tl); namesPaint(); bmPinName(); } };
   function bmPinName() { if (S.bmPin && document.activeElement !== $('bmQ')) { const g = bmBooks().find((x) => x.k === S.bmPin); if (g) $('bmQ').value = g.title; } }   // 🔍 で選んである本の名前も
+  // ↕️ 本の中の しおりの並び（ホーム。読書室の しおり欄とは別に覚える）。本の並びは いつも 最近しおりを挟んだ本が上
+  const SORTS = ['new', 'old', 'pos'];
+  S.bmSortH = SORTS.includes(LS('bmSortH')) ? LS('bmSortH') : 'new';
+  const bmCmp = (a, b) => {
+    const d = (b.t || 0) - (a.t || 0);
+    return S.bmSortH === 'new' ? d : S.bmSortH === 'old' ? -d : (a.pct ?? a.page ?? 0) - (b.pct ?? b.page ?? 0) || -d;
+  };
+  const sortMq = matchMedia('(max-width: 1100px)'), sortPut = () => (window.MB_VER || sortMq.matches ? $('bmBar').before($('bmSortH')) : $('bmBar').prepend($('bmSortH')));   // iPhone・せまい画面: バーに入らない → バーの上に 1 行
+  sortPut(); sortMq.addEventListener('change', sortPut);
+  $('bmSortH').onclick = (e) => {
+    const b = e.target.closest('[data-sort]'); if (!b) return;
+    const stuck = $('bmBar').classList.contains('stuck') && $('bmBar').contains(b), h = stuck && $('bmCur').querySelector('[data-bmcurk]');
+    S.bmSortH = stuck ? SORTS[(SORTS.indexOf(S.bmSortH) + 1) % 3] : b.dataset.sort;
+    LS('bmSortH', S.bmSortH); renderBmShelf();
+    if (h) bmToBook(h.dataset.bmcurk);   // 並びが変わった → いま見ている本の頭から
+  };
   function renderBmShelf() {
+    $('bmSortH').querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('on', b.dataset.sort === S.bmSortH));
     $('bmTL').querySelectorAll('[data-tl]').forEach((b) => b.classList.toggle('on', b.dataset.tl === bmTL()));
     const A = S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t));
     $('bmSec').classList.toggle('hidden', !A.length);
@@ -3268,7 +3294,7 @@ html body .bmfind input { padding-left: 32px; }
       else if (i < 0) bmUnpin(true);
     }
     $('bmRow').innerHTML = groups.map((g) => {
-      g.items.sort((a, b) => (b.t || 0) - (a.t || 0));
+      g.items.sort(bmCmp);
       // この本の分類（使われているものだけ）→ 段の先頭のチップ。押すとこの段だけ絞り込む
       const cats = S.cats.filter((c) => g.items.some((m) => m.cat === c.id));
       let f = S.rowCat[g.k] || 'all';
@@ -5897,9 +5923,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261217-121016"></script>
-<script src="emoji.js?v=20261217-121016"></script>
+<script src="cover.js?v=20261217-132342"></script>
+<script src="emoji.js?v=20261217-132342"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-121016"></script>
+<script src="mobile.js?v=20261217-132342"></script>
 </body>
 </html>
