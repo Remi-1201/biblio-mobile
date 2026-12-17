@@ -2100,5 +2100,14 @@ TB_I18N.load({
 "✨ 文字起こし → EPUB": "✨ Recognize text → EPUB",
 "表紙の画像を取得しました": "Cover image downloaded",
 "Chrome を画面の外へ移しました — そのまま他の作業をして大丈夫です": "Chrome moved off screen — you can keep working on other things",
-"最後のページに着きました": "Reached the last page"
+"最後のページに着きました": "Reached the last page",
+"表紙・書名を変える・本棚から外す・削除": "Change cover or title / remove from bookshelf / delete",
+"書名・著者を直す": "Edit title & author",
+"言語ごとの書名と著者（全員の本棚に出る）": "Title in each language and author (shown on everyone's shelf)",
+"✏️ 書名・著者": "✏️ Title & author",
+"書名・著者": "Title & author",
+"いま本棚に出ている書名": "The title now shown on the shelf",
+"もとの名前に戻す": "Back to the original name",
+"自動で保存します。空にすると 本に入っている もとの名前に戻ります": "Saved automatically. Clear a field to go back to the original name in the book",
+"書名・著者を直せるのは 持ち主（Rema）と 許可された人だけです": "Only the owner (Rema) and allowed people can edit titles and authors"
 });

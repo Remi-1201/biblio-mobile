@@ -344,6 +344,7 @@
         for (const q of ['likes', 'styles']) { const k = await MB.uk(q), v = (await MB.kvGet(k)) || {}; if (v[old] && old !== fn.toLowerCase()) { v[fn.toLowerCase()] = v[old]; delete v[old]; await MB.kvPut(k, v); } }
         const cv = await MB.covAll(), cn = fn.toLowerCase();   // 🖼️ 選んだ表紙
         if (cv[old] && old !== cn) { cv[cn] = { ...cv[old], up: 0 }; delete cv[old]; const img = await MB.kvGet('cov:' + b.id); if (img && id !== b.id) { await MB.kvPut('cov:' + id, img); await MDB.del('kv', 'cov:' + b.id); } await MB.kvPut('covs', cv); }
+        const nv = await MB.nmAll(); if (nv[old] && old !== cn) { nv[cn] = nv[old]; delete nv[old]; await MB.kvPut('nms', nv); }   // 🔤 直した書名
         const e = (await MB.kvGet('eds')) || {}; if (id !== b.id && e[b.id]) { e[id] = e[b.id]; delete e[b.id]; await MB.kvPut('eds', e); }
       });
       if (id !== b.id) { await MDB.del('books', b.id); await MDB.del('files', b.id); MB.swDrop(b.id); }
@@ -667,6 +668,16 @@
     if (up.length) { const dir = await dFolder('cov_up', D.dir); for (const f of up) { await dPut(f.name, dir, 'image/jpeg', f.buf); await MB.covMark(f.k, f.t, (r) => { r.up = f.buf.byteLength; }); } }
     return ch;
   }
+  /* 🔤 直した書名・著者: PC の分（pc.json の names）を入れる。iPhone の分は mobile.json の names → pc.json に同じ t で出たら済み */
+  async function nmSync(P) {
+    let ch = false;
+    const have = await MB.nmAll();
+    for (const [k0, v] of Object.entries((P && P.names) || {})) {
+      const k = k0.toLowerCase(), t = +(v && v.t) || 0, c = have[k] || {};
+      if (t && t === c.t) { if (c.q) await MB.nmDone(k, t); } else if (t > (c.t || 0) && await MB.nmPut(k, { ...v, q: '' })) ch = true;
+    }
+    return ch;
+  }
   /* ---------- 📤📥 しおりを Gmail の相手と Google ドライブで送り合う（別の Google アカウントどうし） ----------
      送る: Biblio-sync/<名前>/out/biblio-share-<id>.json を作って、相手の Gmail に「閲覧者」で共有（通知メールなし）。
            iPhone で送ったもの（kv mailq）と、PC の Biblio から頼まれたもの（pc.json の mailq → 済んだら mobile.json の mail_done）。
@@ -785,6 +796,7 @@
     const edits = await MB.edPayload(); if (edits.length) out.edits = edits;   // ✏️ 直した文（PC が本に入れたら pc.json の ed_done で消える）
     const pics = await MB.picPayload(); if (pics.length) out.pics = pics;       // 🖼️ 直した絵（同じく）
     const covers = await MB.covPayload(); if (Object.keys(covers).length) out.covers = covers;   // 🖼️ 変えた表紙
+    const names = await MB.nmPayload(); if (Object.keys(names).length) out.names = names;   // 🔤 直した書名・著者
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
     const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];
@@ -813,6 +825,7 @@
       let changed = await mergePc(P);
       try { if (await shareSync(D, P, manual)) changed = true; }   // 📤📥 Gmail の相手としおりを送り合う
       catch (e) { if (e.message === '401') throw e; if (manual) toast('📤 ' + e.message, true); }
+      if (await nmSync(P)) changed = true;   // 🔤 直した書名・著者
       try { if (await covSync(D, P)) changed = true; }   // 🖼️ 選んだ表紙
       catch (e) { if (e.message === '401') throw e; if (manual) toast('🖼️ ' + e.message, true); }
       const pf = await MB.picFiles();   // 🖼️ iPhone で足した絵 → 先に ファイルを置く（PC が 本に入れたら消す）

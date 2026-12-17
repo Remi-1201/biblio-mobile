@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-111203';</script>
+<script>window.MB_VER = '20261217-114015';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-111203"></script>
-<script src="epub_edit.js?v=20261217-111203"></script>
-<script src="backend.js?v=20261217-111203"></script>
-<script src="i18n.js?v=20261217-111203"></script>
+<script src="shared.js?v=20261217-114015"></script>
+<script src="epub_edit.js?v=20261217-114015"></script>
+<script src="backend.js?v=20261217-114015"></script>
+<script src="i18n.js?v=20261217-114015"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -618,6 +618,20 @@ body.selm-bm #bmRow .bmc .lk { visibility: hidden; }
 .abk .foot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .abk .go { border: 0; border-radius: 12px; padding: 10px 18px; background: var(--accent); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
 .abk .go:disabled { opacity: .45; cursor: default; }
+/* 🔤 書名・著者を直す */
+.nmk { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+.nmk .bn { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; margin: 2px 0 12px; }
+.nmk .nr { display: grid; grid-template-columns: 54px minmax(0, 1fr) 34px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.nmk .nr.au { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.nmk .nl { font-size: 12px; font-weight: 800; text-align: center; padding: 5px 0; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+.nmk .nl.on { background: var(--accent); color: #fff; }
+.nmk textarea { width: 100%; box-sizing: border-box; display: block; resize: none; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font: inherit; font-size: 15px; line-height: 1.4; background: var(--surface-2); color: inherit; outline: none; }
+.nmk textarea:focus { border-color: var(--accent); background: var(--surface); }
+.nmk .nr.ch textarea { border-color: var(--accent); }
+.nmk .nu { width: 34px; height: 34px; border: 0; background: none; border-radius: 9px; cursor: pointer; font-size: 17px; color: var(--muted); visibility: hidden; padding: 0; display: grid; place-items: center; }
+.nmk .nr.ch .nu { visibility: visible; } .nmk .nu:hover { background: var(--surface-2); color: var(--text); }
+.nmk .foot { align-items: center; gap: 12px; } .nmk .st { flex: 1; margin: 0; color: var(--ok, #4F7356); } .nmk .st.err { color: var(--err); }
+@media (max-width: 640px) { .abk-bg.nmbg { place-items: start center; padding-top: calc(12px + env(safe-area-inset-top)); } }   /* 下から出るキーボードに隠れないように 上へ */
 .fontwrap, .laywrap, .thwrap { position: relative; display: inline-flex; }
 /* ☀ 表示（テーマ・明るさ・暖色・夜の自動） */
 .themepop { width: 300px; padding: 14px; display: grid; gap: 4px; overflow: visible; }
@@ -949,7 +963,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .cap { flex: 1; display: flex; flex-direction: column; }
 .cap .go { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; min-height: 40px; border-radius: 10px;
   background: var(--surface); color: var(--accent); border: 1px solid var(--accent); font-weight: 700; font-size: 15px; transition: background .15s, color .15s; }
-.cap > small { margin-bottom: 9px; }
+.cap > small { margin-bottom: 9px; } .cap > small.cau { margin-bottom: 0; color: var(--text); opacity: .8; }
 .cap .go:hover, .bk:focus-visible .cap .go { background: var(--accent); color: #fff; }
 :root[data-theme="dark"] .cap .go:hover, :root[data-theme="dark"] .bk:focus-visible .cap .go { color: #16161F; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cap .go:hover, :root:not([data-theme="light"]) .bk:focus-visible .cap .go { color: #16161F; } }
@@ -1071,8 +1085,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-111203">
-<link rel="stylesheet" href="mobile.css?v=20261217-111203">
+<link rel="stylesheet" href="theme.css?v=20261217-114015">
+<link rel="stylesheet" href="mobile.css?v=20261217-114015">
 </head>
 <body>
 <header class="top">
@@ -1348,7 +1362,7 @@ html body .bmfind input { padding-left: 32px; }
       <div class="cv" style="${grad(o.title)}"><span class="ph" translate="no">${esc(o.title)}</span>
         ${o.cover ? `<img src="${o.cover}" alt="" loading="lazy" onerror="this.remove()">` : ''}
         ${o.badge || ''}${o.acts || ''}${likeBtn(o.k)}${(() => { const nb = (S.bms || []).filter((m) => m.k === o.k).length; return nb ? `<span class="bmbadge" title="しおり ${nb} 件">🔖${nb}</span>` : ''; })()}${o.pct != null ? `<div class="pbar"><i style="width:${Math.round(o.pct * 100)}%"></i></div>` : ''}</div>
-      <div class="cap"><b translate="no">${esc(o.title)}</b><small>${esc(o.sub || '')}</small><span class="go">📖 読む</span></div></button>`;
+      <div class="cap"><b translate="no">${esc(o.title)}</b>${o.au ? `<small class="cau" translate="no">${esc(o.au)}</small>` : ''}<small>${esc(o.sub || '')}</small><span class="go">📖 読む</span></div></button>`;
   }
   function renderLive() {
     const L = S.live;
@@ -1445,7 +1459,7 @@ html body .bmfind input { padding-left: 32px; }
       mi.focus();
       mi.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); makeFolder(); } else if (e.key === 'Escape') { S.mkdir = false; renderFilters(); } };
     }
-    $('q').oninput = (e) => { S.q = e.target.value; renderGrid(); };
+    $('filters').querySelector('#q').oninput = (e) => { S.q = e.target.value; renderGrid(); };   // $('q') は だめ: iPhone では 前の欄が まだ 行の上（#mbSearch）に残っていて そちらに付いてしまう
     renderTop();
   }
   function renderTop() {   // 🔝 上のバー: フォルダの行を写す（作る・隠した本 などは 本棚の側だけ）
@@ -1461,11 +1475,11 @@ html body .bmfind input { padding-left: 32px; }
     const items = S.lib.filter((b) => (hidView ? b.hidden : !b.hidden && (!S.folder || (S.folder === LIKED ? b.liked : b.folder === S.folder || b.folder.startsWith(S.folder + '/')))) && (!q || bkFind(b).includes(q)));
     $('libCount').textContent = `${items.length} 冊`;
     $('libGrid').innerHTML = items.map((b) => card({
-      k: 'book:' + b.id, title: bkTitle(b), sub: (b.folder.replace(/^Ebook\/?/, '') || 'Ebook') + (bkTag('book:' + b.id) ? ' ・ ' + bkTag('book:' + b.id) : ''),
+      k: 'book:' + b.id, title: bkTitle(b), au: bmAuthor('book:' + b.id), sub: (b.folder.replace(/^Ebook\/?/, '') || 'Ebook') + (bkTag('book:' + b.id) ? ' ・ ' + bkTag('book:' + b.id) : ''),
       tip: `${b.name}.${b.ext}\n📁 ${b.path}`,
       cover: bkCover(b.id), badge: `<span class="badge ${b.ext}">${b.ext.toUpperCase()}</span>`,
       acts: hidView ? `<span class="bkx show" role="button" data-bkact="unhide" data-id="${b.id}" title="本棚に戻す">👁️</span>`
-        : `<span class="bkx" role="button" data-bkact="menu" data-id="${b.id}" title="表紙を変える・本棚から外す・削除">${TI.dots}</span>`,
+        : `<span class="bkx" role="button" data-bkact="menu" data-id="${b.id}" title="表紙・書名を変える・本棚から外す・削除">${TI.dots}</span>`,
     })).join('') + (hidView ? (items.length ? '' : '<div class="empty">🙈 隠した本はありません</div>')
       : '') + (hidView ? '' : `<div class="addbk" role="button" tabindex="0" data-bkact="add" title="EPUB / PDF を共有ライブラリにコピー"><span class="pl">＋</span><b>本を追加</b><small>EPUB / PDF</small></div>`);
     limitRows('shelf'); selPaint();
@@ -1523,6 +1537,7 @@ html body .bmfind input { padding-left: 32px; }
     m.className = 'bkmenu';
     m.innerHTML = `<div class="nm" translate="no">${esc(b.name)}.${esc(b.ext)}</div>
       ${b.cv_ok ? '<button data-m="cover"><span class="e">🖼️</span><span><b>表紙を変える</b><small>写真・画像から選ぶ（全員の本棚に出る）</small></span></button>' : ''}
+      ${b.nm_ok ? '<button data-m="names"><span class="e">✏️</span><span><b>書名・著者を直す</b><small>言語ごとの書名と著者（全員の本棚に出る）</small></span></button>' : ''}
       <button data-m="hide"><span class="e">🙈</span><span><b>自分の本棚から隠す</b><small>ファイルはそのまま・ほかの人には見えたまま</small></span></button>
       <button data-m="trash" class="danger"><span class="e">🗑️</span><span><b>ファイルを削除</b><small>全員の本棚から消える（Google ドライブのごみ箱へ）</small></span></button>`;
     document.body.appendChild(m);
@@ -1533,6 +1548,7 @@ html body .bmfind input { padding-left: 32px; }
       const t = ev.target.closest('[data-m]'); if (!t) return;
       m.remove();
       if (t.dataset.m === 'cover') coverBook(b);
+      else if (t.dataset.m === 'names') nameBook(b);
       else if (t.dataset.m === 'hide') hideBook(b, true);
       else trashBook(b);
     };
@@ -1550,6 +1566,57 @@ html body .bmfind input { padding-left: 32px; }
       onSubmit: (pick) => set(pick, '🖼️ 表紙を変えました'),
       onClear: b.cv_on ? () => set({ clear: true }, '↺ 原本の表紙に戻しました') : null,
     });
+  }
+  function nameBook(b) {   // 🔤 書名（言語ごと）と著者を直す。打つと自動で保存・外を押しても捨てない。本のファイルは変えない → ↺ で いつでも もとの名前
+    document.querySelector('.abk-bg')?.remove();
+    const k = 'book:' + b.id, n = bmNames(k) || {}, o = n.o || n, F = [['vi', 'VI'], ['en', 'EN'], ['ja', 'JP'], ['au', '著者']];
+    const shown = ['vi', 'en', 'ja'].find((x) => n[x] && n[x] === bkTitle(b)) || bmTL();   // いま本棚に出ている書名の行
+    const bg = document.createElement('div');
+    bg.className = 'abk-bg nmbg';
+    bg.innerHTML = `<div class="abk nmk" role="dialog" aria-modal="true"><h3>✏️ 書名・著者<button class="x" data-x title="閉じる">✕</button></h3>
+      <div class="bn" translate="no">${esc(b.name)}.${esc(b.ext)}</div>
+      ${F.map(([f, l]) => `<div class="nr ${f}" data-f="${f}"><span class="nl ${f === shown ? 'on' : ''}"${f === shown ? ' title="いま本棚に出ている書名"' : ''}>${l}</span><textarea rows="1" maxlength="300" spellcheck="false" autocomplete="off" placeholder="${esc(o[f] || (f === shown && !o.vi && !o.en && !o.ja ? bkTitle(b) : '—'))}" aria-label="${l}">${esc(n[f] || '')}</textarea><button class="nu" data-undo title="もとの名前に戻す">↺</button></div>`).join('')}
+      <p class="hint">自動で保存します。空にすると 本に入っている もとの名前に戻ります</p>
+      <div class="foot"><div class="st"></div><button class="go" data-done>完了</button></div></div>`;
+    document.body.appendChild(bg);
+    const R = [...bg.querySelectorAll('.nr')], st = bg.querySelector('.st'), val = (r) => r.querySelector('textarea').value.replace(/\s+/g, ' ').trim();
+    const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+    const paint = () => R.forEach((r) => { const v = val(r); r.classList.toggle('ch', !!v && v !== (o[r.dataset.f] || '')); grow(r.querySelector('textarea')); });
+    const now = () => JSON.stringify(Object.fromEntries(R.map((r) => { const v = val(r); return [r.dataset.f, v === (o[r.dataset.f] || '') ? '' : v]; })));
+    let sent = now(), tm = 0, run = Promise.resolve(true), bad = '';
+    const save = () => { clearTimeout(tm); return (run = run.then(async () => {
+      const w = now(); if (w === sent) return true;
+      try {
+        const r = await api('/api/rd/shelf/names', { id: b.id, ...JSON.parse(w) });
+        sent = w; bad = ''; S.names = r.names; LS('bmNames', r.names); namesPaint(); bmPinName();
+        st.className = 'st'; st.textContent = '✓ 保存しました'; return true;
+      } catch (e) { bad = w; st.className = 'st err'; st.textContent = '⚠️ ' + e.message; return false; }
+    })); };
+    const close = async (x) => {   // 保存できなかったら 閉じない（✕ をもう一度押すと 閉じる）
+      if (x && bad && bad === now()) return end();
+      if (await save()) end();
+    };
+    const key = (e) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); close(); } };
+    const hide = () => { if (document.visibilityState === 'hidden') save(); };
+    const end = () => { bg.remove(); document.removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', hide); };
+    document.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', hide);
+    bg.addEventListener('input', (e) => { paint(); st.textContent = ''; clearTimeout(tm); if (!e.isComposing) tm = setTimeout(save, 900); });
+    bg.addEventListener('compositionend', () => { clearTimeout(tm); tm = setTimeout(save, 900); });
+    bg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('textarea')) { e.preventDefault(); close(); } });
+    bg.addEventListener('focusout', (e) => {
+      if (!e.target.matches('textarea')) return;
+      const r = e.target.closest('.nr'), v = val(r);
+      e.target.value = v || o[r.dataset.f] || ''; paint(); save();
+    });
+    let dn = null; bg.addEventListener('pointerdown', (e) => { dn = e.target; });   // 文字を選んでいて 外で離したときは 閉じない
+    bg.addEventListener('click', (e) => {
+      const u = e.target.closest('[data-undo]');
+      if (u) { const r = u.closest('.nr'); r.querySelector('textarea').value = o[r.dataset.f] || ''; paint(); save(); }
+      else if (e.target.closest('[data-x]')) close(true);
+      else if (e.target.closest('[data-done]') || (e.target === bg && (!dn || dn === bg))) close();
+    });
+    paint();
+    if (matchMedia('(hover: hover)').matches) { const t = bg.querySelector(`.nr.${shown} textarea`); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }   // iPhone では 勝手に キーボードを出さない
   }
   async function likeBook(b, liked) {   // ♥ お気に入り（自分だけ・iPhone と同期）
     try {
@@ -3111,13 +3178,21 @@ html body .bmfind input { padding-left: 32px; }
   }
   const bmTitle = (k, t) => { const n = bmNames(k); return (n && (n[bmTL()] || n[uiJa() ? 'en' : 'vi'] || (uiJa() && n.ja) || n.en || n.ja || n.vi || n.src)) || t || ''; };
   const bmAuthor = (k) => (bmNames(k) || {}).au || '';
+  const nmTx = (k) => { const n = bmNames(k); return n ? [n, n.o || {}].flatMap((x) => Object.values(x)).filter((x) => typeof x === 'string') : []; };   // 探すとき: 直す前の名前でも 見つかる
+  function nmApply(k, t) {   // しおりなどに残っている もとの書名 → 本棚で直した書名（server.py の _nm_apply と同じ）
+    const n = bmNames(k), o = n && n.o, L = ['vi', 'en', 'ja'];
+    if (!o) return t;
+    if (!L.some((x) => o[x])) { const x = L.find((y) => n[y]); return x ? n[x] : t; }
+    for (const x of L) if (o[x] && n[x] && n[x] !== o[x]) t = String(t || '').split(o[x]).join(n[x]);
+    return t;
+  }
   /* 📚 本棚・読みかけの本も 同じ書名の言語。もとの本と 対訳版が 同じ名前になるので、ファイル名の「EN-VI」などを 小さく添える */
   const bkTitle = (b) => bmTitle('book:' + b.id, b.name.replace(/_/g, ' '));
   function bkTag(k) {
     const b = k.startsWith('book:') && S.lib.find((x) => 'book:' + x.id === k), m = b && bmNames(k) && /[\s_(-]((?:JA|JP|EN|VI)(?:-(?:JA|JP|EN|VI))+)\)?$/i.exec(b.name);
     return m ? m[1].toUpperCase() : '';
   }
-  const bkFind = (b) => foldTx([b.name, b.name.replace(/_/g, ' '), ...Object.values(bmNames('book:' + b.id) || {})].join('\n'));   // どの言語の書名・著者でも 見つかる
+  const bkFind = (b) => foldTx([b.name, b.name.replace(/_/g, ' '), ...nmTx('book:' + b.id)].join('\n'));   // どの言語の書名・著者でも 見つかる
   function namesPaint() { renderBmShelf(); renderRecent(); renderGrid(); }
   async function loadNames() {
     let n; try { n = (await api('/api/rd/titles')).names; } catch { return; }   // PC を まだ 🔄 していない → 前のまま
@@ -3542,7 +3617,7 @@ html body .bmfind input { padding-left: 32px; }
     const G = [];
     for (const m of S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t))) {
       let g = G.find((x) => x.k === m.k);
-      if (!g) G.push(g = { k: m.k, title: bmTitle(m.k, m.title), au: bmAuthor(m.k), find: foldTx([m.title, ...Object.values(bmNames(m.k) || {})].join('\n')), items: [] });
+      if (!g) G.push(g = { k: m.k, title: bmTitle(m.k, m.title), au: bmAuthor(m.k), find: foldTx([m.title, ...nmTx(m.k)].join('\n')), items: [] });
       g.items.push(m);
     }
     return G;
@@ -3634,7 +3709,7 @@ html body .bmfind input { padding-left: 32px; }
   };
 
   /* ---------- 🗂️ 分類の管理 ---------- */
-  const bookTitleOf = (k) => ((S.bms.find((m) => m.k === k) || {}).title || '');
+  const bookTitleOf = (k) => nmApply(k, (S.bms.find((m) => m.k === k) || {}).title || '');
   function openCats() {
     S.catScope = S.book ? bookKey() : '';
     S.catDraft = S.cats.filter((c) => !S.catScope || c.k === S.catScope).map((c) => Object.assign({}, c));
@@ -3729,7 +3804,7 @@ html body .bmfind input { padding-left: 32px; }
       }).join('') + (S.cats.length ? '' : '<div class="muted" style="font-size:12px">🗂️ 分類がまだありません</div>');
     } else {
       const ks = [...new Set(S.bms.map((m) => m.k))];
-      const books = ks.map((k) => { const ms = S.bms.filter((m) => m.k === k); return { k, n: ms.length, title: ms[ms.length - 1].title || k, t: Math.max(...ms.map((m) => m.edited || m.t || 0)) }; })
+      const books = ks.map((k) => { const ms = S.bms.filter((m) => m.k === k); return { k, n: ms.length, title: nmApply(k, ms[ms.length - 1].title || k), t: Math.max(...ms.map((m) => m.edited || m.t || 0)) }; })
         .sort((a, b) => b.t - a.t);
       $('expBooks').innerHTML = books.map((b) => `<label class="xbk"><input type="checkbox" value="${esc(b.k)}" ${!only || only.includes(b.k) ? 'checked' : ''}>
         <span class="mc" style="${grad(b.title)}"><img src="${bmCover(b.k)}" alt="" onerror="this.remove()"></span><span class="t" title="${esc(b.title)}">${esc(b.title)}</span><small>🔖${b.n}</small></label>`).join('');
@@ -3961,8 +4036,9 @@ html body .bmfind input { padding-left: 32px; }
       toast(`⚠️ 前に直した所のうち ${b.edits_lost} か所は 作り直された本で見つかりませんでした（✏️ → 📋）`, 'err');
     }
     if (SR.book !== id) srReset();   // ② から開いた本は 結果をそのまま持ってくる
-    $('rdTitle').textContent = b.title;
-    $('rdSub').textContent = (b.authors || []).join(', ');
+    const ow = (bmNames('book:' + id) || {}).o;   // 🔤 本棚で直した書名・著者
+    $('rdTitle').textContent = nmApply('book:' + id, b.title);
+    $('rdSub').textContent = ow ? bmAuthor('book:' + id) : (b.authors || []).join(', ');
     $('rdView').classList.add('hidden');
     openReader();
     if (b.kind === 'pdf') {
@@ -4962,7 +5038,7 @@ html body .bmfind input { padding-left: 32px; }
       cloud: books.filter((b) => !srLocal(b.id)).length, pdf: S.lib.filter((b) => !b.hidden && b.ext !== 'epub').length, open: {} };
     if (!srOk(terms)) return gsDraw();
     srRecent(q);
-    GS.res.marks = S.bms.filter(bmAlive).filter((m) => srHas([m.snip, m.vi, m.note, m.ch, m.title, (catOf(m) || {}).name].filter(Boolean).join('\n'), terms))
+    GS.res.marks = S.bms.filter(bmAlive).filter((m) => srHas([m.snip, m.vi, m.note, m.ch, m.title, nmApply(m.k, m.title), (catOf(m) || {}).name].filter(Boolean).join('\n'), terms))
       .sort((a, b) => (b.edited || b.t) - (a.edited || a.t));
     gsDraw();
     const L = books.filter((b) => srLocal(b.id)).sort((a, b) => (SR.mem.has(b.id) ? 1 : 0) - (SR.mem.has(a.id) ? 1 : 0));
@@ -5001,12 +5077,12 @@ html body .bmfind input { padding-left: 32px; }
     if (GS.kind !== 'text' && marks.length) {
       const sh = GS.mk ? marks : marks.slice(0, 5);
       o += `<div class="gs-sec"><div class="gs-bh" style="cursor:default"><b>🔖 しおり</b><span class="n">${marks.length} 件</span></div><div class="gs-hits" style="padding-left:0">`
-        + sh.map((m) => { const c = catOf(m); return `<button type="button" class="gsm" data-gsm="${m.id}"><small translate="no">${esc(m.title || '')}${m.ch ? ' ・ ' + esc(m.ch) : ''}${c ? ` ・ ${esc(c.icon || '🏷️')} ${esc(c.name)}` : ''}${m.like ? ` <span class="lk">${TI.heart}</span>` : ''}</small>`
+        + sh.map((m) => { const c = catOf(m); return `<button type="button" class="gsm" data-gsm="${m.id}"><small translate="no">${esc(nmApply(m.k, m.title || ''))}${m.ch ? ' ・ ' + esc(m.ch) : ''}${c ? ` ・ ${esc(c.icon || '🏷️')} ${esc(c.name)}` : ''}${m.like ? ` <span class="lk">${TI.heart}</span>` : ''}</small>`
           + `<span class="s" translate="no">${srSnip(srcSnip(m), T)}</span>${m.vi ? `<span class="v" translate="no">${srSnip(m.vi, T)}</span>` : ''}${m.note && srHas(m.note, T) ? `<span class="v" translate="no">📝 ${srSnip(m.note, T)}</span>` : ''}</button>`; }).join('')
         + (marks.length > 5 && !GS.mk ? `<button type="button" class="gs-more" data-gsmk>▼ あと ${marks.length - 5} 件</button>` : '') + '</div></div>';
     }
     if (GS.kind !== 'mark') for (const x of books) {
-      const id = x.b.id, ttl = x.m.title || x.b.name;
+      const id = x.b.id, ttl = nmApply('book:' + id, x.m.title || x.b.name);
       o += `<div class="gs-sec"><button type="button" class="gs-bh" data-gsb="${id}" title="この本を開いて 結果の一覧を見る"><span class="mc" style="${grad(ttl)}"><img src="${bmCover('book:' + id)}" alt="" loading="lazy" onerror="this.remove()"></span><b translate="no">${esc(ttl)}</b><span class="n">${x.hits.length} 件</span></button><div class="gs-hits">`
         + x.hits.slice(0, 3).map((h, k) => `<button type="button" class="gsh" data-gsb="${id}" data-gsh="${k}"><small translate="no">📍 ${esc(x.m.ch[h[0]] || `${h[0] + 1}`)}</small>${srLines(h, T)}</button>`).join('')
         + (x.hits.length > 3 ? `<button type="button" class="gs-more" data-gsb="${id}" data-gsall>▼ この本で あと ${x.hits.length - 3} 件を見る</button>` : '') + '</div></div>';
@@ -5778,9 +5854,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261217-111203"></script>
-<script src="emoji.js?v=20261217-111203"></script>
+<script src="cover.js?v=20261217-114015"></script>
+<script src="emoji.js?v=20261217-114015"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-111203"></script>
+<script src="mobile.js?v=20261217-114015"></script>
 </body>
 </html>

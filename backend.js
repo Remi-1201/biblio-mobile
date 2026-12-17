@@ -119,7 +119,7 @@
     return Object.assign(bookNames(info.title || '', info.lang, String(fn || '').normalize('NFC').replace(/\.epub$/i, ''), html), { src: info.title || '', au: [...new Set(info.authors || [])].join(', ') });
   }
   async function titles() {
-    const names = {};
+    const names = {}, nm = await nmAll();
     for (const b of await MDB.all('books')) {
       if (!b.names && b.local) {   // 前に入れた本 → 1 回だけ読んで覚える
         try {
@@ -129,6 +129,8 @@
       }
       if (b.names && b.names.src) names[b.id] = b.names;
       else if ((b.authors || []).length) names[b.id] = { src: b.title || b.name, au: b.authors.join(', ') };
+      const r = b.fn && nm[String(b.fn).toLowerCase()];   // 🔤 本棚で直した書名・著者
+      if (r && NM_KEYS.some((x) => r[x])) names[b.id] = nmMerge(names[b.id] || { src: b.title || b.name }, r);
     }
     return { names };
   }
@@ -197,7 +199,7 @@
     const lk = (u && (await kvGet('likes:' + u))) || {};   // ♥ お気に入り {ファイル名（小文字）: {on, t}} — PC と新しい方で合わせる
     const all = await MDB.all('books'), cv = await covAll(), cok = await covOk();
     MB.cloudIds = new Set(all.filter(isCloudOnly).map((b) => b.id));     // ☁️ まだ iPhone に入れていない本（mobile.js が印を付ける）
-    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id), liked: !!(b.fn && (lk[String(b.fn).toLowerCase()] || {}).on), ...covInfo(cv, b.fn), cv_ok: cok && !!b.fn }))
+    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id), liked: !!(b.fn && (lk[String(b.fn).toLowerCase()] || {}).on), ...covInfo(cv, b.fn), cv_ok: cok && !!b.fn, nm_ok: cok && !!b.fn }))
       .sort((a, b) => b.mtime - a.mtime);
   }
   /* ☁️ Google ドライブの本（PC の本棚と同じ一覧）: cloud = Drive のファイル、local = iPhone に入っているか */
@@ -374,6 +376,48 @@
   async function covPayload() {   // mobile.json の covers（画像を置き終わった分だけ）
     const u = await user(), out = {};
     for (const [k, r] of Object.entries(await covAll())) if (r.q === u && (!r.on || r.up)) out[k] = r.on ? { on: true, t: r.t, n: r.up } : { on: false, t: r.t };
+    return out;
+  }
+  /* 🔤 書名（言語ごと）・著者を直す（server.py の api_rd_shelf_names と同じ）。EPUB は変えない。
+     kv nms = {ファイル名（小文字）: {vi, en, ja, au（直した所だけ）, t(ms), q: まだ PC に入っていない（直した人）}}。PC とは t の新しい方 */
+  const NM_KEYS = ['vi', 'en', 'ja', 'au'];
+  const nmAll = async () => (await kvGet('nms')) || {};
+  const nmClean = (v) => clean(String(v == null ? '' : v).replace(/[\x00-\x1f\x7f]/g, ' ')).slice(0, 300);
+  function nmMerge(base, r) {   // o = もとの書名・著者
+    const o = {}, out = { ...base };
+    for (const x of NM_KEYS.concat('src')) if (base[x]) o[x] = base[x];
+    for (const x of NM_KEYS) if (r[x]) out[x] = r[x];
+    return { ...out, o };
+  }
+  function nmApply(n, t) {   // しおりに残っている もとの書名 → 直した書名（server.py の _nm_apply と同じ）
+    const o = n && n.o, K = NM_KEYS.slice(0, 3); if (!o) return t;
+    if (!K.some((x) => o[x])) { const x = K.find((y) => n[y]); return x ? n[x] : t; }
+    for (const x of K) if (o[x] && n[x] && n[x] !== o[x]) t = t.split(o[x]).join(n[x]);
+    return t;
+  }
+  const nmPut = (fn, r) => lock(async () => {   // もっと新しいのが あれば 何もしない
+    const k = String(fn).toLowerCase(), m = await nmAll(), x = { t: +r.t || 0 };
+    if (x.t <= ((m[k] || {}).t || 0)) return false;
+    for (const y of NM_KEYS) { const v = nmClean(r[y]); if (v) x[y] = v; }
+    if (r.q) x.q = r.q;
+    m[k] = x; await kvPut('nms', m);
+    return true;
+  });
+  const nmDone = (k, t) => lock(async () => { const m = await nmAll(); if (m[k] && m[k].t === t && m[k].q) { delete m[k].q; await kvPut('nms', m); } });
+  async function shelfNames(b) {
+    const bk = await MDB.get('books', String(b.id || ''));
+    if (!bk || !bk.fn) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    if (!(await covOk())) throw new Error('書名・著者を直せるのは 持ち主（Rema）と 許可された人だけです');
+    const n = (await titles()).names[bk.id] || {}, o = n.o || n, r = {};
+    for (const x of NM_KEYS) { const v = nmClean(b[x]); if (v && v !== o[x]) r[x] = v; }
+    const old = (await nmAll())[bk.fn.toLowerCase()] || {};
+    await nmPut(bk.fn, { ...r, t: Math.max(Date.now(), (old.t || 0) + 1), q: await user() });
+    changed('names');
+    return titles();
+  }
+  async function nmPayload() {   // mobile.json の names（PC にまだ入っていない分）
+    const u = await user(), out = {};
+    for (const [k, r] of Object.entries(await nmAll())) if (r.q === u) { out[k] = { ...r }; delete out[k].q; }
     return out;
   }
   /* 🎨 本ごとの見た目（server.py の api_rd_style と同じ）: kv styles:<名前> = {ファイル名（小文字）: {font, fl, tx, al, tc, lh, pg, t}} */
@@ -1050,7 +1094,9 @@
     const group = body.group === 'cat' ? 'cat' : 'book', inner = body.sub === 'ch' ? 'ch' : 'cat';
     const en = ((await settings()).ui_lang || (EN() ? 'en' : 'ja')) === 'en';
     const T = (ja, e) => (en ? e : ja);
-    const { items, cats } = await bookmarks();
+    const { items: items0, cats } = await bookmarks(), nm = (await titles()).names;   // 🔤 本棚で直した書名・著者
+    const nmOf = (k) => { const n = k.startsWith('book:') && nm[k.slice(5)]; return n && n.o ? n : null; };
+    const items = items0.map((m) => (nmOf(m.k) ? { ...m, title: nmApply(nmOf(m.k), m.title || '') } : m));
     const posk = (x) => [x.page || 0, x.i || 0, x.pct || 0, x.n || 0];
     const cmp = (a, b) => { for (let q = 0; q < a.length; q++) if (a[q] !== b[q]) return a[q] < b[q] ? -1 : 1; return 0; };
     const ymd = (d, sep) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(sep);
@@ -1087,6 +1133,7 @@
         const meta = await MDB.get('books', m.k.slice(5)), file = meta && (await MDB.get('files', meta.id));
         if (meta && file) { bk.zip = await ZipRead.open(file); bk.spine = meta.spine; bk.author = (meta.authors || []).join(', '); bk.cover = await self.coverOf(meta.id, meta); }
       } catch { bk.zip = null; }
+      if (nmOf(m.k)) bk.author = nmOf(m.k).au || '';
       bctx.set(m.k, bk);
     }
     const files = [], images = new Map(), nav = [];
@@ -1282,6 +1329,7 @@
       case '/api/rd/shelf/hide': return shelfHide(b);
       case '/api/rd/shelf/like': return shelfLike(b);
       case '/api/rd/shelf/cover': return shelfCover(b);
+      case '/api/rd/shelf/names': return shelfNames(b);
       case '/api/rd/shelf/trash': return shelfTrash(b);
       case '/api/rd/share/targets': return shareTargets(q.get('k') || '');
       case '/api/rd/share/send': return shareSend(b);
@@ -1322,5 +1370,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, covAll, covPut, covMark, covName, covFiles, covPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, covAll, covPut, covMark, covName, covFiles, covPayload, nmAll, nmPut, nmDone, nmPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
 })();
