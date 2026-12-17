@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-102326';</script>
+<script>window.MB_VER = '20261217-103246';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-102326"></script>
-<script src="epub_edit.js?v=20261217-102326"></script>
-<script src="backend.js?v=20261217-102326"></script>
-<script src="i18n.js?v=20261217-102326"></script>
+<script src="shared.js?v=20261217-103246"></script>
+<script src="epub_edit.js?v=20261217-103246"></script>
+<script src="backend.js?v=20261217-103246"></script>
+<script src="i18n.js?v=20261217-103246"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -495,6 +495,7 @@ html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px;
 .bmg-h:hover b { color: var(--accent); }
 /* 書名の下に 著者。書名の言語（VI / EN / JP）は 見出しで選ぶ */
 .bmg-h .bt { display: flex; flex-direction: column; min-width: 0; } .bmg-h .bt b { line-height: 1.35; }
+.bktg { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .bau { font-size: 13px; line-height: 1.35; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmg-h .mc.two { width: 30px; height: 42px; }
 .bmfi .bt { flex: 1; min-width: 0; display: flex; flex-direction: column; } .bmfi .bt b { flex: none; } .bmfi .bau { font-size: 12px; }
@@ -1068,8 +1069,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-102326">
-<link rel="stylesheet" href="mobile.css?v=20261217-102326">
+<link rel="stylesheet" href="theme.css?v=20261217-103246">
+<link rel="stylesheet" href="mobile.css?v=20261217-103246">
 </head>
 <body>
 <header class="top">
@@ -1342,10 +1343,10 @@ html body .bmfind input { padding-left: 32px; }
   function card(o) {
     // o: {title, sub, cover, badge, pct, live, onclick-key}
     return `<button class="bk" data-k="${esc(o.k)}" title="${esc(o.tip || o.title)}">
-      <div class="cv" style="${grad(o.title)}"><span class="ph">${esc(o.title)}</span>
+      <div class="cv" style="${grad(o.title)}"><span class="ph" translate="no">${esc(o.title)}</span>
         ${o.cover ? `<img src="${o.cover}" alt="" loading="lazy" onerror="this.remove()">` : ''}
         ${o.badge || ''}${o.acts || ''}${likeBtn(o.k)}${(() => { const nb = (S.bms || []).filter((m) => m.k === o.k).length; return nb ? `<span class="bmbadge" title="しおり ${nb} 件">🔖${nb}</span>` : ''; })()}${o.pct != null ? `<div class="pbar"><i style="width:${Math.round(o.pct * 100)}%"></i></div>` : ''}</div>
-      <div class="cap"><b>${esc(o.title)}</b><small>${esc(o.sub || '')}</small><span class="go">📖 読む</span></div></button>`;
+      <div class="cap"><b translate="no">${esc(o.title)}</b><small>${esc(o.sub || '')}</small><span class="go">📖 読む</span></div></button>`;
   }
   function renderLive() {
     const L = S.live;
@@ -1391,15 +1392,15 @@ html body .bmfind input { padding-left: 32px; }
     const rec = recentList().filter((r) => r.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === r.k) : S.lib.some((b) => b.id === r.k.slice(5)));
     $('recentSec').classList.toggle('hidden', !rec.length);
     const coverOf = (r) => r.k.startsWith('live:') ? `/api/bi/cover?key=${encodeURIComponent(r.k.slice(5))}` : `${MB_BASE}api/rd/cover?id=${r.k.slice(5)}`;
-    const h = rec[0], hp = h ? Math.round((h.pct || 0) * 100) : 0;
+    const h = rec[0], hp = h ? Math.round((h.pct || 0) * 100) : 0, ht = h ? bmTitle(h.k, h.title) : '', hg = h ? bkTag(h.k) : '';   // 書名の言語（#bmTL）は ここでも
     $('heroBox').innerHTML = h ? `<div class="hero">
-        <div class="cv" data-open="${esc(h.k)}" style="${grad(h.title)}"><span class="ph">${esc(h.title)}</span><img src="${coverOf(h)}" alt="" onerror="this.remove()"></div>
-        <div class="hi"><span class="tag">🔖 前回のつづき</span><h3>${esc(h.title)}</h3>
+        <div class="cv" data-open="${esc(h.k)}" style="${grad(ht)}"><span class="ph" translate="no">${esc(ht)}</span><img src="${coverOf(h)}" alt="" onerror="this.remove()"></div>
+        <div class="hi"><span class="tag">🔖 前回のつづき</span><h3 translate="no">${esc(ht)}${hg ? ` <small class="bktg">${hg}</small>` : ''}</h3>
           <div class="hb"><i style="width:${hp}%"></i></div><span class="hp">${hp}% 読みました</span>
           <button class="hgo" data-open="${esc(h.k)}">▶ 続きを読む</button></div></div>` : '';
     $('moreSec').classList.toggle('hidden', rec.length < 2);
     $('recentRow').innerHTML = rec.slice(1, 12).map((r) => card({
-      k: r.k, title: r.title, sub: `📍 ${Math.round((r.pct || 0) * 100)}%`, pct: r.pct || 0, cover: coverOf(r),
+      k: r.k, title: bmTitle(r.k, r.title), sub: `📍 ${Math.round((r.pct || 0) * 100)}%${bkTag(r.k) ? ' ・ ' + bkTag(r.k) : ''}`, pct: r.pct || 0, cover: coverOf(r),
     })).join('');
   }
   const HID = '__hidden', LIKED = '__liked';
@@ -1453,12 +1454,12 @@ html body .bmfind input { padding-left: 32px; }
     if (o) { const d = o.getBoundingClientRect().left - c.getBoundingClientRect().left; if (d < 0 || d + o.offsetWidth > c.clientWidth) c.scrollLeft += d - 30; }
   }
   function renderGrid() {
-    const q = S.q.trim().toLowerCase();
+    const q = foldTx(S.q.trim());
     const hidView = S.folder === HID;
-    const items = S.lib.filter((b) => (hidView ? b.hidden : !b.hidden && (!S.folder || (S.folder === LIKED ? b.liked : b.folder === S.folder || b.folder.startsWith(S.folder + '/')))) && (!q || b.name.toLowerCase().includes(q)));
+    const items = S.lib.filter((b) => (hidView ? b.hidden : !b.hidden && (!S.folder || (S.folder === LIKED ? b.liked : b.folder === S.folder || b.folder.startsWith(S.folder + '/')))) && (!q || bkFind(b).includes(q)));
     $('libCount').textContent = `${items.length} 冊`;
     $('libGrid').innerHTML = items.map((b) => card({
-      k: 'book:' + b.id, title: b.name.replace(/_/g, ' '), sub: b.folder.replace(/^Ebook\/?/, '') || 'Ebook',
+      k: 'book:' + b.id, title: bkTitle(b), sub: (b.folder.replace(/^Ebook\/?/, '') || 'Ebook') + (bkTag('book:' + b.id) ? ' ・ ' + bkTag('book:' + b.id) : ''),
       tip: `${b.name}.${b.ext}\n📁 ${b.path}`,
       cover: `${MB_BASE}api/rd/cover?id=${b.id}`, badge: `<span class="badge ${b.ext}">${b.ext.toUpperCase()}</span>`,
       acts: hidView ? `<span class="bkx show" role="button" data-bkact="unhide" data-id="${b.id}" title="本棚に戻す">👁️</span>`
@@ -3092,12 +3093,20 @@ html body .bmfind input { padding-left: 32px; }
   }
   const bmTitle = (k, t) => { const n = bmNames(k); return (n && (n[bmTL()] || n[uiJa() ? 'en' : 'vi'] || (uiJa() && n.ja) || n.en || n.ja || n.vi || n.src)) || t || ''; };
   const bmAuthor = (k) => (bmNames(k) || {}).au || '';
+  /* 📚 本棚・読みかけの本も 同じ書名の言語。もとの本と 対訳版が 同じ名前になるので、ファイル名の「EN-VI」などを 小さく添える */
+  const bkTitle = (b) => bmTitle('book:' + b.id, b.name.replace(/_/g, ' '));
+  function bkTag(k) {
+    const b = k.startsWith('book:') && S.lib.find((x) => 'book:' + x.id === k), m = b && bmNames(k) && /[\s_(-]((?:JA|JP|EN|VI)(?:-(?:JA|JP|EN|VI))+)\)?$/i.exec(b.name);
+    return m ? m[1].toUpperCase() : '';
+  }
+  const bkFind = (b) => foldTx([b.name, b.name.replace(/_/g, ' '), ...Object.values(bmNames('book:' + b.id) || {})].join('\n'));   // どの言語の書名・著者でも 見つかる
+  function namesPaint() { renderBmShelf(); renderRecent(); renderGrid(); }
   async function loadNames() {
     let n; try { n = (await api('/api/rd/titles')).names; } catch { return; }   // PC を まだ 🔄 していない → 前のまま
     if (!n || JSON.stringify(n) === JSON.stringify(S.names)) return;
-    S.names = n; LS('bmNames', n); renderBmShelf();
+    S.names = n; LS('bmNames', n); namesPaint();
   }
-  $('bmTL').onclick = (e) => { const b = e.target.closest('[data-tl]'); if (b) { LS('bmTL', b.dataset.tl); renderBmShelf(); bmPinName(); } };
+  $('bmTL').onclick = (e) => { const b = e.target.closest('[data-tl]'); if (b) { LS('bmTL', b.dataset.tl); namesPaint(); bmPinName(); } };
   function bmPinName() { if (S.bmPin && document.activeElement !== $('bmQ')) { const g = bmBooks().find((x) => x.k === S.bmPin); if (g) $('bmQ').value = g.title; } }   // 🔍 で選んである本の名前も
   function renderBmShelf() {
     $('bmTL').querySelectorAll('[data-tl]').forEach((b) => b.classList.toggle('on', b.dataset.tl === bmTL()));
@@ -3405,10 +3414,10 @@ html body .bmfind input { padding-left: 32px; }
   function topHits(q) {
     const f = foldTx(q.replace(/_/g, ' ').trim());
     const rec = recentList().filter((r) => r.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === r.k) : S.lib.some((b) => b.id === r.k.slice(5)));
-    if (!f) return rec.slice(0, REC_N).map((r) => ({ k: r.k, title: r.title, pct: r.pct || 0 }));
+    if (!f) return rec.slice(0, REC_N).map((r) => ({ k: r.k, title: bmTitle(r.k, r.title), tag: bkTag(r.k), pct: r.pct || 0 }));
     const at = new Map(rec.map((r, i) => [r.k, { i, pct: r.pct || 0 }]));
     const out = [];
-    for (const b of S.lib) { const t = b.name.replace(/_/g, ' '); if (!b.hidden && foldTx(t).includes(f)) out.push({ k: 'book:' + b.id, title: t }); }
+    for (const b of S.lib) if (!b.hidden && bkFind(b).includes(f)) out.push({ k: 'book:' + b.id, title: bkTitle(b), tag: bkTag('book:' + b.id) });
     for (const b of S.live || []) if (foldTx(b.title).includes(f)) out.push({ k: 'live:' + b.key, title: b.title });
     out.forEach((h, n) => { const a = at.get(h.k); h.o = a ? a.i : 1000 + n; if (a) h.pct = a.pct; });   // 最近読んだ本を先に
     return out.sort((a, b) => a.o - b.o).slice(0, 30);
@@ -3423,7 +3432,7 @@ html body .bmfind input { padding-left: 32px; }
       ? `<button type="button" class="bmfi gsrow${i === topI ? ' on' : ''}" data-topk="__gs"><span>📄</span><b>本文としおりから「<span translate="no">${esc(q.trim())}</span>」を探す</b><kbd>Enter</kbd></button>`
       : `<button type="button" class="bmfi${i === topI ? ' on' : ''}" data-topk="${esc(h.k)}">
         <span class="mc" style="${grad(h.title)}"><img src="${bmCover(h.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
-        <b translate="no">${esc(h.title)}</b>${h.pct != null ? `<span class="n">📍 ${Math.round(h.pct * 100)}%</span>` : ''}</button>`).join('')
+        <b translate="no">${esc(h.title)}</b>${h.tag || h.pct != null ? `<span class="n">${[h.tag, h.pct != null ? `📍 ${Math.round(h.pct * 100)}%` : ''].filter(Boolean).join(' ・ ')}</span>` : ''}</button>`).join('')
       : '<div class="bmfe">🔍 見つかりません</div>';
     L.hidden = false;
   }
@@ -3460,7 +3469,7 @@ html body .bmfind input { padding-left: 32px; }
     recI = Math.min(recI, hits.length - 1);
     recL.innerHTML = '<div class="bmfcap">🕘 最近読んだ本</div>' + hits.map((h, i) => `<button type="button" class="bmfi${i === recI ? ' on' : ''}" data-reck="${esc(h.k)}">
         <span class="mc" style="${grad(h.title)}"><img src="${bmCover(h.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
-        <b translate="no">${esc(h.title)}</b><span class="n">📍 ${Math.round((h.pct || 0) * 100)}%</span></button>`).join('');
+        <b translate="no">${esc(h.title)}</b><span class="n">${h.tag ? h.tag + ' ・ ' : ''}📍 ${Math.round((h.pct || 0) * 100)}%</span></button>`).join('');
     const box = inp.closest('.search, .bmfind'); if (recL.parentNode !== box) box.appendChild(recL);
     recL.hidden = false;
   }
@@ -5751,8 +5760,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261217-102326"></script>
+<script src="emoji.js?v=20261217-103246"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-102326"></script>
+<script src="mobile.js?v=20261217-103246"></script>
 </body>
 </html>
