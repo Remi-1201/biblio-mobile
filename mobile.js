@@ -342,6 +342,8 @@
         const r = await MB.readLoad(); for (const x of r.recent) if (x.k === o) x.k = n;
         if (r.pos[o]) { r.pos[n] = r.pos[o]; delete r.pos[o]; } await MB.kvPut(await MB.uk('reading'), r);
         for (const q of ['likes', 'styles']) { const k = await MB.uk(q), v = (await MB.kvGet(k)) || {}; if (v[old] && old !== fn.toLowerCase()) { v[fn.toLowerCase()] = v[old]; delete v[old]; await MB.kvPut(k, v); } }
+        const cv = await MB.covAll(), cn = fn.toLowerCase();   // 🖼️ 選んだ表紙
+        if (cv[old] && old !== cn) { cv[cn] = { ...cv[old], up: 0 }; delete cv[old]; const img = await MB.kvGet('cov:' + b.id); if (img && id !== b.id) { await MB.kvPut('cov:' + id, img); await MDB.del('kv', 'cov:' + b.id); } await MB.kvPut('covs', cv); }
         const e = (await MB.kvGet('eds')) || {}; if (id !== b.id && e[b.id]) { e[id] = e[b.id]; delete e[b.id]; await MB.kvPut('eds', e); }
       });
       if (id !== b.id) { await MDB.del('books', b.id); await MDB.del('files', b.id); MB.swDrop(b.id); }
@@ -635,6 +637,36 @@
     });
     msgs.forEach(([m, e]) => toast(m, e));
   }
+  /* ---------- 🖼️ 選んだ表紙 ----------
+     PC で変えた分: pc.json の covers {本: {on, t}} ＋ Biblio-sync/<名前>/covers/<id>-<t>.jpg → iPhone に入れる。
+     iPhone で変えた分: cov_up/<id>-<t>.jpg に画像を置く → mobile.json の covers → PC が入れたら pc.json に同じ t で出る（＝済み）。
+     （covers は PC が作るフォルダ = drive.file では書けないことがある → 送る方は 別のフォルダ） */
+  async function covSync(D, P) {
+    let ch = false, files = null;
+    const have = await MB.covAll();
+    for (const [k0, v] of Object.entries((P && P.covers) || {})) {
+      const k = k0.toLowerCase(), t = +(v && v.t) || 0, c = have[k] || {};
+      if (!t || t < (c.t || 0)) continue;
+      if (t === c.t) { if (c.q) await MB.covMark(k, t, (r) => { delete r.q; delete r.up; }); continue; }
+      let buf = null;
+      if (v.on) {
+        if (!files) {
+          files = new Map(); const dir = await dFind('covers', D.dir, true); let tok = '';
+          while (dir) {
+            const j = await gapi(`${DRV}?pageSize=1000&fields=nextPageToken,files(id,name)&q=${encodeURIComponent(`'${dir.id}' in parents and trashed=false`)}${tok ? '&pageToken=' + tok : ''}`);
+            for (const f of j.files || []) files.set(f.name, f.id);
+            if (!(tok = j.nextPageToken)) break;
+          }
+        }
+        const f = files.get(await MB.covName(k, t)); if (!f) continue;   // まだ ドライブに上がっていない → 次の機会に
+        buf = await (await dBytes(f)).arrayBuffer();
+      }
+      if (await MB.covPut(k, { on: !!v.on, t }, buf)) ch = true;
+    }
+    const up = await MB.covFiles();
+    if (up.length) { const dir = await dFolder('cov_up', D.dir); for (const f of up) { await dPut(f.name, dir, 'image/jpeg', f.buf); await MB.covMark(f.k, f.t, (r) => { r.up = f.buf.byteLength; }); } }
+    return ch;
+  }
   /* ---------- 📤📥 しおりを Gmail の相手と Google ドライブで送り合う（別の Google アカウントどうし） ----------
      送る: Biblio-sync/<名前>/out/biblio-share-<id>.json を作って、相手の Gmail に「閲覧者」で共有（通知メールなし）。
            iPhone で送ったもの（kv mailq）と、PC の Biblio から頼まれたもの（pc.json の mailq → 済んだら mobile.json の mail_done）。
@@ -752,6 +784,7 @@
     const out = { v: 2, user, at: Date.now(), items, dels: s.dels, reading, likes, styles };
     const edits = await MB.edPayload(); if (edits.length) out.edits = edits;   // ✏️ 直した文（PC が本に入れたら pc.json の ed_done で消える）
     const pics = await MB.picPayload(); if (pics.length) out.pics = pics;       // 🖼️ 直した絵（同じく）
+    const covers = await MB.covPayload(); if (Object.keys(covers).length) out.covers = covers;   // 🖼️ 変えた表紙
     if (outbox.length) out.outbox = outbox;   // 📤 送るしおり（PC が相手に届けたら pc.json の sent で消える）
     out.contacts = ((await MB.kvGet(await MB.uk('contacts'))) || []).map((c) => ({ email: c.email, name: c.name }));   // 📧 PC の Biblio の「送る相手」にも出す
     const md = (await MB.kvGet(await MB.uk('pcMailDone'))) || [];
@@ -780,6 +813,8 @@
       let changed = await mergePc(P);
       try { if (await shareSync(D, P, manual)) changed = true; }   // 📤📥 Gmail の相手としおりを送り合う
       catch (e) { if (e.message === '401') throw e; if (manual) toast('📤 ' + e.message, true); }
+      try { if (await covSync(D, P)) changed = true; }   // 🖼️ 選んだ表紙
+      catch (e) { if (e.message === '401') throw e; if (manual) toast('🖼️ ' + e.message, true); }
       const pf = await MB.picFiles();   // 🖼️ iPhone で足した絵 → 先に ファイルを置く（PC が 本に入れたら消す）
       if (pf.length) { const dir = await dFolder('pics', D.dir); for (const f of pf) { await dPut(f.name, dir, f.type, f.buf); await MB.picUp(f.pid); } }
       G.chg = false;
@@ -1115,7 +1150,7 @@
       if (!x.getElementsByTagName('parsererror').length) { doc = x; xml = true; }
     }
     if (!doc) doc = new DOMParser().parseFromString(src, 'text/html');
-    const urls = [], made = new Map();
+    const urls = [], made = new Map(), cov = await MB.kvGet('cov:' + book.id).catch(() => null);
     const find = (base, rel) => {                                                 // 章からの相対パス → EPUB の中の名前
       if (!rel || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(rel)) return null;
       let p = rel.split('#')[0].split('?')[0];
@@ -1126,7 +1161,7 @@
       return zip.entries.has(n) || MB.PIC_NAME.test(n) ? n : null;   // bb-pics = iPhone で足したばかりの絵
     };
     const toUrl = async (name) => {
-      if (!made.has(name)) { const bl = (await ZipRead.blob(zip, name, ZipRead.mimeOf(name))) || (await MB.edPic(name)) || new Blob([]), u = URL.createObjectURL(bl); urls.push(u); made.set(name, u); }
+      if (!made.has(name)) { const bl = (cov && cov.buf && name === book.cover && new Blob([cov.buf], { type: 'image/jpeg' })) || (await ZipRead.blob(zip, name, ZipRead.mimeOf(name))) || (await MB.edPic(name)) || new Blob([]), u = URL.createObjectURL(bl); urls.push(u); made.set(name, u); }
       return made.get(name);
     };
     const cssFix = async (css, base) => {                                         // CSS の中の url(…)（字体・背景の絵）
@@ -1161,21 +1196,22 @@
      表紙も Service Worker が iPhone の中から返す（api/rd/cover）。Service Worker が答えられないと 表紙が全部消える
      → 読み込みに失敗した表紙は、このページが 自分で IndexedDB から出す（reader.html の onerror="this.remove()" より先に受ける） */
   const COV = new Map();   // id → blob URL（'' = 表紙なし）
-  async function coverUrl(id) {
-    if (COV.has(id)) return COV.get(id);
+  async function coverUrl(id, v) {   // v = 表紙を変えた時刻
+    const key = id + '|' + (v || '');
+    if (COV.has(key)) return COV.get(key);
     let u = '';
-    try { const b = await MDB.get('books', id); if (b && b.cover && b.cover.size) u = URL.createObjectURL(b.cover); } catch { /* なし */ }
-    COV.set(id, u);
+    try { const c = await self.coverOf(id); if (c && c.size) u = URL.createObjectURL(c); } catch { /* なし */ }
+    COV.set(key, u);
     return u;
   }
   document.addEventListener('error', (e) => {
     const img = e.target;
     if (!img || img.tagName !== 'IMG' || img.dataset.mbcv) return;
-    const m = /\/api\/rd\/cover\?id=([^&]+)/.exec(img.getAttribute('src') || '');
+    const m = /\/api\/rd\/cover\?id=([^&]+)(?:&v=(\d+))?/.exec(img.getAttribute('src') || '');
     if (!m) return;
     e.stopPropagation();                              // onerror="this.remove()" を止める
     img.dataset.mbcv = '1';
-    coverUrl(decodeURIComponent(m[1])).then((u) => { if (u) img.src = u; else img.remove(); });
+    coverUrl(decodeURIComponent(m[1]), m[2]).then((u) => { if (u) img.src = u; else img.remove(); });
   }, true);
 
   /* ---------- ⬇️ ダウンロード → 共有シート / ファイルに保存 ---------- */

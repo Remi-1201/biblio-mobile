@@ -195,9 +195,9 @@
     const u = await user();
     const hid = new Set((u && (await kvGet('hidden:' + u))) || []);
     const lk = (u && (await kvGet('likes:' + u))) || {};   // ♥ お気に入り {ファイル名（小文字）: {on, t}} — PC と新しい方で合わせる
-    const all = await MDB.all('books');
+    const all = await MDB.all('books'), cv = await covAll(), cok = await covOk();
     MB.cloudIds = new Set(all.filter(isCloudOnly).map((b) => b.id));     // ☁️ まだ iPhone に入れていない本（mobile.js が印を付ける）
-    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id), liked: !!(b.fn && (lk[String(b.fn).toLowerCase()] || {}).on) }))
+    return all.map((b) => ({ id: b.id, name: b.name, ext: b.ext, path: b.path, folder: b.folder, size: b.size, mtime: b.mtime, hidden: hid.has(b.id), liked: !!(b.fn && (lk[String(b.fn).toLowerCase()] || {}).on), ...covInfo(cv, b.fn), cv_ok: cok && !!b.fn }))
       .sort((a, b) => b.mtime - a.mtime);
   }
   /* ☁️ Google ドライブの本（PC の本棚と同じ一覧）: cloud = Drive のファイル、local = iPhone に入っているか */
@@ -337,6 +337,44 @@
     await lock(async () => { const m = (await kvGet(key)) || {}; m[String(bk.fn).toLowerCase()] = { on: b.liked !== false, t: Date.now() }; await kvPut(key, m); });
     changed('like');
     return library();
+  }
+  /* 🖼️ 表紙を変える（server.py の api_rd_shelf_cover と同じ）。EPUB は変えない。
+     kv covs = {ファイル名（小文字）: {on, t(ms), q: まだ PC に入っていない（変えた人）, up: 画像を Drive に置いた}}、画像 = kv cov:<本の id> = {t, buf}。PC とは t の新しい方 */
+  const covAll = async () => (await kvGet('covs')) || {};
+  const covInfo = (cv, fn) => { const c = cv[String(fn || '').toLowerCase()] || {}; return { cv: c.t || 0, cv_on: !!c.on }; };
+  async function covOk() { const u = await user(), ok = u && (await kvGet('edOk:' + u)); return !!u && (!ok || ok.length > 0); }   // ✏️ と同じ人だけ（まだ PC と同期していない → 変えてよい）
+  const covPut = (fn, r, buf) => lock(async () => {   // もっと新しいのが あれば 何もしない
+    const k = String(fn).toLowerCase(), id = await idOfFn(k), m = await covAll();
+    if (r.t <= ((m[k] || {}).t || 0)) return false;
+    if (buf) await kvPut('cov:' + id, { t: r.t, buf }); else await MDB.del('kv', 'cov:' + id);
+    m[k] = r; await kvPut('covs', m);
+    return true;
+  });
+  const covMark = (k, t, f) => lock(async () => { const m = await covAll(); if (m[k] && m[k].t === t) { f(m[k]); await kvPut('covs', m); } });
+  async function shelfCover(b) {
+    const bk = await MDB.get('books', String(b.id || ''));
+    if (!bk || !bk.fn) throw new Error('本が見つかりません（移動・削除された可能性があります）');
+    if (!(await covOk())) throw new Error('表紙を変えられるのは 持ち主（Rema）と 許可された人だけです');
+    let buf = null;
+    if (!b.clear) {
+      const m = /^data:image\/jpeg;base64,(.+)$/.exec(String(b.data || '')); if (!m) throw new Error('画像データが読めません');
+      buf = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)).buffer;
+    }
+    const old = (await covAll())[bk.fn.toLowerCase()] || {};
+    await covPut(bk.fn, { on: !!buf, t: Math.max(Date.now(), (old.t || 0) + 1), q: await user() }, buf);
+    changed('cover');
+    return library();
+  }
+  const covName = async (k, t) => `${await idOfFn(k)}-${t}.jpg`;
+  async function covFiles() {   // Drive に置く画像 [{k, t, name, buf}]
+    const u = await user(), out = [];
+    for (const [k, r] of Object.entries(await covAll())) if (r.q === u && r.on && !r.up) { const c = await MDB.get('kv', 'cov:' + (await idOfFn(k))); if (c && c.buf) out.push({ k, t: r.t, name: await covName(k, r.t), buf: c.buf }); }
+    return out;
+  }
+  async function covPayload() {   // mobile.json の covers（画像を置き終わった分だけ）
+    const u = await user(), out = {};
+    for (const [k, r] of Object.entries(await covAll())) if (r.q === u && (!r.on || r.up)) out[k] = r.on ? { on: true, t: r.t, n: r.up } : { on: false, t: r.t };
+    return out;
   }
   /* 🎨 本ごとの見た目（server.py の api_rd_style と同じ）: kv styles:<名前> = {ファイル名（小文字）: {font, fl, tx, al, tc, lh, pg, t}} */
   async function styleGet(k) { return { style: ((await kvGet(await uk('styles'))) || {})[k] || null }; }
@@ -1047,7 +1085,7 @@
       const bk = { title: ms[ms.length - 1].title || m.k, author: '', zip: null, spine: null, cover: null, cache: new Map() };
       try {
         const meta = await MDB.get('books', m.k.slice(5)), file = meta && (await MDB.get('files', meta.id));
-        if (meta && file) { bk.zip = await ZipRead.open(file); bk.spine = meta.spine; bk.author = (meta.authors || []).join(', '); bk.cover = meta.cover || null; }
+        if (meta && file) { bk.zip = await ZipRead.open(file); bk.spine = meta.spine; bk.author = (meta.authors || []).join(', '); bk.cover = await self.coverOf(meta.id, meta); }
       } catch { bk.zip = null; }
       bctx.set(m.k, bk);
     }
@@ -1243,6 +1281,7 @@
       case '/api/rd/shelf/mkdir': return shelfMkdir(b);
       case '/api/rd/shelf/hide': return shelfHide(b);
       case '/api/rd/shelf/like': return shelfLike(b);
+      case '/api/rd/shelf/cover': return shelfCover(b);
       case '/api/rd/shelf/trash': return shelfTrash(b);
       case '/api/rd/share/targets': return shareTargets(q.get('k') || '');
       case '/api/rd/share/send': return shareSend(b);
@@ -1283,5 +1322,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, covAll, covPut, covMark, covName, covFiles, covPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
 })();

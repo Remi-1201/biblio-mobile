@@ -5,9 +5,9 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261217-103246';
+const VER = 'biblio-m2-20261217-104445';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
-const SHELL = ['index.html', 'reader.html', 'shared.js', 'epub_edit.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'emoji.js', 'tabs.js',
+const SHELL = ['index.html', 'reader.html', 'shared.js', 'epub_edit.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'emoji.js', 'cover.js', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png',
   'fonts/bevietnampro-italic-latin-0869c1.woff2', 'fonts/bevietnampro-italic-latin-ext-dfb702.woff2', 'fonts/bevietnampro-italic-vietnamese-d4552a.woff2', 'fonts/bevietnampro-normal-latin-08d365.woff2', 'fonts/bevietnampro-normal-latin-8b6c7c.woff2', 'fonts/bevietnampro-normal-latin-b3cac1.woff2', 'fonts/bevietnampro-normal-latin-b7519c.woff2', 'fonts/bevietnampro-normal-latin-d84b96.woff2', 'fonts/bevietnampro-normal-latin-ext-486545.woff2', 'fonts/bevietnampro-normal-latin-ext-8e1fda.woff2', 'fonts/bevietnampro-normal-latin-ext-c45706.woff2', 'fonts/bevietnampro-normal-latin-ext-c4fb65.woff2', 'fonts/bevietnampro-normal-latin-ext-d172a7.woff2', 'fonts/bevietnampro-normal-vietnamese-55a865.woff2', 'fonts/bevietnampro-normal-vietnamese-ba5772.woff2', 'fonts/bevietnampro-normal-vietnamese-d6b61d.woff2', 'fonts/bevietnampro-normal-vietnamese-e58aff.woff2', 'fonts/bevietnampro-normal-vietnamese-ebe222.woff2', 'fonts/dancingscript-normal-latin-71ae82.woff2', 'fonts/dancingscript-normal-latin-ext-121ef2.woff2', 'fonts/dancingscript-normal-vietnamese-745ea7.woff2', 'fonts/inter-italic-latin-d3d70c.woff2', 'fonts/inter-italic-latin-ext-cf0d8f.woff2', 'fonts/inter-italic-vietnamese-d9a439.woff2', 'fonts/inter-normal-latin-6327a8.woff2', 'fonts/inter-normal-latin-ext-493f80.woff2', 'fonts/inter-normal-vietnamese-3a0c6f.woff2', 'fonts/jp.css', 'fonts/lexend-normal-latin-2be22f.woff2', 'fonts/lexend-normal-latin-ext-753ac0.woff2', 'fonts/lexend-normal-vietnamese-c1f31c.woff2', 'fonts/literata-italic-latin-22112a.woff2', 'fonts/literata-italic-latin-ext-60292f.woff2', 'fonts/literata-italic-vietnamese-558268.woff2', 'fonts/literata-normal-latin-a65693.woff2', 'fonts/literata-normal-latin-ext-a8f67d.woff2', 'fonts/literata-normal-vietnamese-f2adda.woff2', 'fonts/mali-italic-latin-a90223.woff2', 'fonts/mali-italic-latin-ext-32c7ed.woff2', 'fonts/mali-italic-vietnamese-a549c0.woff2', 'fonts/mali-normal-latin-711a59.woff2', 'fonts/mali-normal-latin-cd677a.woff2', 'fonts/mali-normal-latin-ext-277105.woff2', 'fonts/mali-normal-latin-ext-a5deed.woff2', 'fonts/mali-normal-vietnamese-0f1aeb.woff2', 'fonts/mali-normal-vietnamese-c0d59f.woff2', 'fonts/mynerve-normal-latin-35ccc9.woff2', 'fonts/mynerve-normal-latin-ext-700192.woff2', 'fonts/mynerve-normal-vietnamese-8475fd.woff2', 'fonts/nunito-italic-latin-7e41c2.woff2', 'fonts/nunito-italic-latin-ext-4e96eb.woff2', 'fonts/nunito-italic-vietnamese-5d9552.woff2', 'fonts/nunito-normal-latin-ext-9abf3b.woff2', 'fonts/nunito-normal-latin-ff573f.woff2', 'fonts/nunito-normal-vietnamese-4857e6.woff2', 'fonts/patrickhand-normal-latin-81044e.woff2', 'fonts/patrickhand-normal-latin-ext-cb9048.woff2', 'fonts/patrickhand-normal-vietnamese-026248.woff2', 'fonts/playpensans-normal-latin-470613.woff2', 'fonts/playpensans-normal-latin-ext-92cd15.woff2', 'fonts/playpensans-normal-vietnamese-d6ecc4.woff2', 'fonts/playwritevn-normal-fallback-fcbe1d.woff2', 'fonts/reader.css', 'fonts/smp-hachimarupop-400-9c004d.woff2', 'fonts/smp-kiwimaru-400-7a6973.woff2', 'fonts/smp-kleeone-400-55251d.woff2', 'fonts/smp-newtegomin-400-f8229e.woff2', 'fonts/smp-yomogi-400-49e800.woff2', 'fonts/smp-yujimai-400-81b761.woff2', 'fonts/smp-yujisyuku-400-d01c3a.woff2', 'fonts/smp-yuseimagic-400-645e18.woff2', 'fonts/smp-zenkurenaido-400-67e5cf.woff2', 'fonts/sourceserif4-italic-latin-6b0897.woff2', 'fonts/sourceserif4-italic-latin-ext-70d48d.woff2', 'fonts/sourceserif4-italic-vietnamese-d81669.woff2', 'fonts/sourceserif4-normal-latin-db4cae.woff2', 'fonts/sourceserif4-normal-latin-ext-f3926b.woff2', 'fonts/sourceserif4-normal-vietnamese-074d94.woff2', 'fonts/ui.css'];   // ← build.py が fonts/ の字を足す（入れた時に全部しまう → ネットなしでも 読書用の字が選べる）
 
@@ -78,7 +78,7 @@ async function rdFile(rest, req) {
   if (err) { BADT.set(id, Date.now()); return rdFail(req, 503, String(err && err.message || err)); }
   BADT.delete(id);
   if (r.err) return rdFail(req, r.err, r.msg);
-  return ranged(r.b, req, type);
+  return ranged(r.b, req, r.type || type);
 }
 const BADT = new Map();    // id → 読めなかった時刻
 async function rdRead(id, inner, type, media) {
@@ -92,6 +92,10 @@ async function rdRead(id, inner, type, media) {
   if (/html/.test(type)) {   // ✏️ iPhone で直した章（backend.js の edov）→ EPUB より先
     const ov = await MDB.get('kv', 'edov:' + id);
     if (ov && ov[inner]) return { b: new Blob([ov[inner]], { type }) };
+  }
+  if (/^image\//.test(type)) {   // 🖼️ 選んだ表紙 → 本の中の表紙のページも 同じ絵に
+    const c = await MDB.get('kv', 'cov:' + id);
+    if (c && c.buf && ((await MDB.get('books', id)) || {}).coverPath === inner) return { b: new Blob([c.buf], { type: 'image/jpeg' }), type: 'image/jpeg' };
   }
   const key = id + '/' + inner;
   let b = BIG.get(key);
@@ -116,9 +120,9 @@ function rdFail(req, status, msg) {
 async function apiRes(rel, url) {
   const id = url.searchParams.get('id') || '';
   if (rel === 'api/rd/cover') {
-    const b = await MDB.get('books', id);
-    if (!b || !b.cover) return json(404, { error: 'no cover' });
-    return new Response(b.cover, { headers: { 'Content-Type': b.cover.type || 'image/jpeg', 'Cache-Control': 'no-store' } });
+    const c = await coverOf(id);
+    if (!c) return json(404, { error: 'no cover' });
+    return new Response(c, { headers: { 'Content-Type': c.type || 'image/jpeg', 'Cache-Control': 'no-store' } });
   }
   if (rel === 'api/rd/download') {
     const b = await MDB.get('books', id), f = await MDB.get('files', id);

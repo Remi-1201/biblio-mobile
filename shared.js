@@ -178,6 +178,14 @@
   };
   const mimeOf = (name) => MIME[(String(name).split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
 
-  g.MDB = MDB;
+  /* 🖼️ 本の表紙: 選んだ表紙（kv cov:<id> = {t, buf}）→ なければ 本の中の表紙 */
+  async function coverOf(id, bk) {
+    const c = await MDB.get('kv', 'cov:' + id);
+    if (c && c.buf) return new Blob([c.buf], { type: 'image/jpeg' });
+    const b = bk || (await MDB.get('books', id));
+    return (b && b.cover) || null;
+  }
+
+  g.MDB = MDB; g.coverOf = coverOf;
   g.ZipRead = { open, blob, text, mimeOf, patch, solid, check };
 })(self);
