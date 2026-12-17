@@ -265,11 +265,61 @@
     const folders = [...new Set(shelf.map((e) => e.folder.split('/')[1]).filter(Boolean))].sort();
     return { shelf, folders };
   }
-  /* PC の本棚（pc.json の shelf）→ iPhone の本棚。PC の無い人は ↑ ドライブから */
-  async function syncShelf(P, manual) {
+  /* PC のある人: ドライブの Ebook フォルダを iPhone が自分で見る → PC（server.py）が止まっていても、ドライブに足した本・フォルダがすぐ出る。
+     「Ebook」という名前のフォルダは ほかにもあるかもしれない → PC の本棚（pc.json）の本がいちばん多く入っているもの（半分以上）を選び、id を覚える。
+     戻り値 { id, files: Map(名前 → [{ f, folder }]), folders }。分からない・空 → null（今までどおり pc.json だけで出す） */
+  const winName = (s) => String(s).normalize('NFC').replace(/[<>:"/\\|?*]/g, '_');   // Windows で使えない字は PC では _ になる → 同じ名前に
+  async function libScan(pcShelf, id) {
+    const F = 'id,name,mimeType,size,modifiedTime', mine = pcShelf.filter((e) => /^Ebook(\/|$)/.test(e.folder || '')).map((e) => nkey(e.fn));
+    const walk = async (rootId) => {
+      const files = new Map(), folders = [], seen = new Set(), todo = [[rootId, 'Ebook']];
+      const step = async ([dir, path]) => {
+        if (seen.has(dir)) return []; seen.add(dir);
+        if (seen.size > 400) throw new Error('too many folders');   // 途中までの一覧で「消えた」と まちがえない
+        const next = [];
+        for (const k of await dListAll(`'${dir}' in parents and trashed=false and (mimeType='${FOLDER}' or mimeType='${EPUB}' or mimeType='application/octet-stream')`, F)) {
+          const name = winName(k.name);
+          if (k.mimeType === FOLDER) { next.push([k.id, path + '/' + name]); if (path === 'Ebook' && !/^[._]/.test(name)) folders.push(name); }
+          else if (/\.epub$/i.test(name)) { const q = nkey(name); if (!files.has(q)) files.set(q, []); files.get(q).push({ f: k, fn: name, folder: path }); }
+        }
+        return next;
+      };
+      while (todo.length) todo.push(...(await Promise.all(todo.splice(0, 6).map(step))).flat());
+      return { id: rootId, files, folders: folders.sort(), hit: mine.filter((k) => files.has(k)).length };
+    };
+    if (id) { try { const r = await walk(id); if (r.files.size && (r.hit || !mine.length)) return r; } catch (e) { if (netErr(e) || !e.status) throw e; } }   // 覚えた id が だめになった → 探し直す
+    let best = null;
+    const cand = await dListAll(`name='Ebook' and mimeType='${FOLDER}' and trashed=false`, F);
+    for (const d of cand) {
+      let r; try { r = await walk(d.id); } catch (e) { if (e.status) throw e; continue; }
+      if (!best || r.hit > best.hit) best = r;
+    }
+    if (!mine.length) return cand.length === 1 && best && best.files.size ? best : null;   // PC の本棚がまだ空 → 1 つしかなければ それ
+    return best && best.hit && best.hit * 2 >= mine.length ? best : null;
+  }
+  /* pc.json の本棚に、ドライブで 増えた・移した・消えた本 を合わせる。本ごとのドライブのファイルは file に */
+  function libMerge(P, lib) {
+    const out = [], used = new Set();
+    for (const e of P.shelf) {
+      if (!e || !e.fn) continue;
+      const k = nkey(e.fn), inLib = /^Ebook(\/|$)/.test(e.folder || '');
+      if (!inLib) { out.push(e); used.add(k); continue; }            // Trilingual など Ebook の外の本 → PC の一覧のまま
+      const c = lib.files.get(k); if (!c) continue;                   // Ebook に もう無い（ドライブで消した）・まだ上がっていない
+      const x = c.find((y) => y.folder === e.folder) || c.find((y) => +y.f.size === +e.size) || c[0];
+      out.push({ ...e, folder: x.folder, file: x.f }); used.add(k);
+    }
+    for (const [k, c] of lib.files) {
+      if (used.has(k)) continue;                                      // PC がまだ知らない本
+      const t = (y) => Math.round(Date.parse(y.f.modifiedTime || 0) / 1000) || 0, x = c.slice().sort((a, b) => t(b) - t(a))[0];
+      out.push({ fn: x.fn, folder: x.folder, size: +x.f.size || 0, mtime: t(x), hidden: false, file: x.f });
+    }
+    return { shelf: out, folders: lib.folders, lib: true };
+  }
+  /* PC の本棚（pc.json の shelf）＋ ドライブの Ebook → iPhone の本棚。PC の無い人は ↑ ドライブから */
+  async function syncShelf(P, manual, opened) {
     if (!G.ro) { G.shelf = 'noro'; return false; }
     const s0 = await stLoad();
-    let drive = null;
+    let drive = null, sig = '', libId = '';
     if (!P || !Array.isArray(P.shelf)) {
       if (!manual && s0.shelfSrc === 'drive' && Date.now() - (s0.shelfAt || 0) < 600000) { metaRun(); return false; }   // 10 分に 1 回
       const D = await driveShelf();
@@ -277,19 +327,28 @@
       drive = new Map();
       for (const e of D.shelf) { const k = nkey(e.fn); if (!drive.has(k)) drive.set(k, []); drive.get(k).push(e.file); }
     }
+    else {
+      sig = JSON.stringify(P.shelf);
+      if (manual || opened || sig !== s0.shelfSig || Date.now() - (s0.shelfAt || 0) > 600000) {   // アプリを開いたとき・PC の本棚が変わったとき・10 分に 1 回
+        let lib = null;
+        try { lib = await libScan(P.shelf, s0.libId); }
+        catch (e) { if (e.message === '401') throw e; if (s0.libId) { metaRun(); if (manual) throw e; return false; } }   // 今回は見られなかった → 前の一覧のまま（pc.json だけで合わせると ドライブで足した本が消える）
+        if (lib) { P = libMerge(P, lib); libId = lib.id; }
+      }
+    }
     G.shelf = P.shelf.length ? '' : (drive ? 'empty' : '');
     const want = new Map();
     for (const e of P.shelf) { if (!e || !e.fn || !/\.epub$/i.test(e.fn)) continue; const id = await MB.idOfFn(e.fn); if (!want.has(id)) want.set(id, e); }
     const books = new Map((await MDB.all('books')).map((b) => [b.id, b]));
-    const sig = JSON.stringify(P.shelf);
+    if (!sig) sig = JSON.stringify(P.shelf);
     const missing = [...want.keys()].some((id) => !(books.get(id) || {}).cloud);
-    const relist = !!drive || manual || sig !== s0.shelfSig || (missing && Date.now() - (s0.shelfAt || 0) > 600000);
+    const relist = !!drive || !!P.lib || manual || sig !== s0.shelfSig || (missing && Date.now() - (s0.shelfAt || 0) > 600000);
     let changed = false;
     if (relist) {
-      drive = drive || await dListEpubs();
+      if (!drive) drive = [...want.values()].every((e) => e.file) ? new Map() : await dListEpubs();
       const fnof = {};
       for (const [id, e] of want) {
-        let c = drive.get(nkey(e.fn)) || [];
+        let c = e.file ? [e.file] : drive.get(nkey(e.fn)) || [];
         if (!c.length && P.shelfSrc !== 'drive') { try { c = await dByName(e.fn); } catch { c = []; } }
         const f = c.find((x) => +x.size === +e.size) || c[0];
         if (!f) continue;            // まだドライブに上がっていない → 次の機会に
@@ -302,7 +361,7 @@
         }
         const was = b.cloud, same = was && was.id === cloud.id && was.mod === cloud.mod;
         if (same && b.folder === e.folder && b.mtime === mtime) continue;
-        if (!was) b.local = true;                                          // 自分で入れた本が PC の本棚にもあった
+        if (!was) { b.local = true; if (b.goneMod && b.goneMod !== cloud.mod) b.stale = true; delete b.goneMod; }   // 自分で入れた本が PC の本棚にもあった・一度ドライブから消えた本が戻った
         else if (!same) {                                                  // PC で作り直された本 → 新しい方を取り直す
           if (b.local) b.stale = true;                                     // 前の分は 取り直すまで残す（オフラインでも読める）→ 開くとき backend.js の bookGet が取り直す
           else { b.meta = false; b.size = cloud.size; }
@@ -312,13 +371,19 @@
       }
       for (const b of books.values()) {      // PC の本棚から消えた本
         if (!b.cloud || want.has(b.id)) continue;
-        if (b.local) { delete b.cloud; await MDB.put('books', b); } else await MDB.del('books', b.id);
+        if (b.local) { b.goneMod = b.cloud.mod; delete b.cloud; await MDB.put('books', b); } else await MDB.del('books', b.id);
         changed = true;
       }
       await MB.lock(async () => {
-        const s = await stLoad(); s.shelfSig = sig; s.shelfAt = Date.now(); s.shelfSrc = P.shelfSrc || 'pc'; await stSave(s);
+        const s = await stLoad(); s.shelfSig = sig; s.shelfAt = Date.now(); s.shelfSrc = P.shelfSrc || 'pc';
+        const was = s.libFolders || []; s.libId = libId; if (P.lib) s.libFolders = P.folders;
+        await stSave(s);
         if (Object.keys(fnof).length) await MB.kvPut('fnof', Object.assign((await MB.kvGet('fnof')) || {}, fnof));
-        if (Array.isArray(P.folders)) { const fs = (await MB.kvGet('folders')) || []; const add = P.folders.filter((x) => typeof x === 'string' && !fs.includes(x)); if (add.length) await MB.kvPut('folders', fs.concat(add)); }
+        if (P.lib) {   // ドライブで消した・名前を変えたフォルダ → 本が残っていなければ 絞り込みからも消す
+          const keep = new Set([...P.folders, ...(await MDB.all('books')).map((b) => String(b.folder || '').split('/')[1])]), fs = (await MB.kvGet('folders')) || [];
+          const left = fs.filter((x) => keep.has(x) || !was.includes(x)); if (left.length !== fs.length) { await MB.kvPut('folders', left); changed = true; }
+        }
+        if (Array.isArray(P.folders)) { const fs = (await MB.kvGet('folders')) || []; const add = P.folders.filter((x) => typeof x === 'string' && !fs.includes(x)); if (add.length) { await MB.kvPut('folders', fs.concat(add)); changed = true; } }
       });
     }
     metaRun();
@@ -628,7 +693,7 @@
       G.chg = false;
       try { await dWrite('mobile.json', D.dir, await mobilePayload(user), D.mob); } catch (e) { G.chg = true; throw e; }
       await MB.lock(async () => { const s = await stLoad(); s.lastSync = Date.now(); s.pcAt = (P && P.at) || s.pcAt || 0; await stSave(s); });
-      try { if (await syncShelf(P, manual)) changed = true; } catch (e) { if (manual) toast('📚 ' + e.message, true); }
+      try { if (await syncShelf(P, manual, mode === 'open')) changed = true; } catch (e) { if (manual) toast('📚 ' + e.message, true); }
       if (manual || mode === 'open') toast(L('☁️ 同期しました', '☁️ Synced'));
       if (changed && self.MB_refresh) self.MB_refresh();
       G.err = '';
