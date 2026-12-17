@@ -257,6 +257,7 @@
     });
   }
   const folderOk = (name) => name && name.length <= 60 && !NAME_BAD.test(name) && !/^[._]/.test(name) && !name.endsWith('.');
+  async function myFolder(name) { const l = (await kvGet('myFolders')) || []; if (!l.includes(name)) await kvPut('myFolders', l.concat(name)); }   // iPhone で作ったフォルダ（ドライブに無くても mobile.js の syncShelf が消さない）
   async function shelfAdd(b) {
     const folder = String(b.folder || '').replace(/\\/g, '/').split('/').map((x) => x.trim()).filter(Boolean).join('/');
     if (folder.split('/').some((x) => x === '..' || x === '.') || folder.includes(':')) throw new Error('フォルダ名が不正です');
@@ -269,7 +270,7 @@
       try { const id = await importEpub(f, name, 'Ebook' + (folder ? '/' + folder : '')); added.push({ name, id, path: name }); PICKED.delete(name); }
       catch (e) { skipped.push({ name, why: e.message || String(e) }); }
     }
-    if (folder) await lock(async () => { const fs = (await kvGet('folders')) || []; const top = folder.split('/')[0]; if (!fs.includes(top)) { fs.push(top); await kvPut('folders', fs); } });
+    if (folder) await lock(async () => { const fs = (await kvGet('folders')) || []; const top = folder.split('/')[0]; if (!fs.includes(top)) { fs.push(top); await kvPut('folders', fs); await myFolder(top); } });
     return Object.assign(await library(), { added, skipped, folder: 'Ebook' + (folder ? '/' + folder : '') });
   }
   async function shelfMkdir(b) {
@@ -278,7 +279,7 @@
     await lock(async () => {
       const fs = (await kvGet('folders')) || [];
       if (fs.includes(name)) throw new Error(`もうあります: ${name}`);
-      fs.push(name); await kvPut('folders', fs);
+      fs.push(name); await kvPut('folders', fs); await myFolder(name);
     });
     return Object.assign(await library(), { folder: 'Ebook/' + name });
   }

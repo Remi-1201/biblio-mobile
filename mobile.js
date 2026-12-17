@@ -376,14 +376,16 @@
       }
       await MB.lock(async () => {
         const s = await stLoad(); s.shelfSig = sig; s.shelfAt = Date.now(); s.shelfSrc = P.shelfSrc || 'pc';
-        const was = s.libFolders || []; s.libId = libId; if (P.lib) s.libFolders = P.folders;
+        s.libId = libId; delete s.libFolders;
         await stSave(s);
         if (Object.keys(fnof).length) await MB.kvPut('fnof', Object.assign((await MB.kvGet('fnof')) || {}, fnof));
-        if (P.lib) {   // ドライブで消した・名前を変えたフォルダ → 本が残っていなければ 絞り込みからも消す
-          const keep = new Set([...P.folders, ...(await MDB.all('books')).map((b) => String(b.folder || '').split('/')[1])]), fs = (await MB.kvGet('folders')) || [];
-          const left = fs.filter((x) => keep.has(x) || !was.includes(x)); if (left.length !== fs.length) { await MB.kvPut('folders', left); changed = true; }
+        if (Array.isArray(P.folders)) {   // フォルダの一覧 = ドライブにあるもの ＋ iPhone で作ったもの（myFolders）。ドライブで消した・名前を変えたフォルダは残さない（本が残っていれば 本の folder から出る）
+          const now = P.folders.filter((x) => typeof x === 'string'), fs = (await MB.kvGet('folders')) || [];
+          const mine0 = (await MB.kvGet('myFolders')) || [], mine = mine0.filter((x) => !now.includes(x));   // ドライブにもできた → これからはドライブに合わせる
+          if (mine.length !== mine0.length) await MB.kvPut('myFolders', mine);
+          const next = [...new Set([...fs.filter((x) => now.includes(x) || mine.includes(x)), ...now])];
+          if (JSON.stringify(next) !== JSON.stringify(fs)) { await MB.kvPut('folders', next); changed = true; }
         }
-        if (Array.isArray(P.folders)) { const fs = (await MB.kvGet('folders')) || []; const add = P.folders.filter((x) => typeof x === 'string' && !fs.includes(x)); if (add.length) { await MB.kvPut('folders', fs.concat(add)); changed = true; } }
       });
     }
     metaRun();

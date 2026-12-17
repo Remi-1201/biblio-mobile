@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-093652';</script>
+<script>window.MB_VER = '20261217-094555';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-093652"></script>
-<script src="epub_edit.js?v=20261217-093652"></script>
-<script src="backend.js?v=20261217-093652"></script>
-<script src="i18n.js?v=20261217-093652"></script>
+<script src="shared.js?v=20261217-094555"></script>
+<script src="epub_edit.js?v=20261217-094555"></script>
+<script src="backend.js?v=20261217-094555"></script>
+<script src="i18n.js?v=20261217-094555"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -1061,8 +1061,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-093652">
-<link rel="stylesheet" href="mobile.css?v=20261217-093652">
+<link rel="stylesheet" href="theme.css?v=20261217-094555">
+<link rel="stylesheet" href="mobile.css?v=20261217-094555">
 </head>
 <body>
 <header class="top">
@@ -1404,6 +1404,7 @@ html body .bmfind input { padding-left: 32px; }
     if (S.folder === LIKED && !nLk) S.folder = '';
     for (const f of S.libFolders || []) tops['Ebook/' + f] = 0;     // 本が 0 冊のフォルダも出す
     for (const b of shown) { const t = b.folder.split('/').slice(0, 2).join('/'); tops[t] = (tops[t] || 0) + 1; }
+    if (S.folder && S.folder !== HID && S.folder !== LIKED && S.lib.length && !(S.folder in tops) && !shown.some((b) => (b.folder + '/').startsWith(S.folder + '/'))) S.folder = '';   // 選んでいたフォルダが消えた → すべて
     const list = [['', 'すべて', shown.length], ...Object.entries(tops).sort().map(([k, n]) => [k, k.replace(/^Ebook\//, '').replace(/^Ebook$/, 'Ebook'), n])];
     const own = (k) => S.owner && /^Ebook\/[^/]+$/.test(k) && (S.libFolders || []).includes(k.slice(6));   // 共有ライブラリ直下のフォルダ
     if (nLk) list.splice(1, 0, [LIKED, '', nLk]);   // ♥ お気に入り（「すべて」の次）
@@ -5714,8 +5715,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261217-093652"></script>
+<script src="emoji.js?v=20261217-094555"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-093652"></script>
+<script src="mobile.js?v=20261217-094555"></script>
 </body>
 </html>
