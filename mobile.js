@@ -486,18 +486,19 @@
     if (metaBusy || !tokenOk() || !navigator.onLine) return;
     metaBusy = true;
     try {
-      const q = (await MDB.all('books')).filter((b) => b.cloud && !b.local && !b.meta).sort((a, b) => b.mtime - a.mtime);
+      const q = (await MDB.all('books')).filter((b) => b.cloud && !b.local && (!b.meta || (b.meta === true && !b.names))).sort((a, b) => b.mtime - a.mtime);
       let n = 0;
       const one = async (b0) => {
-        let info = null, cover = null, bad = false;
+        let info = null, cover = null, bad = false, names = null;
         try {
           const zip = await ZipRead.open(remoteBlob(b0.cloud));
-          info = await MB.epubInfo(zip);
-          if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.solid(await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover)));
+          info = await MB.epubInfo(zip); names = await MB.zipNames(zip, info, b0.fn);
+          if (!b0.meta && info.cover && zip.entries.has(info.cover)) cover = await ZipRead.solid(await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover)));
         } catch (e) { if (netErr(e)) return; bad = true; }
         const b = await MDB.get('books', b0.id);
         if (!b || b.local || !b.cloud || b.cloud.id !== b0.cloud.id) return;
-        if (bad) b.meta = 'ng'; else Object.assign(b, { title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover, meta: true });
+        if (b0.meta === true) b.names = names || {};   // 🔤 表紙などは もうある本 → 書名（言語ごと）だけ足す
+        else if (bad) b.meta = 'ng'; else Object.assign(b, { title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover, names, meta: true });
         await MDB.put('books', b);
         if (++n % 6 === 0 && self.MB_refresh) self.MB_refresh();
       };

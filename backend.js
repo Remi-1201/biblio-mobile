@@ -95,6 +95,43 @@
     return d;
   }
   const byTag = (root, name) => [...root.getElementsByTagNameNS('*', name)];
+  /* 🔤 書名（言語ごと）と 著者 → しおりの欄（server.py の _book_names と同じ決め方） */
+  const JP_RE = /[\u3040-\u30ff\u3400-\u9fff]/, VI_RE = /[ăđơưĂĐƠƯ\u1ea0-\u1ef9]/;
+  function bookNames(title, lang, stem, cover) {
+    const m = /\s*\((EN|JA)-VI\)\s*$/.exec(title) || /\s+-\s+(EN|JA)-VI$/.exec(stem);
+    const t = clean(title.replace(/\s*\((?:EN|JA)-VI\)\s*$/, '')), tri = t.split(' / ');
+    if (tri.length === 3 && JP_RE.test(tri[2])) { const pre = (/^.*? - /.exec(tri[0]) || [''])[0]; return { vi: tri[0], en: pre + tri[1], ja: pre + tri[2] }; }
+    if (!m) {
+      const l = String(lang || '').slice(0, 2).toLowerCase();
+      return t ? { [['vi', 'en', 'ja'].includes(l) ? l : JP_RE.test(t) ? 'ja' : VI_RE.test(t) ? 'vi' : 'en']: t } : {};
+    }
+    const out = {}, h2 = [...String(cover || '').matchAll(/<h2[^>]*font-weight:\s*normal[^>]*>([\s\S]*?)<\/h2>/g)].pop();
+    const vi = h2 ? clean(new DOMParser().parseFromString(h2[1].replace(/<rt>[\s\S]*?<\/rt>|<[^>]+>/g, ''), 'text/html').body.textContent) : '';
+    if (m[1] === 'EN') { out.en = t; if (vi && vi.toLowerCase() !== t.toLowerCase()) out.vi = vi; return out; }
+    if (JP_RE.test(t)) out.ja = t;
+    else { const f = clean(stem.replace(/\s+-\s+JA-VI$/, '').replace(/[（(][^（()）]*[)）]\s*$/, '')); if (JP_RE.test(f)) out.ja = f; }
+    if (vi || !out.ja || !JP_RE.test(t)) out.vi = vi || t;
+    return out;
+  }
+  async function zipNames(zip, info, fn) {   // → {vi, en, ja, src, au}
+    const cv = [...zip.entries.keys()].find((n) => /(^|\/)cover\.x?html?$/i.test(n));
+    const html = cv ? (await ZipRead.text(zip, cv).catch(() => '')) || '' : '';
+    return Object.assign(bookNames(info.title || '', info.lang, String(fn || '').normalize('NFC').replace(/\.epub$/i, ''), html), { src: info.title || '', au: [...new Set(info.authors || [])].join(', ') });
+  }
+  async function titles() {
+    const names = {};
+    for (const b of await MDB.all('books')) {
+      if (!b.names && b.local) {   // 前に入れた本 → 1 回だけ読んで覚える
+        try {
+          const f = await MDB.get('files', b.id), zip = f && (await ZipRead.open(f));
+          if (zip) { const n = await zipNames(zip, await epubInfo(zip), b.fn || b.name); await lock(async () => { const x = await MDB.get('books', b.id); if (x) { x.names = n; await MDB.put('books', x); } }); b.names = n; }
+        } catch { /* 次の機会に */ }
+      }
+      if (b.names && b.names.src) names[b.id] = b.names;
+      else if ((b.authors || []).length) names[b.id] = { src: b.title || b.name, au: b.authors.join(', ') };
+    }
+    return { names };
+  }
   async function epubInfo(zip) {
     const read = async (p) => { const t = await ZipRead.text(zip, p); if (t == null) throw new Error('missing ' + p); return t; };
     const cont = parseXml(await read('META-INF/container.xml'));
@@ -147,7 +184,8 @@
         const nm = byTag(ncx, 'navMap')[0]; if (nm) walk(nm, 0);
       } catch { toc.length = 0; }
     }
-    return { title, authors, spine, toc, cover: cover ? cover.href : null, sizes: spineSizes(zip, spine) };
+    const lang = md && byTag(md, 'language')[0] ? clean(byTag(md, 'language')[0].textContent) : '';
+    return { title, authors, lang, spine, toc, cover: cover ? cover.href : null, sizes: spineSizes(zip, spine) };
   }
   // 章ごとの大きさ（展開後のバイト数）: 進み具合バーを「章の数」ではなく「文章の量」で割るため
   const spineSizes = (zip, spine) => spine.map((h) => { const e = zip.entries.get(h); return e ? e.usize : 0; });
@@ -234,7 +272,7 @@
     if (info.cover && zip.entries.has(info.cover)) cover = await ZipRead.solid(await ZipRead.blob(zip, info.cover, ZipRead.mimeOf(info.cover)));
     const prev = await MDB.get('books', id);
     const rec = { id, fn, name: fn.replace(/\.epub$/i, ''), ext: 'epub', path: label + '/' + fn, folder: label, size: file.size, mtime: now(), local: true,
-      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover };
+      title: info.title, authors: info.authors, spine: info.spine, toc: info.toc, sizes: info.sizes, coverPath: info.cover, cover, names: await zipNames(zip, info, fn) };
     if (prev && prev.cloud) Object.assign(rec, { cloud: prev.cloud, meta: true, folder: prev.folder, path: prev.path, mtime: prev.mtime });   // Drive の本 → 本棚の場所はそのまま
     await MDB.put('files', file, id);
     if ((await fileBad(id)) === 'zip') throw Object.assign(new Error(L('⚠️ 本を iPhone に しまえませんでした', '⚠️ The book could not be stored on the iPhone')), { zip: true });   // ちゃんと しまえたか
@@ -1182,6 +1220,7 @@
       case '/api/ping': return { boot: 'iphone', restartable: false };
       case '/api/jobs': return { jobs: [] };
       case '/api/rd/library': return library();
+      case '/api/rd/titles': return titles();
       case '/api/rd/book': return bookGet(q.get('id') || '');
       case '/api/rd/find': throw new Error(L('この本は iPhone の本棚にありません', 'This book is not on the iPhone shelf'));
       case '/api/rd/live-shelf': return { books: [] };
@@ -1244,5 +1283,5 @@
   };
 
   /* mobile.js（同期）から使うもの */
-  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, library, changed, hex, epubInfo, swDrop, EMAIL });
+  Object.assign(MB, { BASE, L, lock, user, uk, kvGet, kvPut, idOfFn, bmLoad, bmWrite, readLoad, readingSave, styleMerge, edOver, edMerge, edPayload, edPic, PIC_NAME, picFiles, picUp, picPayload, library, changed, hex, epubInfo, zipNames, swDrop, EMAIL });
 })();

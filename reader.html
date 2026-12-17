@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-101559';</script>
+<script>window.MB_VER = '20261217-102326';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-101559"></script>
-<script src="epub_edit.js?v=20261217-101559"></script>
-<script src="backend.js?v=20261217-101559"></script>
-<script src="i18n.js?v=20261217-101559"></script>
+<script src="shared.js?v=20261217-102326"></script>
+<script src="epub_edit.js?v=20261217-102326"></script>
+<script src="backend.js?v=20261217-102326"></script>
+<script src="i18n.js?v=20261217-102326"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -493,6 +493,12 @@ html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px;
 .bmg-h b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmg-h .n { font-size: 11.5px; color: var(--muted); flex: none; }
 .bmg-h:hover b { color: var(--accent); }
+/* 書名の下に 著者。書名の言語（VI / EN / JP）は 見出しで選ぶ */
+.bmg-h .bt { display: flex; flex-direction: column; min-width: 0; } .bmg-h .bt b { line-height: 1.35; }
+.bau { font-size: 13px; line-height: 1.35; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmg-h .mc.two { width: 30px; height: 42px; }
+.bmfi .bt { flex: 1; min-width: 0; display: flex; flex-direction: column; } .bmfi .bt b { flex: none; } .bmfi .bau { font-size: 12px; }
+.bmtl { display: inline-flex; align-items: center; flex: none; } .bmtl .bmcx { display: inline-flex; padding: 0 4px 0 10px; color: var(--muted); } .bmtl button { padding: 6px 10px; min-width: 34px; }
 .bmc { position: relative; flex: none; min-width: 0; display: flex; gap: 10px; text-align: left; border: 1px solid var(--line); border-left: 4px solid var(--bmc); background: var(--surface); border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--text); box-shadow: var(--shadow); font: inherit; }
 .bmc .t small:first-of-type { padding-right: 26px; }
 .bmc .del { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 13px; opacity: 0; transition: opacity .15s; }
@@ -1062,8 +1068,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-101559">
-<link rel="stylesheet" href="mobile.css?v=20261217-101559">
+<link rel="stylesheet" href="theme.css?v=20261217-102326">
+<link rel="stylesheet" href="mobile.css?v=20261217-102326">
 </head>
 <body>
 <header class="top">
@@ -1095,7 +1101,7 @@ html body .bmfind input { padding-left: 32px; }
     <div id="heroBox"></div>
   </section>
   <section id="bmSec" class="hidden">
-    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
+    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><span class="bmlay bmtl" id="bmTL" role="group" title="書名の言語" translate="no"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7"/><path d="M9 3v2c0 4.418 -2.239 8 -5 8"/><path d="M5 9c0 2.144 2.952 3.908 6.7 4"/><path d="M12 20l4 -9l4 9"/><path d="M19.1 18h-6.2"/></svg></i><button type="button" data-tl="vi" title="Tiếng Việt">VI</button><button type="button" data-tl="en" title="English">EN</button><button type="button" data-tl="ja" title="日本語">JP</button></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
     <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ <span class="bl">縦</span></button><button type="button" data-lay="h">↔️ <span class="bl">横</span></button></span><button type="button" class="bmfullb bmlkb" id="bmLkB" hidden title="お気に入りのしおりだけ見る（もう一度押すと 全部）"></button><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 <span class="bl">全文</span></button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button><span class="sj"></span></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
@@ -1605,6 +1611,7 @@ html body .bmfind input { padding-left: 32px; }
   }
   function setLib(r) {
     S.lib = r.items || []; if (r.folders) S.libFolders = r.folders; S.owner = !!r.owner;
+    clearTimeout(S.namesT); S.namesT = setTimeout(loadNames, 60);
     if (!S.srWarmT) S.srWarmT = setTimeout(() => srWarm(), 8000);   // 🔍 索引を 使っていない間に作っておく
   }
   /* ✏️ 🗑️ フォルダの名前変更・削除（持ち主 = Rema だけ。Google ドライブのフォルダも変わる） */
@@ -3074,7 +3081,26 @@ html body .bmfind input { padding-left: 32px; }
   // thư viện: しおり gần đây (mọi sách)
   function bmCover(k) { return k.startsWith('live:') ? `/api/bi/cover?key=${encodeURIComponent(k.slice(5))}` : `${MB_BASE}api/rd/cover?id=${k.slice(5)}`; }
   function bmAlive(m) { return m.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === m.k) : S.lib.some((b) => 'book:' + b.id === m.k); }
+  /* 🔤 しおりの欄の書名: 選んだ言語 → なければ 画面が英語なら ベトナム語・日本語なら 英語 → それもなければ もとの書名。著者も一緒に（/api/rd/titles） */
+  S.names = LS('bmNames') || {};
+  const uiJa = () => !(window.TB_I18N && window.TB_I18N.lang === 'en');
+  const bmTL = () => { const v = LS('bmTL'); return ['vi', 'en', 'ja'].includes(v) ? v : uiJa() ? 'ja' : 'en'; };
+  function bmNames(k) {
+    if (!k.startsWith('live:')) return S.names[k.slice(5)] || null;
+    const b = (S.live || []).find((x) => 'live:' + x.key === k);
+    return b ? { [/[\u3040-\u30ff\u3400-\u9fff]/.test(b.title) ? 'ja' : 'en']: b.title, src: b.title, au: b.author || '' } : null;
+  }
+  const bmTitle = (k, t) => { const n = bmNames(k); return (n && (n[bmTL()] || n[uiJa() ? 'en' : 'vi'] || (uiJa() && n.ja) || n.en || n.ja || n.vi || n.src)) || t || ''; };
+  const bmAuthor = (k) => (bmNames(k) || {}).au || '';
+  async function loadNames() {
+    let n; try { n = (await api('/api/rd/titles')).names; } catch { return; }   // PC を まだ 🔄 していない → 前のまま
+    if (!n || JSON.stringify(n) === JSON.stringify(S.names)) return;
+    S.names = n; LS('bmNames', n); renderBmShelf();
+  }
+  $('bmTL').onclick = (e) => { const b = e.target.closest('[data-tl]'); if (b) { LS('bmTL', b.dataset.tl); renderBmShelf(); bmPinName(); } };
+  function bmPinName() { if (S.bmPin && document.activeElement !== $('bmQ')) { const g = bmBooks().find((x) => x.k === S.bmPin); if (g) $('bmQ').value = g.title; } }   // 🔍 で選んである本の名前も
   function renderBmShelf() {
+    $('bmTL').querySelectorAll('[data-tl]').forEach((b) => b.classList.toggle('on', b.dataset.tl === bmTL()));
     const A = S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t));
     $('bmSec').classList.toggle('hidden', !A.length);
     $('bmCount').textContent = A.length ? `${A.length} 件 ・ ${new Set(A.map((m) => m.k)).size} 冊${S.cats.length ? ` ・ 🗂️ ${S.cats.length}` : ''}` : '';
@@ -3088,7 +3114,7 @@ html body .bmfind input { padding-left: 32px; }
     const groups = [];
     for (const m of L) {
       let g = groups.find((x) => x.k === m.k);
-      if (!g) groups.push(g = { k: m.k, title: m.title || '', items: [] });
+      if (!g) groups.push(g = { k: m.k, title: bmTitle(m.k, m.title), au: bmAuthor(m.k), items: [] });
       g.items.push(m);
     }
     if (S.bmPin) {   // 🔍 で選んだ本 → いちばん上
@@ -3105,8 +3131,8 @@ html body .bmfind input { padding-left: 32px; }
       if (f === 'none' && !g.items.some((m) => !catOf(m))) f = S.rowCat[g.k] = 'all';
       const shown = g.items.filter((m) => catMatch(m, f));
       return `<div class="bmg">
-        <div class="bmg-top"><div class="bmg-h" data-bmbook="${esc(g.k)}" title="${esc(g.title)}">${g.k === S.bmPin ? '<span class="pinb" title="探した本">📌</span>' : ''}<span class="mc" style="${grad(g.title)}"><img src="${bmCover(g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
-          <b translate="no">${esc(g.title)}</b><span class="n">🔖 ${g.items.length}</span></div>
+        <div class="bmg-top"><div class="bmg-h" data-bmbook="${esc(g.k)}" title="${esc(g.title)}">${g.k === S.bmPin ? '<span class="pinb" title="探した本">📌</span>' : ''}<span class="mc${g.au ? ' two' : ''}" style="${grad(g.title)}"><img src="${bmCover(g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
+          <span class="bt"><b translate="no">${esc(g.title)}</b>${g.au ? `<small class="bau" translate="no">${esc(g.au)}</small>` : ''}</span><span class="n">🔖 ${g.items.length}</span></div>
           <button class="xb bmg-sh" data-bmshare="${esc(g.k)}" title="この本のしおりをほかの人に送る">📤</button>
           ${cats.length ? `<div class="cfil bmg-cats" data-rowk="${esc(g.k)}">${catChips(g.items, f, '', cats)}</div>` : ''}</div>
         <div class="bmrow">${shown.map((m) => `<div class="bmc" role="button" tabindex="0" data-bmgo="${m.id}" style="--bmc:${esc(m.color || BM_COLORS[0])}">
@@ -3489,7 +3515,7 @@ html body .bmfind input { padding-left: 32px; }
     const G = [];
     for (const m of S.bms.filter(bmAlive).sort((a, b) => (b.edited || b.t) - (a.edited || a.t))) {
       let g = G.find((x) => x.k === m.k);
-      if (!g) G.push(g = { k: m.k, title: m.title || '', items: [] });
+      if (!g) G.push(g = { k: m.k, title: bmTitle(m.k, m.title), au: bmAuthor(m.k), find: foldTx([m.title, ...Object.values(bmNames(m.k) || {})].join('\n')), items: [] });
       g.items.push(m);
     }
     return G;
@@ -3498,14 +3524,14 @@ html body .bmfind input { padding-left: 32px; }
   function bmFindList(q) {
     const L = $('bmFindList'), f = foldTx(q.trim());
     const hits = bmBooks().map((g) => {
-      const t = !f || foldTx(g.title).includes(f);
+      const t = !f || g.find.includes(f);   // どの言語の書名でも・著者でも
       const n = t ? 0 : g.items.filter((m) => foldTx([m.snip, m.vi, m.note].join(' ')).includes(f)).length;   // しおりの文だけに一致した数
       return t || n ? { g, n } : null;
     }).filter(Boolean);
     findI = Math.min(findI, Math.max(0, hits.length - 1));
     L.innerHTML = hits.length ? hits.map((h, i) => `<button type="button" class="bmfi${i === findI ? ' on' : ''}${h.g.k === S.bmPin ? ' pin' : ''}" data-findk="${esc(h.g.k)}">
         <span class="mc" style="${grad(h.g.title)}"><img src="${bmCover(h.g.k)}" alt="" loading="lazy" onerror="this.remove()"></span>
-        <b translate="no">${esc(h.g.title)}</b><span class="n">${h.n ? `<span title="しおりの文に一致">🔍 ${h.n}</span> / ` : ''}🔖 ${h.g.items.length}</span></button>`).join('')
+        <span class="bt"><b translate="no">${esc(h.g.title)}</b>${h.g.au ? `<small class="bau" translate="no">${esc(h.g.au)}</small>` : ''}</span><span class="n">${h.n ? `<span title="しおりの文に一致">🔍 ${h.n}</span> / ` : ''}🔖 ${h.g.items.length}</span></button>`).join('')
       : '<div class="bmfe">🔍 見つかりません</div>';
     L.hidden = false;
   }
@@ -5725,8 +5751,8 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="emoji.js?v=20261217-101559"></script>
+<script src="emoji.js?v=20261217-102326"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-101559"></script>
+<script src="mobile.js?v=20261217-102326"></script>
 </body>
 </html>
