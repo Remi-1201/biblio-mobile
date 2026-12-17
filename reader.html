@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261217-114015';</script>
+<script>window.MB_VER = '20261217-115230';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261217-114015"></script>
-<script src="epub_edit.js?v=20261217-114015"></script>
-<script src="backend.js?v=20261217-114015"></script>
-<script src="i18n.js?v=20261217-114015"></script>
+<script src="shared.js?v=20261217-115230"></script>
+<script src="epub_edit.js?v=20261217-115230"></script>
+<script src="backend.js?v=20261217-115230"></script>
+<script src="i18n.js?v=20261217-115230"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -456,6 +456,7 @@ html.bmfull .bmc q, html.bmfull .bmc .vi, html.bmfull .bmi:not(.hl) q, html.bmfu
 .topchips::-webkit-scrollbar { display: none; }
 .topchips .fchip { flex: none; }
 .topfind { flex: 0 1 300px; }
+.topf .bmtl { order: 0; height: 46px; border-width: 2px; background: var(--surface); } .topf .bmtl button { height: 100%; font-size: 14px; }   /* 書名の言語（どの欄にも効く） */
 html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px; padding-left: 40px; }
 .topfind::before { left: 15px; width: 18px; height: 18px; }
 .topfind .bmfl { width: max(100%, 400px); }
@@ -493,7 +494,7 @@ html body .topfind input { min-height: 46px; border-width: 2px; font-size: 16px;
 .bmg-h b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmg-h .n { font-size: 11.5px; color: var(--muted); flex: none; }
 .bmg-h:hover b { color: var(--accent); }
-/* 書名の下に 著者。書名の言語（VI / EN / JP）は 見出しで選ぶ */
+/* 書名の下に 著者。書名の言語（VI / EN / JP）は いちばん上のバーで選ぶ */
 .bmg-h .bt { display: flex; flex-direction: column; min-width: 0; } .bmg-h .bt b { line-height: 1.35; }
 .bktg { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .bau { font-size: 13px; line-height: 1.35; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -985,6 +986,7 @@ main > section:not(.hidden) ~ section:not(.hidden) .sec-h::before { content: non
 .hero .hi { flex: 1 1 360px; min-width: 0; display: grid; gap: 12px; justify-items: start; }
 .hero .tag { display: inline-flex; gap: 6px; align-items: center; padding: 4px 12px; border-radius: 999px; background: var(--warm-weak); color: var(--warm-ink); font-weight: 700; font-size: 14px; }
 .hero h3 { margin: 0; font-size: 26px; line-height: 1.3; overflow-wrap: anywhere; }
+.hero .hau { margin-top: 4px; font-size: 16px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 .hero .hb { width: min(520px, 100%); height: 12px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .hero .hb i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .hero .hp { font-weight: 700; font-size: 16px; }
@@ -1085,8 +1087,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261217-114015">
-<link rel="stylesheet" href="mobile.css?v=20261217-114015">
+<link rel="stylesheet" href="theme.css?v=20261217-115230">
+<link rel="stylesheet" href="mobile.css?v=20261217-115230">
 </head>
 <body>
 <header class="top">
@@ -1113,12 +1115,12 @@ html body .bmfind input { padding-left: 32px; }
     <div class="inbox" id="inList"></div>
   </section>
   <section id="recentSec" class="hidden">
-    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名・本文を探す" title="本を探して開く（押すと 最近読んだ 10 冊）。Enter = 本文としおりから探す"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
+    <div class="topf" id="topBar"><div class="topchips" id="topChips"></div><span class="bmlay bmtl" id="bmTL" role="group" title="書名の言語" translate="no"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7"/><path d="M9 3v2c0 4.418 -2.239 8 -5 8"/><path d="M5 9c0 2.144 2.952 3.908 6.7 4"/><path d="M12 20l4 -9l4 9"/><path d="M19.1 18h-6.2"/></svg></i><button type="button" data-tl="vi" title="Tiếng Việt">VI</button><button type="button" data-tl="en" title="English">EN</button><button type="button" data-tl="ja" title="日本語">JP</button></span><span class="bmfind topfind" id="topFind"><input id="topQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 書名・本文を探す" title="本を探して開く（押すと 最近読んだ 10 冊）。Enter = 本文としおりから探す"><button type="button" class="bmfx" id="topFindX" title="消す">✕</button><div class="bmfl" id="topFindList" hidden></div></span><span class="sj"></span></div>
     <div class="sec-h"><span class="e">🕘</span><h2>続きから読む</h2></div>
     <div id="heroBox"></div>
   </section>
   <section id="bmSec" class="hidden">
-    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><span class="bmlay bmtl" id="bmTL" role="group" title="書名の言語" translate="no"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7"/><path d="M9 3v2c0 4.418 -2.239 8 -5 8"/><path d="M5 9c0 2.144 2.952 3.908 6.7 4"/><path d="M12 20l4 -9l4 9"/><path d="M19.1 18h-6.2"/></svg></i><button type="button" data-tl="vi" title="Tiếng Việt">VI</button><button type="button" data-tl="en" title="English">EN</button><button type="button" data-tl="ja" title="日本語">JP</button></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
+    <div class="sec-h"><span class="e">🔖</span><h2>しおり</h2><span class="muted" id="bmCount" style="font-size:12px"></span><button class="xb selb" data-selk="bm" title="しおりを選んで まとめて削除">☑️ 選ぶ</button><button class="xb" id="catMgr2" title="分類を作る・名前を変える・並べ替える">🗂️ 分類</button><button class="xb" id="bmShareAll" title="しおりをほかの人に送る">📤 送る</button><button class="xb" id="bmExpAll" title="しおりを集めて EPUB を作る">📗 EPUB に書き出す</button></div>
     <div class="bmbar" id="bmBar"><div class="bmcur" id="bmCur" hidden></div><span class="bmlay bmcols" id="bmCols" role="group" title="カードを 並べる列の数（最大 4）"><i class="bmcx"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4l0 16"/><path d="M15 4l0 16"/></svg></i><button type="button" data-cols="0">自動</button><button type="button" data-cols="1">1</button><button type="button" data-cols="2">2</button><button type="button" data-cols="3">3</button><button type="button" data-cols="4">4</button></span><span class="bmlay" id="bmLay" hidden title="しおりの並べ方（縦・横）"><button type="button" data-lay="v">↕️ <span class="bl">縦</span></button><button type="button" data-lay="h">↔️ <span class="bl">横</span></button></span><button type="button" class="bmfullb bmlkb" id="bmLkB" hidden title="お気に入りのしおりだけ見る（もう一度押すと 全部）"></button><button type="button" class="bmfullb" id="bmFull" title="しおりの文を 全部見せる（もう一度押すと 短く）">📄 <span class="bl">全文</span></button><span class="bmfind" id="bmFind"><input id="bmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="🔍 しおりのある本を探す" title="しおりのある本を探す（書名・しおりの文）。選んだ本が いちばん上に出ます"><button type="button" class="bmfx" id="bmFindX" title="探すのをやめる（いつもの並び）">✕</button><div class="bmfl" id="bmFindList" hidden></div></span><button type="button" class="bmtop" id="bmTop" title="開いている しおりを 全部たたむ">▲ 閉じる</button><span class="sj"></span></div>
     <div class="cfil" id="bmShelfCats"></div>
     <div class="bmgroups" id="bmRow"></div>
@@ -1407,16 +1409,18 @@ html body .bmfind input { padding-left: 32px; }
   function renderRecent() {
     const rec = recentList().filter((r) => r.k.startsWith('live:') ? S.live.some((b) => 'live:' + b.key === r.k) : S.lib.some((b) => b.id === r.k.slice(5)));
     $('recentSec').classList.toggle('hidden', !rec.length);
+    const tl = $('bmTL'), tb = rec.length ? $('topFind') : document.querySelector('#libStk').closest('section').querySelector('.sec-h .selb');   // 🔤 書名の言語: 上のバーの 🔍 の左。まだ何も読んでいない（バーがない）→ 本棚の見出し
+    if (tb.previousElementSibling !== tl) tb.before(tl);
     const coverOf = (r) => bmCover(r.k);
-    const h = rec[0], hp = h ? Math.round((h.pct || 0) * 100) : 0, ht = h ? bmTitle(h.k, h.title) : '', hg = h ? bkTag(h.k) : '';   // 書名の言語（#bmTL）は ここでも
+    const h = rec[0], hp = h ? Math.round((h.pct || 0) * 100) : 0, ht = h ? bmTitle(h.k, h.title) : '', hg = h ? bkTag(h.k) : '', ha = h ? bmAuthor(h.k) : '';   // 書名の言語（#bmTL）は ここでも
     $('heroBox').innerHTML = h ? `<div class="hero">
         <div class="cv" data-open="${esc(h.k)}" style="${grad(ht)}"><span class="ph" translate="no">${esc(ht)}</span><img src="${coverOf(h)}" alt="" onerror="this.remove()"></div>
-        <div class="hi"><span class="tag">🔖 前回のつづき</span><h3 translate="no">${esc(ht)}${hg ? ` <small class="bktg">${hg}</small>` : ''}</h3>
+        <div class="hi"><span class="tag">🔖 前回のつづき</span><div><h3 translate="no">${esc(ht)}${hg ? ` <small class="bktg">${hg}</small>` : ''}</h3>${ha ? `<div class="hau" translate="no">${esc(ha)}</div>` : ''}</div>
           <div class="hb"><i style="width:${hp}%"></i></div><span class="hp">${hp}% 読みました</span>
           <button class="hgo" data-open="${esc(h.k)}">▶ 続きを読む</button></div></div>` : '';
     $('moreSec').classList.toggle('hidden', rec.length < 2);
     $('recentRow').innerHTML = rec.slice(1, 12).map((r) => card({
-      k: r.k, title: bmTitle(r.k, r.title), sub: `📍 ${Math.round((r.pct || 0) * 100)}%${bkTag(r.k) ? ' ・ ' + bkTag(r.k) : ''}`, pct: r.pct || 0, cover: coverOf(r),
+      k: r.k, title: bmTitle(r.k, r.title), au: bmAuthor(r.k), sub: `📍 ${Math.round((r.pct || 0) * 100)}%${bkTag(r.k) ? ' ・ ' + bkTag(r.k) : ''}`, pct: r.pct || 0, cover: coverOf(r),
     })).join('');
   }
   const HID = '__hidden', LIKED = '__liked';
@@ -5854,9 +5858,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261217-114015"></script>
-<script src="emoji.js?v=20261217-114015"></script>
+<script src="cover.js?v=20261217-115230"></script>
+<script src="emoji.js?v=20261217-115230"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261217-114015"></script>
+<script src="mobile.js?v=20261217-115230"></script>
 </body>
 </html>
