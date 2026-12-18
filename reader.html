@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261218-093028';</script>
+<script>window.MB_VER = '20261218-095851';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261218-093028"></script>
-<script src="epub_edit.js?v=20261218-093028"></script>
-<script src="backend.js?v=20261218-093028"></script>
-<script src="i18n.js?v=20261218-093028"></script>
+<script src="shared.js?v=20261218-095851"></script>
+<script src="epub_edit.js?v=20261218-095851"></script>
+<script src="backend.js?v=20261218-095851"></script>
+<script src="i18n.js?v=20261218-095851"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -1112,8 +1112,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261218-093028">
-<link rel="stylesheet" href="mobile.css?v=20261218-093028">
+<link rel="stylesheet" href="theme.css?v=20261218-095851">
+<link rel="stylesheet" href="mobile.css?v=20261218-095851">
 </head>
 <body>
 <header class="top">
@@ -1814,6 +1814,11 @@ html body .bmfind input { padding-left: 32px; }
     { id: 'bevietnam', name: 'Be Vietnam Pro', note: 'sans ・ ベトナム語向け', g: 'Be+Vietnam+Pro:ital,wght@0,400;0,700;1,400', stack: `"Be Vietnam Pro", ${JP_SANS}` },
     { id: 'lexend', name: 'Lexend', note: 'sans ・ 読みやすさ重視', g: 'Lexend:wght@400;700', stack: `"Lexend", ${JP_SANS}` },
     { id: 'nunito', name: 'Nunito', note: 'sans ・ やわらか', g: 'Nunito:ital,wght@0,400;0,700;1,400', stack: `"Nunito", ${JP_SANS}` },
+    // やさしい sans（2026-12-18 ユーザーが選んだ）: a・g が手書きの形 → 長く読んでも疲れにくい
+    { id: 'andika', name: 'Andika', note: 'sans ・ 手書きの a・g ・ 目にやさしい', g: 'Andika:ital,wght@0,400;0,700;1,400', stack: `"Andika", ${JP_SANS}` },
+    { id: 'ysabeau', name: 'Ysabeau Infant', note: 'sans ・ ペンの線 ・ 上品', g: 'Ysabeau+Infant:ital,wght@0,400;0,700;1,400', stack: `"Ysabeau Infant", ${JP_SANS}` },
+    { id: 'inclusive', name: 'Inclusive Sans', note: 'sans ・ だれでも読みやすい', g: 'Inclusive+Sans:ital,wght@0,400;0,700;1,400', stack: `"Inclusive Sans", ${JP_SANS}` },
+    { id: 'livvic', name: 'Livvic', note: 'sans ・ 丸い ・ 軽やか', g: 'Livvic:ital,wght@0,400;0,700;1,400', stack: `"Livvic", ${JP_SANS}` },
     { id: 'segoe', name: 'Segoe UI', note: 'sans ・ Windows 内蔵（オフライン可）', stack: `"Segoe UI", system-ui, ${JP_SANS}` },
     // 手書き風のベトナム語・英語（fonts/reader.css）: 声調記号がそろっているものだけ。日本語の字は 手書き風の 2 番目の字（JP タブには出さない）
     ...[['playpen', 'Playpen Sans', 'ペン ・ 長く読みやすい', 'Klee One'], ['patrick', 'Patrick Hand', 'ペン ・ 細長い', 'Klee One'],
@@ -1824,7 +1829,7 @@ html body .bmfind input { padding-left: 32px; }
     { id: 'mincho', name: '明朝', note: '本の標準の字', jaOnly: true, stack: '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif' },
     { id: 'gothic', name: 'ゴシック', note: 'すっきり', jaOnly: true, stack: '"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", Meiryo, sans-serif' },
     // 手書き風の日本語（fonts/jp.css）: 日本語の字だけに使い、英語・ベトナム語は 2 番目の字（声調記号がそろう）
-    ...[['klee', 'Klee One', '鉛筆 ・ 長く読みやすい', 'Nunito', JP_SANS], ['kurenaido', 'Zen Kurenaido', '細いペン ・ さらり', 'Nunito', JP_SANS],
+    ...[['zenkaku', 'Zen Kaku Gothic Antique', 'やさしいゴシック ・ かなが手書き風', 'Andika', JP_SANS], ['klee', 'Klee One', '鉛筆 ・ 長く読みやすい', 'Nunito', JP_SANS], ['kurenaido', 'Zen Kurenaido', '細いペン ・ さらり', 'Nunito', JP_SANS],
       ['yomogi', 'Yomogi', 'えんぴつ ・ ゆるい', 'Nunito', JP_SANS], ['kiwimaru', 'Kiwi Maru', '丸み ・ くっきり', 'Nunito', JP_SANS],
       ['yuji', 'Yuji Syuku', '筆 ・ 小説向け', 'Literata', JP_SERIF], ['yujimai', 'Yuji Mai', '筆 ・ 古風', 'Literata', JP_SERIF],
       ['tegomin', 'New Tegomin', '木版 ・ 味わい', 'Literata', JP_SERIF], ['hachimaru', 'Hachi Maru Pop', '丸文字 ・ かわいい', 'Playpen Sans', JP_SANS],
@@ -6028,9 +6033,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261218-093028"></script>
-<script src="emoji.js?v=20261218-093028"></script>
+<script src="cover.js?v=20261218-095851"></script>
+<script src="emoji.js?v=20261218-095851"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261218-093028"></script>
+<script src="mobile.js?v=20261218-095851"></script>
 </body>
 </html>
