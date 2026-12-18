@@ -5,7 +5,7 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261218-110944';
+const VER = 'biblio-m2-20261218-124236';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
 const SHELL = ['index.html', 'reader.html', 'shared.js', 'epub_edit.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'emoji.js', 'cover.js', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png',
@@ -42,7 +42,9 @@ function norm(p) {
 const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 function ranged(b, req, type) {
-  const h = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+  const h = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store',
+    // 🔒 本の中の JavaScript は 動かさない（悪い EPUB が アプリのデータを 触れないように）
+    'Content-Security-Policy': "script-src 'none'; object-src 'none'", 'X-Content-Type-Options': 'nosniff' };
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
   if (!m || (m[1] === '' && m[2] === '')) return new Response(b, { status: 200, headers: Object.assign(h, { 'Content-Length': String(b.size) }) });
   const s = m[1] === '' ? Math.max(0, b.size - +m[2]) : +m[1];
