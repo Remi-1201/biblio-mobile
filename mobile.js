@@ -341,7 +341,9 @@
         if (c) { await MB.bmWrite(d); await stSave(s); }
         const r = await MB.readLoad(); for (const x of r.recent) if (x.k === o) x.k = n;
         if (r.pos[o]) { r.pos[n] = r.pos[o]; delete r.pos[o]; } await MB.kvPut(await MB.uk('reading'), r);
-        for (const q of ['likes', 'styles']) { const k = await MB.uk(q), v = (await MB.kvGet(k)) || {}; if (v[old] && old !== fn.toLowerCase()) { v[fn.toLowerCase()] = v[old]; delete v[old]; await MB.kvPut(k, v); } }
+        for (const q of ['likes', 'styles']) { const k = await MB.uk(q), v = (await MB.kvGet(k)) || {}, nw = fn.toLowerCase(); let c = false;
+          for (const p of q === 'styles' ? ['', 'mb:'] : ['']) if (v[p + old] && old !== nw) { v[p + nw] = v[p + old]; delete v[p + old]; c = true; }   // mb: = iPhone 版の見た目
+          if (c) await MB.kvPut(k, v); }
         const cv = await MB.covAll(), cn = fn.toLowerCase();   // 🖼️ 選んだ表紙
         if (cv[old] && old !== cn) { cv[cn] = { ...cv[old], up: 0 }; delete cv[old]; const img = await MB.kvGet('cov:' + b.id); if (img && id !== b.id) { await MB.kvPut('cov:' + id, img); await MDB.del('kv', 'cov:' + b.id); } await MB.kvPut('covs', cv); }
         const nv = await MB.nmAll(); if (nv[old] && old !== cn) { nv[cn] = nv[old]; delete nv[old]; await MB.kvPut('nms', nv); }   // 🔤 直した書名

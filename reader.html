@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261218-092520';</script>
+<script>window.MB_VER = '20261218-093028';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261218-092520"></script>
-<script src="epub_edit.js?v=20261218-092520"></script>
-<script src="backend.js?v=20261218-092520"></script>
-<script src="i18n.js?v=20261218-092520"></script>
+<script src="shared.js?v=20261218-093028"></script>
+<script src="epub_edit.js?v=20261218-093028"></script>
+<script src="backend.js?v=20261218-093028"></script>
+<script src="i18n.js?v=20261218-093028"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -1112,8 +1112,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261218-092520">
-<link rel="stylesheet" href="mobile.css?v=20261218-092520">
+<link rel="stylesheet" href="theme.css?v=20261218-093028">
+<link rel="stylesheet" href="mobile.css?v=20261218-093028">
 </head>
 <body>
 <header class="top">
@@ -2109,7 +2109,9 @@ html body .bmfind input { padding-left: 32px; }
   const W_FULL = 91;
   S.lay = { ...LAY_DEF, ...(LS('lay') || {}) };
   /* ---------- 🎨 見た目は本ごとに覚える ----------
-     字体（全体・言語ごと）・言語ごとの太字/斜体・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。iPhone ⇄ PC で同期（同じ本は t の新しい方）
+     字体（全体・言語ごと）・言語ごとの太字/斜体・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。
+     2026-12-18 から 端末ごと（ユーザーの希望: iPhone で選んだ字体・色が Web 版に移らないように）: Web 版（PC）= 本のキーのまま、iPhone 版 = "mb:" + キー。
+     どちらも保存・同期はする（PC どうし・iPhone を入れ直しても残る）が、もう一方の端末の分は 読まない。iPhone で まだ自分の分がない本は 今までの共通の分を写して始める
      文字の大きさ（全体・言語ごとの %）・本文の幅・位置・左右の余白・背景のテーマ → 画面・使う場所で変わるので 本ごと・端末ごと（localStorage rd_bkDev）
      サーバーの tx.z（言語ごとの %）= 同期していたころの値。この端末でまだ大きさを変えていない本の 最初の値にだけ使い、もう書きかえない（S.txz0）
      まだ何も選んでいない本 = STY0（前からこのブラウザで使っていた設定）。揃えだけは「本のまま」から */
@@ -2118,10 +2120,20 @@ html body .bmfind input { padding-left: 32px; }
   S.styT = 0;
   const styKeyOf = (b, live) => (!b ? '' : live ? 'live:' + b.key : String(b.path || '').split(/[\\/]/).pop().toLowerCase());
   const styKey = () => styKeyOf(S.book, S.mode === 'live');
+  const styDev = (k) => (window.MB_VER ? 'mb:' : '') + k;   // サーバーに置くときの名前（端末ごと）
   async function styGet(k) {
     if (!k) return null;
-    if (styQ[k]) return styQ[k];   // まだ送っていない分が いちばん新しい
-    try { return (await api('/api/rd/style?k=' + encodeURIComponent(k))).style; } catch { return null; }
+    const dk = styDev(k);
+    if (styQ[dk]) return styQ[dk];   // まだ送っていない分が いちばん新しい
+    const get = async (x) => (await api('/api/rd/style?k=' + encodeURIComponent(x))).style;
+    try {
+      const st = await get(dk);
+      if (st || dk === k) return st;
+      const old = await get(k);   // iPhone: 自分の分がまだない → 今までの共通の分を 自分の分として写す（このあと PC で変えても 移ってこない）
+      if (!old || !old.t || styQ[dk]) return styQ[dk] || old;
+      styQ[dk] = { ...old, t: Date.now() }; clearTimeout(styT); styT = setTimeout(styFlush, 600);
+      return styQ[dk];
+    } catch { return null; }
   }
   function stySet(st, k) {   // k = '' → ホーム（どの本でもない）
     const dev = (k && (LS('bkDev') || {})[k]) || {}, own = !!(st && st.t);
@@ -2144,7 +2156,7 @@ html body .bmfind input { padding-left: 32px; }
     LS('bkDev', Object.fromEntries(Object.entries(m).slice(-500)));
     if (!sync) return;
     S.styT = Date.now();
-    styQ[k] = { font: S.font, fl: { ...S.fl }, tx: txWithZ(S.tx, S.txz0), al: S.al, sl: S.sl, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
+    styQ[styDev(k)] = { font: S.font, fl: { ...S.fl }, tx: txWithZ(S.tx, S.txz0), al: S.al, sl: S.sl, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
     clearTimeout(styT); styT = setTimeout(styFlush, 600);   // つまみを動かしている間は まとめて
   }
   function styFlush(beacon) {
@@ -2156,10 +2168,10 @@ html body .bmfind input { padding-left: 32px; }
     }
     api('/api/rd/style', { items }).then(() => ks.forEach((k) => { if (styQ[k] === items[k]) delete styQ[k]; }), (e) => toast(e.message, 'err'));
   }
-  async function styReload() {   // 読んでいる間に もう一方の端末で変えた分が届いた
-    const k = styKey(); if (!k || styQ[k]) return;
+  async function styReload() {   // 読んでいる間に 同じ種類の別の端末（ほかの PC など）で変えた分が届いた
+    const k = styKey(); if (!k || styQ[styDev(k)]) return;
     const st = await styGet(k);
-    if (!st || styKey() !== k || styQ[k] || !(+st.t > S.styT)) return;
+    if (!st || styKey() !== k || styQ[styDev(k)] || !(+st.t > S.styT)) return;
     keepRead(() => { stySet(st, k); setRT(); });
     if (!$('fontPop').classList.contains('hidden')) renderFontPop();
     if (!$('layPop').classList.contains('hidden')) renderLayPop();
@@ -6016,9 +6028,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261218-092520"></script>
-<script src="emoji.js?v=20261218-092520"></script>
+<script src="cover.js?v=20261218-093028"></script>
+<script src="emoji.js?v=20261218-093028"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261218-092520"></script>
+<script src="mobile.js?v=20261218-093028"></script>
 </body>
 </html>
