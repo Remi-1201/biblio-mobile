@@ -1206,6 +1206,8 @@ TB_I18N.load({
 "苔": "Moss",
 "暖炉": "Hearth",
 "森の夜": "Pine night",
+"夜の湖": "Night lake",
+"墨": "Sumi ink",
 "この本・この端末だけ": "This book, this device only",
 "明るさ": "Brightness",
 "暖色（ブルーライト軽減）": "Warm tone (less blue light)",
