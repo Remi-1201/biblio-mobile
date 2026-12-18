@@ -10,12 +10,12 @@
 <meta name="theme-color" content="#F6F8F8">
 <link rel="manifest" href="manifest.json">
 <title>Biblio</title>
-<script>window.MB_VER = '20261218-095851';</script>
+<script>window.MB_VER = '20261218-110944';</script>
 <script>if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) location.replace('index.html' + location.hash); else try { sessionStorage.removeItem('mbBoot'); } catch (e) {}</script>
-<script src="shared.js?v=20261218-095851"></script>
-<script src="epub_edit.js?v=20261218-095851"></script>
-<script src="backend.js?v=20261218-095851"></script>
-<script src="i18n.js?v=20261218-095851"></script>
+<script src="shared.js?v=20261218-110944"></script>
+<script src="epub_edit.js?v=20261218-110944"></script>
+<script src="backend.js?v=20261218-110944"></script>
+<script src="i18n.js?v=20261218-110944"></script>
 <style>
 :root {
   --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f0f3f9; --surface-3: #e7ebf3; --line: #dce2ec;
@@ -1112,8 +1112,8 @@ html body .bmfind input { padding-left: 32px; }
 </style>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="theme.css?v=20261218-095851">
-<link rel="stylesheet" href="mobile.css?v=20261218-095851">
+<link rel="stylesheet" href="theme.css?v=20261218-110944">
+<link rel="stylesheet" href="mobile.css?v=20261218-110944">
 </head>
 <body>
 <header class="top">
@@ -2117,7 +2117,7 @@ html body .bmfind input { padding-left: 32px; }
      字体（全体・言語ごと）・言語ごとの太字/斜体・揃え・文字の色・行間・段落の間 → サーバー（Users/<名前>/book_style.json）。
      2026-12-18 から 端末ごと（ユーザーの希望: iPhone で選んだ字体・色が Web 版に移らないように）: Web 版（PC）= 本のキーのまま、iPhone 版 = "mb:" + キー。
      どちらも保存・同期はする（PC どうし・iPhone を入れ直しても残る）が、もう一方の端末の分は 読まない。iPhone で まだ自分の分がない本は 今までの共通の分を写して始める
-     文字の大きさ（全体・言語ごとの %）・本文の幅・位置・左右の余白・背景のテーマ → 画面・使う場所で変わるので 本ごと・端末ごと（localStorage rd_bkDev）
+     文字の大きさ（全体・言語ごとの %）・本文の幅・位置・左右の余白・背景のテーマ → 画面・使う場所で変わるので 本ごと・端末ごと・ユーザーごと（localStorage rd_bkDev@<名前>）
      サーバーの tx.z（言語ごとの %）= 同期していたころの値。この端末でまだ大きさを変えていない本の 最初の値にだけ使い、もう書きかえない（S.txz0）
      まだ何も選んでいない本 = STY0（前からこのブラウザで使っていた設定）。揃えだけは「本のまま」から */
   const STY0 = { fs: S.fs, rt: S.rt, font: S.font, al: '', tc: { ...S.tc }, lay: { ...S.lay } };
@@ -2126,7 +2126,20 @@ html body .bmfind input { padding-left: 32px; }
   const styKeyOf = (b, live) => (!b ? '' : live ? 'live:' + b.key : String(b.path || '').split(/[\\/]/).pop().toLowerCase());
   const styKey = () => styKeyOf(S.book, S.mode === 'live');
   const styDev = (k) => (window.MB_VER ? 'mb:' : '') + k;   // サーバーに置くときの名前（端末ごと）
+  /* 2026-12-18: 大きさ・背景など（rd_bkDev）も ユーザーごと（ユーザーの希望: 同じブラウザを 2 人で使っても 混ざらない）→ rd_bkDev@<名前>。
+     前の rd_bkDev（だれのものか わからない）は、更新のあと このブラウザで 最初に本を開いた人の分に 1 回だけ移す */
+  let ME;
+  const meLoad = () => ME || (ME = api('/api/user').then((u) => String((u && u.user) || '')).catch(() => '').then((n) => { if (!n) ME = null; return n; }));   // まだログイン前 → 次にまた聞く
+  meLoad();
+  let MEN = '';
+  const devKey = () => (MEN ? 'bkDev@' + MEN : 'bkDev');
+  function devMap() {
+    let m = LS(devKey());
+    if (!m && MEN) { const old = LS('bkDev'); if (old) { m = old; LS(devKey(), old); LS('bkDev', null); } }
+    return m || {};
+  }
   async function styGet(k) {
+    MEN = await meLoad();
     if (!k) return null;
     const dk = styDev(k);
     if (styQ[dk]) return styQ[dk];   // まだ送っていない分が いちばん新しい
@@ -2141,7 +2154,7 @@ html body .bmfind input { padding-left: 32px; }
     } catch { return null; }
   }
   function stySet(st, k) {   // k = '' → ホーム（どの本でもない）
-    const dev = (k && (LS('bkDev') || {})[k]) || {}, own = !!(st && st.t);
+    const dev = (k && devMap()[k]) || {}, own = !!(st && st.t);
     S.styT = own ? +st.t : 0;
     S.fs = dev.fs || STY0.fs; S.rt = rtOk(dev.rt) ? dev.rt : STY0.rt;
     S.font = own && FONTS.some((f) => f.id === st.font) ? st.font : STY0.font;
@@ -2156,9 +2169,9 @@ html body .bmfind input { padding-left: 32px; }
   }
   function styPut(sync) {   // sync = 同期する項目（字体・揃え・色・行間・段落の間）を変えた
     const k = styKey(); if (!k) return;
-    const m = LS('bkDev') || {}; delete m[k];
+    const m = devMap(); delete m[k];
     m[k] = { fs: S.fs, rt: S.rt, z: zMap(S.tx), w: S.lay.w, pos: S.lay.pos, pad: S.lay.pad };
-    LS('bkDev', Object.fromEntries(Object.entries(m).slice(-500)));
+    LS(devKey(), Object.fromEntries(Object.entries(m).slice(-500)));
     if (!sync) return;
     S.styT = Date.now();
     styQ[styDev(k)] = { font: S.font, fl: { ...S.fl }, tx: txWithZ(S.tx, S.txz0), al: S.al, sl: S.sl, tc: { ...S.tc }, lh: S.lay.lh, pg: S.lay.pg, t: S.styT };
@@ -6033,9 +6046,9 @@ html body .bmfind input { padding-left: 32px; }
   setInterval(() => { if ($('rd').classList.contains('hidden')) api('/api/rd/live-shelf').then((d) => { S.live = d.books; renderLive(); }).catch(() => {}); }, 20000);
 })();
 </script>
-<script src="cover.js?v=20261218-095851"></script>
-<script src="emoji.js?v=20261218-095851"></script>
+<script src="cover.js?v=20261218-110944"></script>
+<script src="emoji.js?v=20261218-110944"></script>
 <script src="jszip.min.js"></script>
-<script src="mobile.js?v=20261218-095851"></script>
+<script src="mobile.js?v=20261218-110944"></script>
 </body>
 </html>
