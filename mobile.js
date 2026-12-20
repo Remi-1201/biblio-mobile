@@ -237,14 +237,25 @@
   }
   async function driveShelf() {
     const F = 'id,name,mimeType,size,modifiedTime';
-    const roots = [
+    const raw = [
       ...(await dListAll(`sharedWithMe and mimeType='${FOLDER}' and trashed=false`, F)),
       ...(await dListAll(`name='Ebook' and 'me' in owners and mimeType='${FOLDER}' and trashed=false`, F)),
     ];
+    // 共有されたのが TranslateBooks など「Ebook を中に持つフォルダ」なら、その中の Ebook だけを本棚の元にする
+    // （TranslateApps・Users などを歩かない／フォルダの形を PC と同じ Ebook/<棚> に）
+    const roots = [];
+    for (const r of raw) {
+      if (r.name !== 'Ebook') {
+        const sub = await dListAll(`'${r.id}' in parents and name='Ebook' and mimeType='${FOLDER}' and trashed=false`, F);
+        if (sub.length) { roots.push(...sub); continue; }
+      }
+      roots.push(r);
+    }
     const shelf = [], seenF = new Set(), seenB = new Set();
     const add = (f, segs) => {
       if (seenB.has(f.id) || !/\.epub$/i.test(f.name)) return; seenB.add(f.id);
-      const folder = (segs[0] === 'Ebook' ? segs : ['Ebook', ...segs]).join('/');
+      const ei = segs.lastIndexOf('Ebook');
+      const folder = (ei >= 0 ? segs.slice(ei) : ['Ebook', ...segs]).join('/');
       shelf.push({ fn: f.name, folder, size: +f.size || 0, mtime: Math.round(Date.parse(f.modifiedTime || 0) / 1000) || 0, hidden: false, file: f });
     };
     const todo = roots.map((r) => [r, [r.name]]);
