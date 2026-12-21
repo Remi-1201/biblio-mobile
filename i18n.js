@@ -300,6 +300,10 @@
   .tbset .tbacc button { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 12px; border: 2px solid var(--line, #dce2ec); background: var(--surface-2, #f0f3f9); color: inherit; cursor: pointer; font: inherit; text-align: left; }
   .tbset .tbacc button b { flex: 1; font-size: 14px; } .tbset .tbacc button span { font-size: 16px; }
   .tbset .tbacc button.on { border-color: var(--accent, #5b4ff0); background: var(--accent-weak, #eeecfe); }
+  .tbset .tbacc button:disabled { cursor: default; opacity: .85; }
+  .tbset .tbacr { display: flex; flex-direction: column; gap: 3px; }
+  .tbset .tbacr input { margin-left: 12px; font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line, #dce2ec); background: var(--surface, #fff); color: inherit; }
+  .tbset .tbacr input.bad { border-color: #e0453a; }
   .tbset-btn .nm { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }`;
 
   function h(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -329,7 +333,8 @@
       ${document.getElementById('themeBtn') ? `<div class="sec"><b>🌓 ${L('テーマ', 'Theme')}</b>
         <div class="langs"><button class="lang" data-theme><span class="f">☀️🌙</span>${L('明るい / 暗い を切り替え', 'Switch light / dark')}</button></div></div>` : ''}
       ${u.owner ? `<div class="sec"><b>🧰 ${L('工房を使える人（対訳・三言語・PDF → EPUB・ランチャー）', 'Who can use the studios (Bilingual, Trilingual, PDF → EPUB, Launcher)')}</b>
-        <div class="tbacc">${(u.access || []).map((x) => `<button class="${x.studio ? 'on' : ''}" data-acc="${h(x.name)}">${avatar(x.name, 26)}<b>${h(x.name)}</b><span>${x.studio ? '✅' : '🚫'}</span></button>`).join('') || `<div class="st">${L('ほかのユーザーはいません', 'No other users')}</div>`}</div></div>` : ''}
+        <div class="tbacc">${(u.access || []).map((x) => `<div class="tbacr"><button class="${x.studio ? 'on' : ''}" data-acc="${h(x.name)}"${x.csv ? ` disabled title="${h(L('CSV で許可（Users/_private/studio_access.csv）', 'Allowed by CSV (Users/_private/studio_access.csv)'))}"` : ''}>${avatar(x.name, 26)}<b>${h(x.name)}</b><span>${x.csv ? '📄✅' : x.studio ? '✅' : '🚫'}</span></button>
+          <input type="email" data-accmail="${h(x.name)}" spellcheck="false" autocomplete="off" placeholder="📧 ${L('メール（CSV と照らし合わせ）', 'Email (matched with the CSV)')}" value="${h(x.email || '')}"></div>`).join('') || `<div class="st">${L('ほかのユーザーはいません', 'No other users')}</div>`}</div></div>` : ''}
       <div class="sec"><b>📚 ${L('共有ライブラリ（Ebook フォルダ）', 'Shared library (Ebook folder)')}</b>
         <div class="row"><input id="tbsLib" spellcheck="false" placeholder="${h(u.defaults.library_dir)}" value="${h(u.settings.library_dir)}">
           <button data-pick="tbsLib" title="${L('フォルダを選ぶ', 'Choose folder')}">📂</button></div>
@@ -363,6 +368,18 @@
     $('tbsLib').addEventListener('change', () => save('tbsLib', 'library_dir'));
     if ($('tbsDelName')) $('tbsDelName').addEventListener('input', () => { bg.querySelector('[data-delyes]').disabled = $('tbsDelName').value.trim() !== u.user; });
     $('tbsBm').addEventListener('change', () => save('tbsBm', 'bookmark_dir'));
+    bg.querySelectorAll('[data-accmail]').forEach((inp) => inp.addEventListener('change', async () => {   // 📧 自動で保存 → CSV にあれば ✅ になる
+      inp.classList.remove('bad'); inp.title = '';
+      try {
+        user = await post('/api/access', { name: inp.dataset.accmail, email: inp.value.trim() });
+        const x = (user.access || []).find((a) => a.name === inp.dataset.accmail), b = inp.parentNode.querySelector('button');
+        if (x && b) {
+          inp.value = x.email || ''; b.disabled = !!x.csv; b.classList.toggle('on', !!x.studio);
+          b.title = x.csv ? L('CSV で許可（Users/_private/studio_access.csv）', 'Allowed by CSV (Users/_private/studio_access.csv)') : '';
+          b.querySelector('span').textContent = x.csv ? '📄✅' : x.studio ? '✅' : '🚫';
+        }
+      } catch (e) { inp.classList.add('bad'); inp.title = '⚠️ ' + e.message; }
+    }));
     bg.addEventListener('click', async (ev) => {
       const t = ev.target.closest('button');
       if (!t) return;

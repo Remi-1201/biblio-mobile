@@ -5,7 +5,7 @@
    それ以外の /api/… はページ側の backend.js が答える。 */
 importScripts('shared.js');
 
-const VER = 'biblio-m2-20261220-144556';
+const VER = 'biblio-m2-20261221-202739';
 const BASE = new URL('./', self.location).pathname;          // 例: /biblio-mobile/
 const SHELL = ['index.html', 'reader.html', 'shared.js', 'epub_edit.js', 'backend.js', 'mobile.js', 'mobile.css', 'i18n.js', 'i18n_en.js', 'theme.css', 'emoji.js', 'cover.js', 'tabs.js',
   'jszip.min.js', 'manifest.json', 'icon.png', 'favicon.ico', 'icons/reading_room.png',
