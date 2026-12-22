@@ -14,11 +14,14 @@
   html, body { height: 100%; margin: 0; background: #F6F8F8; color: #466A5A; font-family: system-ui, sans-serif; }
   body { display: grid; place-items: center; text-align: center; }
   .ic { display: block; margin: 0 auto; width: 96px; height: 96px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgba(43,50,54,.18); }
+  .wait { width: 24px; height: 24px; fill: none; stroke: #466A5A; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: flip 2.4s ease-in-out infinite; }
+  @keyframes flip { 0%, 55% { transform: rotate(0); } 90%, 100% { transform: rotate(180deg); } }
+  @media (prefers-reduced-motion: reduce) { .wait { animation: none; } }
   p { font-weight: 700; margin: 14px 0 0; } small { display: block; margin-top: 8px; color: #B8472F; min-height: 1.4em; padding: 0 20px; }
 </style>
 </head>
 <body>
-<div><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" fill="#fff"/><path d="M128 92 C100 73 62 73 32 82 V207 C62 197 100 197 128 216Z" fill="#466A5A"/><path d="M128 92 C156 73 194 73 224 82 V207 C194 197 156 197 128 216Z" fill="#E17055"/><path d="M128 92 V216" stroke="#fff" stroke-width="7"/><path d="M51 111H104M51 130.5H104M51 149.5H94M152 111H205M152 130.5H205M152 149.5H195" stroke="#fff" stroke-opacity=".9" stroke-width="8" stroke-linecap="round"/><path d="M195 39 L201.5 56 L219 62.5 L201.5 69 L195 86 L188.5 69 L171 62.5 L188.5 56Z" fill="#FDCB6E"/></svg><p>Biblio</p><small id="st">⏳</small></div>
+<div><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" fill="#fff"/><path d="M128 92 C100 73 62 73 32 82 V207 C62 197 100 197 128 216Z" fill="#466A5A"/><path d="M128 92 C156 73 194 73 224 82 V207 C194 197 156 197 128 216Z" fill="#E17055"/><path d="M128 92 V216" stroke="#fff" stroke-width="7"/><path d="M51 111H104M51 130.5H104M51 149.5H94M152 111H205M152 130.5H205M152 149.5H195" stroke="#fff" stroke-opacity=".9" stroke-width="8" stroke-linecap="round"/><path d="M195 39 L201.5 56 L219 62.5 L201.5 69 L195 86 L188.5 69 L171 62.5 L188.5 56Z" fill="#FDCB6E"/></svg><p>Biblio</p><small id="st"><svg class="wait" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1"/><path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1"/></svg></small></div>
 <script>
 (async () => {
   const st = document.getElementById('st');
