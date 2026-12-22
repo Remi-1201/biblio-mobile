@@ -17,6 +17,7 @@
   .wait { width: 24px; height: 24px; fill: none; stroke: #466A5A; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: flip 2.4s ease-in-out infinite; }
   @keyframes flip { 0%, 55% { transform: rotate(0); } 90%, 100% { transform: rotate(180deg); } }
   @media (prefers-reduced-motion: reduce) { .wait { animation: none; } }
+  .ti { width: 1.25em; height: 1.25em; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   p { font-weight: 700; margin: 14px 0 0; } small { display: block; margin-top: 8px; color: #B8472F; min-height: 1.4em; padding: 0 20px; }
 </style>
 </head>
@@ -25,18 +26,20 @@
 <script>
 (async () => {
   const st = document.getElementById('st');
+  const WARN = '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></svg>', OFF = '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/></svg>';
+  const say = (icon, text) => { st.innerHTML = icon; st.append(' ' + text); };   // text は文字のまま（HTML にしない）
   const go = () => location.replace('reader.html' + location.hash);
-  if (!('serviceWorker' in navigator)) { st.textContent = '⚠️ このブラウザでは動きません（Safari で開いてください）'; return; }
+  if (!('serviceWorker' in navigator)) { say(WARN, 'このブラウザでは動きません（Safari で開いてください）'); return; }
   const sw = navigator.serviceWorker;
   // 📴 一度入っていれば、ネットを待たずにすぐ開く（オフラインの iPhone は register() が返ってこないことがある）
   if (sw.controller) { sw.register('sw.js').catch(() => {}); return go(); }
   const reg = await Promise.race([sw.getRegistration().catch(() => null), new Promise((r) => setTimeout(r, 2000))]);
   if (!navigator.onLine && !(reg && reg.active)) {
-    st.textContent = '📴 最初の 1 回はインターネットが必要です（つながったら開き直してください）';
+    say(OFF, '最初の 1 回はインターネットが必要です（つながったら開き直してください）');
     addEventListener('online', () => location.reload());
     return;
   }
-  setTimeout(() => { st.innerHTML = '⚠️ 準備に時間がかかっています（ネットを確認してください）<br><button onclick="location.reload()" style="margin-top:10px;font:inherit;padding:6px 14px;border-radius:10px;border:1px solid #c8c8dc;background:#fff">🔄 もう一度</button>'; }, 10000);
+  setTimeout(() => { st.innerHTML = WARN + ' 準備に時間がかかっています（ネットを確認してください）<br><button onclick="location.reload()" style="margin-top:10px;font:inherit;padding:6px 14px;border-radius:10px;border:1px solid #c8c8dc;background:#fff;color:#466A5A"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg> もう一度</button>'; }, 10000);
   try {
     if (reg && reg.active) sw.register('sw.js').catch(() => {});   // もう入っている → 待たない
     else await sw.register('sw.js');
@@ -47,9 +50,9 @@
       if (navigator.serviceWorker.controller) return go();
       const n = +(sessionStorage.getItem('mbBoot') || 0);          // 強制再読み込みの直後は SW が付かない → 2 回まで読み直す
       if (n < 2) { sessionStorage.setItem('mbBoot', n + 1); location.reload(); }
-      else st.textContent = '⚠️ 準備できませんでした。プライベートブラウズを切って、もう一度開いてください';
+      else say(WARN, '準備できませんでした。プライベートブラウズを切って、もう一度開いてください');
     }, 1500);
-  } catch (e) { st.textContent = '⚠️ ' + (e && e.message || e); }
+  } catch (e) { say(WARN, e && e.message || e); }
 })();
 </script>
 </body>
